@@ -9,7 +9,14 @@ export interface OrganizationDetails {
 }
 export interface OrganizationSummary { id: string; name: string; slug: string; institutionType: InstitutionType; active: boolean; status: OrganizationStatus; reviewNote?:string|null; allowedTransitions?:OrganizationStatus[]; }
 export interface StatusEvent { id: string; actorId: string; previousStatus: OrganizationStatus; status: OrganizationStatus; reason: string; createdAt: string; }
-export interface AccessProfile { userId: string; tenantId: string | null; role: string; permissions: string[]; onboarding?:boolean; }
+export type AccountScope = 'PLATFORM' | 'TENANT' | 'STUDENT';
+export interface TenantContext { id:string; name:string; slug:string; institutionType:InstitutionType; status:OrganizationStatus; }
+export interface AccessProfile { userId: string; tenantId: string | null; role: string; permissions: string[]; onboarding?:boolean; scope?:AccountScope; tenant?:TenantContext|null; }
+export const ACCOUNT_TYPE_LABELS: Record<string,string> = {
+ SUPER_ADMIN:'Superadministrador de plataforma', TENANT_ADMIN:'Administrador institucional',
+ ADMIN:'Administrador institucional', CUSTOM:'Usuario interno', STUDENT:'Estudiante',
+ ISSUER:'Emisor institucional', AUDITOR:'Auditor institucional'
+};
 export interface TenantRole { id: string; name: string; permissions: string[]; }
 export interface StaffUser { id: string; fullName: string | null; email: string; active: boolean; role: string; roleIds: string[]; }
 export const STATUS_LABELS: Record<OrganizationStatus, string> = {

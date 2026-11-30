@@ -8,6 +8,7 @@ import { AccountSecurityApi } from './core/account-security.api';
 import { NavigationComponent } from './core/navigation/navigation.component';
 import { navigationFor } from './core/navigation/navigation.model';
 import { UiIconComponent } from './shared/ui-icon.component';
+import { ACCOUNT_TYPE_LABELS } from './features/organization/organization.models';
 
 @Component({
   selector: 'app-root',
@@ -41,15 +42,7 @@ export class App {
   });
   readonly roleLabel = computed(
     () =>
-      (
-        ({
-          SUPER_ADMIN: 'Administración global',
-          TENANT_ADMIN: 'Administración institucional',
-          ADMIN: 'Administración institucional',
-          STUDENT: 'Estudiante',
-          CUSTOM: 'Equipo institucional',
-        }) as Record<string, string>
-      )[this.auth.current()?.role ?? ''] ?? 'Mi cuenta',
+      ACCOUNT_TYPE_LABELS[this.auth.current()?.role ?? ''] ?? 'Mi cuenta',
   );
   readonly initials = computed(() =>
     (this.auth.current()?.email ?? 'VC').slice(0, 2).toUpperCase(),

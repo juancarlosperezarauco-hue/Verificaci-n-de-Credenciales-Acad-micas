@@ -25,6 +25,7 @@
     </button>
   </header>
   <nav class="drawer-content" aria-label="Módulos de la plataforma">
+    <app-account-context />
     <p class="section-label">Módulos</p>
     @for (item of model().primary; track item.path) {
       <a
