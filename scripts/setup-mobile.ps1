@@ -24,6 +24,7 @@ try {
  Copy-Item -LiteralPath (Join-Path $mobile 'platform/android/DebugManifest.xml') -Destination 'android/app/src/debug/AndroidManifest.xml' -Force
  Copy-Item -LiteralPath (Join-Path $mobile 'platform/android/debug_network_security_config.xml') -Destination 'android/app/src/debug/res/xml/debug_network_security_config.xml' -Force
  Copy-Item -LiteralPath (Join-Path $mobile 'platform/android/build.gradle.kts') -Destination 'android/app/build.gradle.kts' -Force
+ Copy-Item -Path (Join-Path $mobile 'platform/android/res/*') -Destination 'android/app/src/main/res' -Recurse -Force
  $properties=Join-Path $mobile 'android/gradle.properties'
  $settings=Get-Content -LiteralPath $properties -Raw
  $settings=$settings.Replace('android.newDsl=false','android.newDsl=true').Replace('android.builtInKotlin=false','android.builtInKotlin=true')

@@ -8,6 +8,7 @@
         <div class="mt-8 flex flex-wrap gap-3">
           <a routerLink="/register" class="landing-button primary">Registrar institución</a>
           <a routerLink="/verify" class="landing-button secondary"><app-ui-icon name="shield" [size]="18" />Verificar credencial</a>
+          <a href="#android" class="landing-button secondary"><app-ui-icon name="download" [size]="18" />App Android</a>
         </div>
         <p class="student-access">¿Eres estudiante? <a routerLink="/student/register">Crea tu cuenta personal</a></p>
         <div class="hero-note"><app-ui-icon name="users" [size]="18" /><span>Una identidad por estudiante. Un espacio propio por institución.</span></div>
@@ -78,6 +79,8 @@
       </div>
     </div>
   </section>
+
+  <app-android-download />
 
   <section class="section" aria-labelledby="faq-title">
     <div class="wrap grid items-start gap-8 lg:grid-cols-[.8fr_1.2fr] lg:gap-16">

@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api.dart';
 import '../../shared/workspace.dart';
+import '../../shared/documents.dart';
+
+import 'package:dio/dio.dart';
 
 class VerifyPage extends StatefulWidget {
   final AcademicApi api;
@@ -17,6 +20,46 @@ class _VerifyState extends State<VerifyPage> {
   Map<String, dynamic>? result;
   String? error;
   bool busy = false;
+  Future<void> checkFile() async {
+    if (busy || result == null) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final file = await NativeDocuments.pick();
+      if (file == null) return;
+      if (file.bytes.length < 4 ||
+          String.fromCharCodes(file.bytes.take(4)) != '%PDF') {
+        throw const InputError('Selecciona el PDF del certificado.');
+      }
+      final data = (await widget.api.dio.post<Map<String, dynamic>>(
+        '/api/public/credentials/${result!['verificationCode']}/check-document',
+        data: FormData.fromMap({'file': file.part()}),
+      )).data!;
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Comprobación del archivo'),
+          content: Text(
+            '${data['hashMatches'] == true ? 'El archivo coincide con el registrado.' : 'El archivo NO coincide con el registrado.'}\nFirma criptográfica: ${data['signature']['cryptographicValid'] == true ? 'válida' : 'no verificada'}\nEstado: ${data['registryStatus']}\n${data['testSignature'] == true ? 'Certificado de firma de prueba.' : ''}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cerrar'),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (mounted) setState(() => error = apiError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -145,6 +188,12 @@ class _VerifyState extends State<VerifyPage> {
                         style: TextStyle(color: Colors.deepOrange),
                       ),
                     ),
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : checkFile,
+                    icon: const Icon(Icons.file_present_outlined),
+                    label: const Text('Comprobar mi PDF (hasta 5 MiB)'),
+                  ),
                 ],
               ),
             ),

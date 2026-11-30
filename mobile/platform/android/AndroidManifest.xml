@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application android:label="Credenciales académicas" android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher" android:allowBackup="false"
+        android:icon="@drawable/ic_credential" android:allowBackup="false"
         android:fullBackupContent="false" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true"
             android:launchMode="singleTop" android:taskAffinity=""

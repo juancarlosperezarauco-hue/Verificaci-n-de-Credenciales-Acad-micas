@@ -51,6 +51,9 @@ flutter {
 
 // Credential release signing: never silently sign a release with the debug key.
 val credentialKeyFile = rootProject.file("key.properties")
+// Explicit build-only mode for CI. The resulting APK must be signed separately.
+// Default release builds still require the owner's private key and never use debug signing.
+val credentialUnsignedBuild = providers.gradleProperty("credentialUnsignedBuild").orNull == "true"
 val credentialKeys = Properties()
 if (credentialKeyFile.exists()) {
     credentialKeyFile.inputStream().use { credentialKeys.load(it) }
@@ -66,7 +69,7 @@ if (credentialKeyFile.exists()) {
 }
 val validateCredentialSigning = tasks.register("validateCredentialSigning") {
     doLast {
-        if (!credentialKeyFile.exists()) {
+        if (!credentialKeyFile.exists() && !credentialUnsignedBuild) {
             throw GradleException("Configura android/key.properties y una clave privada de publicaci\u00f3n.")
         }
     }

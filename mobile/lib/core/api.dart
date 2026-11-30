@@ -36,6 +36,7 @@ String? verificationCode(String raw) {
 }
 
 String apiError(Object error) {
+  if (error is InputError) return error.message;
   if (error is DioException) {
     if (CancelToken.isCancel(error)) return 'La consulta fue cancelada.';
     final status = error.response?.statusCode;
@@ -45,14 +46,26 @@ String apiError(Object error) {
     if (status == 403) return 'Tu cuenta no tiene acceso a esta operación.';
     if (status == 404) return 'No se encontró el documento solicitado.';
     if (status == 429) return 'Espera un momento antes de volver a consultar.';
+    if (status == 400 || status == 409 || status == 422) {
+      final body = error.response?.data;
+      final message = body is Map ? body['message'] : null;
+      if (message is String && message.length <= 350) return message;
+      return 'Revisa los datos y el estado del registro antes de continuar.';
+    }
     return 'No se pudo conectar. Revisa tu conexión e inténtalo nuevamente.';
   }
   return 'No se pudo completar la operación.';
 }
 
+class InputError implements Exception {
+  final String message;
+  const InputError(this.message);
+}
+
 class AcademicApi {
   final Dio dio;
-  final StudentSession session;
+  final AcademicSession session;
+  String get server => dio.options.baseUrl;
   AcademicApi(String baseUrl, this.session, {Dio? client})
     : dio = client ?? Dio() {
     final base = validateApiUrl(baseUrl);
@@ -75,7 +88,13 @@ class AcademicApi {
             );
             return;
           }
+          if (options.path.startsWith('/api/public/') ||
+              options.path.startsWith('/api/auth/')) {
+            options.headers.remove('Authorization');
+          }
           if (!options.path.startsWith('/api/public/') &&
+              !options.path.startsWith('/api/auth/') &&
+              !options.headers.containsKey('Authorization') &&
               session.token != null) {
             options.headers['Authorization'] = 'Bearer ${session.token}';
           }
@@ -83,7 +102,9 @@ class AcademicApi {
         },
         onError: (error, handler) {
           if (error.response?.statusCode == 401 &&
-              !error.requestOptions.path.startsWith('/api/public/')) {
+              error.requestOptions.headers['Authorization'] ==
+                  'Bearer ${session.token}' &&
+              session.token != null) {
             unawaited(session.clear().catchError((_) {}));
           }
           handler.next(error);
@@ -91,17 +112,106 @@ class AcademicApi {
       ),
     );
   }
-  Future<void> login(String email, String password) async {
+  Future<Map<String, dynamic>?> login(
+    String email,
+    String password, {
+    String account = 'STUDENT',
+    String? organizationSlug,
+  }) async {
     final response = await dio.post<Map<String, dynamic>>(
-      '/api/auth/student/login',
-      data: {'email': email.trim(), 'password': password},
+      account == 'STUDENT'
+          ? '/api/auth/student/login'
+          : account == 'SUPER_ADMIN'
+          ? '/api/auth/platform/login'
+          : '/api/auth/login',
+      data: {
+        'email': email.trim(),
+        'password': password,
+        if (account == 'INSTITUTION')
+          'organizationSlug': organizationSlug?.trim(),
+      },
     );
     final body = response.data!;
-    if (body['role'] != 'STUDENT' || body['token'] is! String) {
-      throw StateError('Respuesta de acceso no válida.');
-    }
-    await session.save(body['token'] as String);
+    if (body['mfaRequired'] == true) return body;
+    await authenticate(body);
+    return null;
   }
+
+  Future<void> verifyMfa(String challenge, String code) async {
+    await authenticate(
+      await post('/api/auth/mfa/verify', {
+        'challengeToken': challenge,
+        'code': code.trim(),
+      }),
+    );
+  }
+
+  Future<void> authenticate(Map<String, dynamic> body) async {
+    final token = body['token'];
+    if (token is! String || token.isEmpty) {
+      throw StateError('Acceso no válido.');
+    }
+    final access = (await dio.get<Map<String, dynamic>>(
+      '/api/access/me',
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    )).data!;
+    if (access['role'] != body['role'] ||
+        access['tenantId'] != body['tenantId']) {
+      throw StateError('El acceso no corresponde a esta cuenta.');
+    }
+    await session.save(token, access: {...body, ...access});
+  }
+
+  Future<void> refreshAccess() async {
+    final token = session.token;
+    if (token == null) return;
+    final access = await get('/api/access/me');
+    if (session.token != token) return;
+    await session.save(
+      token,
+      access: {
+        'email': session.email,
+        'institutionName': session.institutionName,
+        ...access,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, dynamic>? query,
+  }) async =>
+      (await dio.get<Map<String, dynamic>>(path, queryParameters: query)).data!;
+  Future<List<Map<String, dynamic>>> list(String path) async =>
+      ((await dio.get<List<dynamic>>(
+        path,
+      )).data!).map((v) => Map<String, dynamic>.from(v as Map)).toList();
+  Future<Map<String, dynamic>> post(
+    String path,
+    Map<String, dynamic> body,
+  ) async =>
+      (await dio.post<Map<String, dynamic>>(path, data: body)).data ?? {};
+  Future<void> remove(String path) async {
+    await dio.delete<void>(path);
+  }
+
+  Future<void> patch(String path, Map<String, dynamic> body) async {
+    await dio.patch<void>(path, data: body);
+  }
+
+  Future<void> put(String path, Map<String, dynamic> body) async {
+    await dio.put<void>(path, data: body);
+  }
+
+  Future<void> registerStudent(String email, String password) async =>
+      authenticate(
+        await post('/api/auth/student/register', {
+          'email': email.trim(),
+          'password': password,
+        }),
+      );
+  Future<void> registerOrganization(Map<String, dynamic> body) async =>
+      authenticate(await post('/api/auth/organizations/register', body));
 
   Future<bool> logout() async {
     var confirmed = true;
@@ -141,13 +251,15 @@ class AcademicApi {
     },
     cancelToken: cancel,
   )).data!;
-  Future<Uint8List> document(String id) async {
+  Future<Uint8List> document(String id, {bool institution = false}) async {
     if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(id)) {
       throw ArgumentError('Documento no válido.');
     }
     final cancel = CancelToken();
     final response = await dio.get<List<int>>(
-      '/api/me/credentials/$id/document',
+      institution
+          ? '/api/credentials/$id/document'
+          : '/api/me/credentials/$id/document',
       options: Options(responseType: ResponseType.bytes),
       cancelToken: cancel,
       onReceiveProgress: (received, total) {
