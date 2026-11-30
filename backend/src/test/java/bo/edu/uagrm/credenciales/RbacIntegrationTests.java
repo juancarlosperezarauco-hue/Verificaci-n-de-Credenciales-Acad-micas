@@ -138,4 +138,71 @@ class RbacIntegrationTests {
   mvc.perform(post("/api/access/roles").header("Authorization","Bearer "+admin).contentType(MediaType.APPLICATION_JSON)
    .content(json.writeValueAsString(Map.of("name","Elevado","permissions",List.of("SUPER_ADMIN"))))).andExpect(status().isBadRequest());
  }
+
+ @Test void accountContextSeparatesPlatformInstitutionsAndGlobalStudents()throws Exception{
+  var first=register();var second=register();
+  String a=first.get("token").asText(),b=second.get("token").asText();
+  String firstId=first.get("tenantId").asText(),secondId=second.get("tenantId").asText();
+  var institution=tenants.findById(UUID.fromString(firstId)).orElseThrow();
+  mvc.perform(get("/api/access/me").param("tenantId",secondId).header("Authorization","Bearer "+a))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.scope").value("TENANT"))
+   .andExpect(jsonPath("$.role").value("TENANT_ADMIN"))
+   .andExpect(jsonPath("$.tenant.id").value(firstId))
+   .andExpect(jsonPath("$.tenant.slug").value(institution.getSlug()))
+   .andExpect(jsonPath("$.tenant.status").value("ACTIVE"));
+  mvc.perform(get("/api/access/me").header("Authorization","Bearer "+b))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.tenant.id").value(secondId));
+  String student=postJson("/api/auth/student/register","",Map.of("email",UUID.randomUUID()+"@student.example","password",password),201).get("token").asText();
+  mvc.perform(get("/api/access/me").header("Authorization","Bearer "+student))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.scope").value("STUDENT"))
+   .andExpect(jsonPath("$.tenantId").isEmpty()).andExpect(jsonPath("$.tenant").isEmpty());
+  String email=UUID.randomUUID()+"@platform.example";
+  users.save(new AppUser(null,email,encoder.encode(password),UserRole.SUPER_ADMIN));
+  String platform=postJson("/api/auth/platform/login","",Map.of("email",email,"password",password),200).get("token").asText();
+  mvc.perform(get("/api/access/me").header("Authorization","Bearer "+platform))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.scope").value("PLATFORM"))
+   .andExpect(jsonPath("$.tenantId").isEmpty()).andExpect(jsonPath("$.tenant").isEmpty());
+  mvc.perform(get("/api/access/users").header("Authorization","Bearer "+platform)).andExpect(status().isForbidden());
+ }
+
+ @Test void reactivationNeverRestoresPreviouslyRevokedSessions()throws Exception{
+  var tenant=register();String admin=tenant.get("token").asText();
+  String slug=tenants.findById(UUID.fromString(tenant.get("tenantId").asText())).orElseThrow().getSlug();
+  String email=UUID.randomUUID()+"@teacher.example";
+  String id=postJson("/api/access/users",admin,Map.of("fullName","Docente de pruebas","email",email,"password",password,"roleIds",List.of()),201).get("id").asText();
+  var login=Map.of("organizationSlug",slug,"email",email,"password",password);
+  String old=postJson("/api/auth/login","",login,200).get("token").asText();
+  for(int repeat=0;repeat<2;repeat++) mvc.perform(patch("/api/access/users/"+id+"/disable").header("Authorization","Bearer "+admin)).andExpect(status().isNoContent());
+  postJson("/api/auth/login","",login,401);
+  for(int repeat=0;repeat<2;repeat++) mvc.perform(patch("/api/access/users/"+id+"/enable").header("Authorization","Bearer "+admin)).andExpect(status().isNoContent());
+  mvc.perform(get("/api/access/me").header("Authorization","Bearer "+old)).andExpect(status().isForbidden());
+  String fresh=postJson("/api/auth/login","",login,200).get("token").asText();
+  mvc.perform(get("/api/access/me").header("Authorization","Bearer "+fresh))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("CUSTOM"))
+   .andExpect(jsonPath("$.scope").value("TENANT"));
+  var jdbc=context.getBean(org.springframework.jdbc.core.JdbcTemplate.class);
+  for(String action:List.of("USER_DISABLED","USER_ENABLED"))
+   org.junit.jupiter.api.Assertions.assertEquals(1,jdbc.queryForObject(
+    "select count(*) from audit_events where resource_id=? and action=?",Integer.class,UUID.fromString(id),action));
+ }
+
+ @Test void onlyOwnTenantAdministratorCanReactivateInternalUsers()throws Exception{
+  var first=register();var second=register();String admin=first.get("token").asText(),other=second.get("token").asText();
+  String id=postJson("/api/access/users",admin,Map.of("fullName","Docente de pruebas","email",UUID.randomUUID()+"@teacher.example","password",password,"roleIds",List.of()),201).get("id").asText();
+  mvc.perform(patch("/api/access/users/"+id+"/enable").header("Authorization","Bearer "+other)).andExpect(status().isNotFound());
+  String administrator=users.findByTenantId(UUID.fromString(first.get("tenantId").asText())).stream()
+   .filter(u->u.getRole()==UserRole.TENANT_ADMIN).findFirst().orElseThrow().getId().toString();
+  for(String action:List.of("enable","disable"))
+   mvc.perform(patch("/api/access/users/"+administrator+"/"+action).header("Authorization","Bearer "+admin)).andExpect(status().isBadRequest());
+  String email=UUID.randomUUID()+"@worker.example";
+  var all=Arrays.stream(bo.edu.uagrm.credenciales.rbac.PermissionCode.values()).map(Enum::name).toList();
+  String role=postJson("/api/access/roles",admin,Map.of("name","Encargado con catálogo completo","permissions",all),201).get("id").asText();
+  postJson("/api/access/users",admin,Map.of("fullName","Encargado","email",email,"password",password,"roleIds",List.of(role)),201);
+  String slug=tenants.findById(UUID.fromString(first.get("tenantId").asText())).orElseThrow().getSlug();
+  String employee=postJson("/api/auth/login","",Map.of("organizationSlug",slug,"email",email,"password",password),200).get("token").asText();
+  mvc.perform(get("/api/access/me").header("Authorization","Bearer "+employee))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.permissions.length()").value(all.size()));
+  mvc.perform(patch("/api/access/users/"+id+"/enable").header("Authorization","Bearer "+employee)).andExpect(status().isForbidden());
+  mvc.perform(get("/api/platform/organizations").header("Authorization","Bearer "+employee)).andExpect(status().isForbidden());
+ }
 }

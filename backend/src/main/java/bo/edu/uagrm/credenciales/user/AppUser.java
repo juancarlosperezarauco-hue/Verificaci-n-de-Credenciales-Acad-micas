@@ -58,6 +58,7 @@ public class AppUser {
     public String getFullName() { return fullName; }
     public void setFullName(String value) { this.fullName = value; }
     public void disable() { this.active = false; }
+    public void enable() { this.active = true; }
     public Tenant getTenant() { return tenant; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }

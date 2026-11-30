@@ -15,8 +15,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 public class AccessManagementService {
  private final AuditTrail audit; private final RoleRepository roles; private final RolePermissionRepository grants; private final UserRoleRepository assignments;
  private final AppUserRepository users; private final TenantRepository tenants; private final PasswordEncoder encoder;
- public AccessManagementService(RoleRepository roles,RolePermissionRepository grants,UserRoleRepository assignments,AppUserRepository users,TenantRepository tenants,PasswordEncoder encoder,AuditTrail audit){
- this.audit=audit;this.roles=roles;this.grants=grants;this.assignments=assignments;this.users=users;this.tenants=tenants;this.encoder=encoder;}
+ private final bo.edu.uagrm.credenciales.security.SessionRegistry sessions;
+ public AccessManagementService(RoleRepository roles,RolePermissionRepository grants,UserRoleRepository assignments,AppUserRepository users,TenantRepository tenants,PasswordEncoder encoder,AuditTrail audit,bo.edu.uagrm.credenciales.security.SessionRegistry sessions){
+ this.audit=audit;this.roles=roles;this.grants=grants;this.assignments=assignments;this.users=users;this.tenants=tenants;this.encoder=encoder;this.sessions=sessions;}
  private Role role(UUID tenant,UUID id){return roles.findByIdAndTenantId(id,tenant).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));}
  public List<AccessDtos.RoleResponse> roles(UUID tenant){return roles.findByTenantIdOrderByName(tenant).stream().map(this::response).toList();}
  private AccessDtos.RoleResponse response(Role r){Set<String> p=new TreeSet<>();grants.findByRoleId(r.getId()).forEach(g->p.add(g.getPermissionCode()));return new AccessDtos.RoleResponse(r.getId(),r.getName(),p);}
@@ -44,5 +45,6 @@ public class AccessManagementService {
  private AppUser employee(UUID tenant,UUID id){var u=users.findByIdAndTenantId(id,tenant).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
   if(u.getRole()!=bo.edu.uagrm.credenciales.user.UserRole.CUSTOM)throw new IllegalArgumentException("Solo se pueden modificar empleados con roles personalizados");return u;}
  public AccessDtos.UserResponse update(UUID tenant,UUID id,AccessDtos.UpdateUser req){var u=employee(tenant,id);Set<UUID> before=new HashSet<>();assignments.findByTenantIdAndUserId(tenant,id).forEach(a->before.add(a.getRoleId()));validateRoles(tenant,req.roleIds());u.setFullName(req.fullName().trim());assign(tenant,u,req.roleIds());audit.record(USER_ROLES_CHANGED,tenant,USER,id,AuditTrail.Change.roles(before,req.roleIds()));return response(u);}
- public void disable(UUID tenant,UUID id){employee(tenant,id).disable();audit.record(USER_DISABLED,tenant,USER,id);}
+ public void disable(UUID tenant,UUID id){var user=employee(tenant,id);sessions.revokeUser(id);if(user.isActive()){user.disable();audit.record(USER_DISABLED,tenant,USER,id);}}
+ public void enable(UUID tenant,UUID id){var user=employee(tenant,id);if(!user.isActive()){sessions.revokeUser(id);user.enable();audit.record(USER_ENABLED,tenant,USER,id);}}
 }
