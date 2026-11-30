@@ -2,7 +2,24 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/api.dart';
+import 'core/navigation.dart';
 import 'features/auth/login_page.dart';
+import 'features/auth/register_page.dart';
+import 'features/auth/recover_page.dart';
+import 'features/auth/server_page.dart';
+import 'features/profile/consents_page.dart';
+import 'features/profile/security_page.dart';
+import 'features/profile/identity_page.dart';
+import 'features/notifications/notifications_page.dart';
+import 'features/institution/dashboard_page.dart';
+import 'features/institution/students_page.dart';
+import 'features/institution/credentials_page.dart';
+import 'features/institution/organization_page.dart';
+import 'features/institution/access_page.dart';
+import 'features/institution/platform_page.dart';
+import 'features/institution/branding_page.dart';
+import 'features/academic/academic_page.dart';
+import 'features/requests/requests_page.dart';
 import 'features/history/history_page.dart';
 import 'features/profile/profile_page.dart';
 import 'features/verify/verify_page.dart';
@@ -10,7 +27,8 @@ import 'features/verify/scanner_page.dart';
 
 class CredentialApp extends StatefulWidget {
   final AcademicApi api;
-  const CredentialApp({super.key, required this.api});
+  final Future<void> Function(String)? onServerChanged;
+  const CredentialApp({super.key, required this.api, this.onServerChanged});
   @override
   State<CredentialApp> createState() => _AppState();
 }
@@ -20,14 +38,90 @@ class _AppState extends State<CredentialApp> {
     initialLocation: '/history',
     refreshListenable: widget.api.session,
     redirect: (context, state) {
-      final public = {'/login', '/verify', '/scan'}.contains(state.uri.path);
-      if (!widget.api.session.signedIn && !public) return '/login';
-      if (widget.api.session.signedIn && state.uri.path == '/login') {
-        return '/history';
-      }
-      return null;
+      return accessRedirect(widget.api.session, state.uri.path);
     },
     routes: [
+      GoRoute(
+        path: '/identity',
+        builder: (context, state) => IdentityPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/branding',
+        builder: (context, state) => BrandingPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/register/student',
+        builder: (context, state) => RegisterPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/register/organization',
+        builder: (context, state) =>
+            RegisterPage(api: widget.api, institution: true),
+      ),
+      GoRoute(
+        path: '/recover',
+        builder: (context, state) => RecoverPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/server',
+        builder: (context, state) => ServerPage(
+          api: widget.api,
+          onChange:
+              widget.onServerChanged ??
+              (_) async {
+                throw const InputError('La configuración no está disponible.');
+              },
+        ),
+      ),
+      GoRoute(
+        path: '/institution',
+        builder: (context, state) => InstitutionDashboardPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/organization',
+        builder: (context, state) => OrganizationPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/students',
+        builder: (context, state) => InstitutionStudentsPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/credentials',
+        builder: (context, state) =>
+            InstitutionCredentialsPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/academic',
+        builder: (context, state) => AcademicPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/requests',
+        builder: (context, state) => RequestsPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/team',
+        builder: (context, state) => AccessPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/roles',
+        builder: (context, state) => AccessPage(api: widget.api, roles: true),
+      ),
+      GoRoute(
+        path: '/platform',
+        builder: (context, state) => PlatformPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/consents',
+        builder: (context, state) => ConsentsPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (context, state) => NotificationsPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/security',
+        builder: (context, state) => StudentSecurityPage(api: widget.api),
+      ),
       GoRoute(
         path: '/login',
         builder: (context, state) => LoginPage(api: widget.api),
@@ -73,6 +167,12 @@ class _AppState extends State<CredentialApp> {
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(48, 46)),
       ),
     ),
   );

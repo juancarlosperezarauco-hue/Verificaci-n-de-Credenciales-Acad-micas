@@ -77,7 +77,7 @@ void main() {
   );
   test('a token is saved before authenticating and storage failure does not authenticate', () async {
     final storage = MemoryStorage()..failWrite = true;
-    final session = StudentSession(storage);
+    final session = AcademicSession(storage);
     await expectLater(session.save('test-token'), throwsStateError);
     expect(session.signedIn, isFalse);
     storage.failWrite = false;
@@ -88,7 +88,7 @@ void main() {
     expect(storage.value, isNull);
   });
   test('credentials stay within the configured API and public verification carries no token', () async {
-    final session = StudentSession(MemoryStorage());
+    final session = AcademicSession(MemoryStorage());
     await session.save('private-test-token');
     final adapter = Adapter()..body = {'items': [], 'total': 0};
     final dio = Dio()..httpClientAdapter = adapter;
@@ -109,7 +109,7 @@ void main() {
     expect(adapter.requests.length, 2);
   });
   test('an expired private session is cleared and failed logout still clears local credentials', () async {
-    final session = StudentSession(MemoryStorage());
+    final session = AcademicSession(MemoryStorage());
     await session.save('test-token');
     final adapter = Adapter()..status = 401;
     final dio = Dio()..httpClientAdapter = adapter;
