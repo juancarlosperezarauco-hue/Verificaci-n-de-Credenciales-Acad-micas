@@ -71,6 +71,22 @@ Ejecuta análisis, pruebas y compilación release. La entrega contiene la APK y
 su SHA-256 en `.local-backups/deliveries/android/`, fuera de Git. `-Mode debug`
 permite preparar una compilación de pruebas, también con URL HTTPS.
 
+También existe el workflow **Build unsigned Android package**. Compila y prueba
+en GitHub con el endpoint HTTPS indicado; no recibe claves de publicación.
+Su artefacto es deliberadamente **sin firma** y requiere firmarse en el equipo
+del propietario antes de distribuirlo:
+
+```powershell
+./scripts/sign-mobile.ps1 -UnsignedApk C:/descargas/app-release.apk `
+  -SigningProperties C:/ruta-privada/android/key.properties `
+  -OutputApk C:/descargas/credenciales-academicas.apk
+```
+
+Valida el identificador de aplicación y la firma con Android Build Tools y
+genera su huella SHA-256. La excepción de ensamblado sin clave requiere la
+propiedad explícita `credentialUnsignedBuild=true`; las publicaciones locales
+normales y la CI de verificación mantienen el rechazo por clave faltante.
+
 ## Comprobar la entrega
 
 1. Instalar el archivo `.apk` en Android, habilitando la instalación desde la

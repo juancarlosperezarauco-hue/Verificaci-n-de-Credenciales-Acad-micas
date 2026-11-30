@@ -44,7 +44,8 @@ Un QR escaneado nunca puede cambiar ese servidor ni recibir un token.
 
 Se entregará APK firmada para instalación directa, sin requerir Play Store ni
 dominio comprado. La clave privada permanece fuera del repositorio. La descarga
-en la landing se mantiene fuera de esta tarea hasta validar la aplicación.
+en la landing se activa después de firmar, verificar y publicar el archivo real,
+según la autorización posterior del usuario para añadir ese acceso.
 
 Pendientes externos: entrega real de correos (el entorno de demostración usa
 Mailpit), certificado institucional de producción y pruebas de cámara/selector

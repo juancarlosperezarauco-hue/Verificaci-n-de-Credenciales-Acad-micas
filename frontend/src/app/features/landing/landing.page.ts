@@ -3,9 +3,10 @@ import { RouterLink } from '@angular/router';
 import { UiIconComponent } from '../../shared/ui-icon.component';
 import { CredentialPreviewComponent } from './credential-preview.component';
 import { LandingFaqComponent } from './landing-faq.component';
+import { AndroidDownloadComponent } from './android-download.component';
 
 @Component({
-  imports: [RouterLink, UiIconComponent, CredentialPreviewComponent, LandingFaqComponent],
+  imports: [RouterLink, UiIconComponent, CredentialPreviewComponent, LandingFaqComponent, AndroidDownloadComponent],
   templateUrl: './landing.page.html',
   styleUrl: './landing.page.css',
 })
