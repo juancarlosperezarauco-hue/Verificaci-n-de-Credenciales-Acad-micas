@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
-import { firstValueFrom, Observable } from 'rxjs';
+import { firstValueFrom, Observable, of } from 'rxjs';
+import { Dialog } from '@angular/cdk/dialog';
 import { AuthService } from '../../core/auth.service';
 import { permissionGuard } from '../../core/auth.guard';
 import { OrganizationRegisterPage } from './organization-register.page';
@@ -57,6 +58,27 @@ describe('Organization workflows',()=>{
   fixture.detectChanges();page.userForm.setValue({fullName:'Docente Uno',email:'docente@test.edu',password:'PasswordPrueba123!',roleIds:['role-1']});page.saveUser();
   const req=http.expectOne('/api/access/users');expect(req.request.method).toBe('POST');expect(req.request.body.roleIds).toEqual(['role-1']);expect(req.request.body.role).toBeUndefined();
   req.flush({message:'Error'},{status:409,statusText:'Conflict'});expect(page.error()).toContain('registrado');expect(page.busy()).toBeFalse();
+ });
+ it('reactivates internal users only after confirmation and refreshes the list',()=>{
+  const fixture=TestBed.createComponent(OrganizationTeamPage);const page=fixture.componentInstance;
+  const user={id:'worker',fullName:'Docente Uno',email:'docente@test.edu',active:false,role:'CUSTOM',roleIds:[]};
+  http.expectOne('/api/access/users').flush([user]);http.expectOne('/api/access/roles').flush([]);http.expectOne('/api/access/permissions').flush([]);
+  fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('Reactivar usuario');
+  const dialog=spyOn(fixture.debugElement.injector.get(Dialog),'open').and.returnValue({closed:of(false)} as never);
+  page.enable(user);http.expectNone('/api/access/users/worker/enable');
+  dialog.and.returnValue({closed:of(true)} as never);page.enable(user);
+  const request=http.expectOne('/api/access/users/worker/enable');expect(request.request.method).toBe('PATCH');request.flush(null);
+  http.expectOne('/api/access/users').flush([{...user,active:true}]);http.expectOne('/api/access/roles').flush([]);http.expectOne('/api/access/permissions').flush([]);
+  fixture.detectChanges();expect(fixture.nativeElement.textContent).not.toContain('Reactivar usuario');
+  expect(page.notice()).toContain('iniciar sesión nuevamente');
+ });
+ it('labels the protected institutional administrator and offers no ordinary state actions',()=>{
+  const fixture=TestBed.createComponent(OrganizationTeamPage);
+  http.expectOne('/api/access/users').flush([{id:'admin',fullName:'Ana',email:'ana@test.edu',active:true,role:'TENANT_ADMIN',roleIds:[]}]);
+  http.expectOne('/api/access/roles').flush([]);http.expectOne('/api/access/permissions').flush([]);fixture.detectChanges();
+  const employee=fixture.nativeElement.querySelector('article');
+  expect(employee.textContent).toContain('Administrador institucional');
+  expect(employee.textContent).toContain('Cuenta protegida');expect(employee.querySelector('button')).toBeNull();
  });
  it('filters organizations by name and actual backend status',()=>{
   const fixture=TestBed.createComponent(PlatformOrganizationsPage);const page=fixture.componentInstance;

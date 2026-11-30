@@ -8,9 +8,10 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 @RestController @RequestMapping("/api/access")
 public class AccessController {
  private final AccessManagementService service;
- public AccessController(AccessManagementService service){this.service=service;}
+ private final AccountContextService context;
+ public AccessController(AccessManagementService service,AccountContextService context){this.service=service;this.context=context;}
  @GetMapping("/me")
- public Map<String,Object> me(@AuthenticationPrincipal UserPrincipal p){var result=new LinkedHashMap<String,Object>();result.put("userId",p.userId());result.put("tenantId",p.tenantId());result.put("role",p.role());result.put("permissions",p.permissions());result.put("onboarding",p.onboarding());return result;}
+ public AccountContextService.Context me(@AuthenticationPrincipal UserPrincipal p){return context.current(p);}
  @GetMapping("/permissions") @PreAuthorize("hasAnyRole('ADMIN','TENANT_ADMIN') and hasAnyAuthority('ROLE_VIEW','ROLE_CREATE','ROLE_UPDATE')")
  public List<PermissionCode> permissions(){return List.of(PermissionCode.values());}
  @GetMapping("/roles") @PreAuthorize("hasAnyRole('ADMIN','TENANT_ADMIN') and hasAuthority('ROLE_VIEW')")
@@ -29,4 +30,6 @@ public class AccessController {
  public AccessDtos.UserResponse updateUser(@AuthenticationPrincipal UserPrincipal p,@PathVariable UUID id,@Valid @RequestBody AccessDtos.UpdateUser req){return service.update(p.tenantId(),id,req);}
  @PatchMapping("/users/{id}/disable") @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT) @PreAuthorize("hasAnyRole('ADMIN','TENANT_ADMIN') and hasAuthority('USER_DISABLE')")
  public void disable(@AuthenticationPrincipal UserPrincipal p,@PathVariable UUID id){service.disable(p.tenantId(),id);}
+ @PatchMapping("/users/{id}/enable") @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT) @PreAuthorize("hasAnyRole('ADMIN','TENANT_ADMIN') and hasAuthority('USER_UPDATE')")
+ public void enable(@AuthenticationPrincipal UserPrincipal p,@PathVariable UUID id){service.enable(p.tenantId(),id);}
 }

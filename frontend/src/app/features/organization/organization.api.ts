@@ -30,6 +30,7 @@ export class OrganizationApi {
  createUser(body:{fullName:string;email:string;password:string;roleIds:string[]}) { return this.http.post<StaffUser>('/api/access/users',body); }
  updateUser(id:string,body:{fullName:string;roleIds:string[]}) { return this.http.put<StaffUser>('/api/access/users/'+id,body); }
  disableUser(id:string) { return this.http.patch<void>('/api/access/users/'+id+'/disable',{}); }
+ enableUser(id:string) { return this.http.patch<void>('/api/access/users/'+id+'/enable',{}); }
 }
 export function requestError(error:unknown):string {
  if(error instanceof HttpErrorResponse) {
