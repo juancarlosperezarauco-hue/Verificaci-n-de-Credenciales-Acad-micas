@@ -1,5 +1,8 @@
 name: Build unsigned Android package
 on:
+  push:
+    branches: [codex/mobile-student-institution]
+    paths: [.github/workflows/android-package.yml]
   workflow_dispatch:
     inputs:
       api_base_url:
@@ -16,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      API_BASE_URL: ${{ inputs.api_base_url }}
+      API_BASE_URL: ${{ inputs.api_base_url || vars.MOBILE_API_BASE_URL || 'https://attractive-little-foreign-head.trycloudflare.com' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
