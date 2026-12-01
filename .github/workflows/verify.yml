@@ -68,6 +68,9 @@ jobs:
       SPRING_DATASOURCE_PASSWORD: ci-disposable-password
       SPRING_FLYWAY_ENABLED: "true"
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      # Each cached Spring test context owns a pool; do not exhaust the CI database.
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "3"
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "0"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

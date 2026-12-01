@@ -59,6 +59,13 @@ de herramientas de desarrollo. e2e: 0. La solución propuesta por npm implica un
 versión mayor de CLI; se requiere actualización compatible con Angular 20 o un
 plan explícito de migración. `npm audit --force` no se utilizó.
 
+La primera comprobación CI encontró además GHSA-ghv9-86vm-4v8m (crítico,
+cross-spawn 7.0.6) y GHSA-v775-f652-7rv6 (alto, engine.io 6.6.11), ausentes de la
+respuesta local inicial. Se actualizaron dentro de los rangos compatibles a
+cross-spawn 7.1.2 y engine.io 6.6.13 (ws transitivo 8.23.1). Son herramientas de
+desarrollo/pruebas, no código entregado por Nginx. El nuevo audit vuelve a informar
+solo diez moderados; CI permanece como verificación independiente.
+
 CI exporta dependencias reales de Maven y del contenedor Python, genera SBOM
 CycloneDX, consulta OSV y conserva excepciones/resultado. Trivy analiza las imágenes
 de backend, frontend e IA y bloquea críticos. Los resultados de contenedor y su
@@ -102,3 +109,5 @@ siendo un riesgo; reducir el envío del token no lo elimina.
 - [Spring CVE-2026-47884](https://spring.io/security/cve-2026-47884/),
   [CVE-2026-47890](https://spring.io/security/cve-2026-47890/).
 - [Nginx security advisories](https://nginx.org/en/security_advisories.html).
+- [Cross-spawn](https://github.com/advisories/GHSA-ghv9-86vm-4v8m),
+  [Engine.IO](https://github.com/advisories/GHSA-v775-f652-7rv6).

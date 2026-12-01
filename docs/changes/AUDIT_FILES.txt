@@ -64,6 +64,7 @@ frontend/Dockerfile
 frontend/Dockerfile.runtime
 frontend/nginx.conf
 frontend/package.json
+frontend/package-lock.json
 frontend/scripts/compress-static.mjs
 frontend/src/app/core/auth.guard.ts
 frontend/src/app/core/auth.interceptor.spec.ts

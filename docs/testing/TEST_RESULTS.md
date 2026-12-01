@@ -44,6 +44,11 @@ imágenes. Los errores de escaneo no se interpretan como resultado limpio.
 
 ## Registro CI
 
+Primera ejecución: los tests Angular aprobaron, pero el gate detectó dos nuevos
+avisos dev (crítico/alto) y bloqueó. Se actualizó el lock compatible y se repite.
+PostgreSQL alcanzó su límite por pools de contextos Spring retenidos en la suite;
+se acota cada pool CI a 3 conexiones, mínimo idle 0, sin cambiar recursos productivos.
+
 Pendiente de ejecución al crear esta revisión. Se actualizará este apartado con
 URL/SHA, resultados reales, contenedores y carga antes de cerrar la entrega.
 No se declara aprobación de pruebas que todavía no han corrido.
