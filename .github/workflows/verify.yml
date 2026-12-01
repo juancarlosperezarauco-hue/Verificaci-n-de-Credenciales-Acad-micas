@@ -77,6 +77,13 @@ jobs:
           cache: maven
       - run: chmod +x mvnw && ./mvnw -B verify
         working-directory: backend
+      - name: Export resolved runtime dependencies
+        run: ./mvnw -B dependency:tree -Dscope=runtime -DoutputType=json -DoutputFile=target/audit-dependency-tree.json
+        working-directory: backend
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maven-runtime-inventory
+          path: backend/target/audit-dependency-tree.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -96,6 +103,8 @@ jobs:
         working-directory: frontend
       - run: npm test -- --watch=false --browsers=ChromeHeadless
         working-directory: frontend
+      - run: npm audit --audit-level=high
+        working-directory: frontend
       - run: npm run build
         working-directory: frontend
   ai:
@@ -105,10 +114,41 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t credential-ai-ci ai-service
       - run: docker run --rm --network none --memory 256m -e OCR_NATIVE_TEST=true -e OMP_THREAD_LIMIT=1 credential-ai-ci python -m unittest discover -s tests -v
+      - name: Export installed Python dependency inventory
+        run: docker run --rm --network none --entrypoint python credential-ai-ci -m pip list --format=json > ai-resolved-packages.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-runtime-inventory
+          path: ai-resolved-packages.json
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [backend, ai]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: maven-runtime-inventory
+          path: audit-inventory
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-runtime-inventory
+          path: audit-inventory
+      - name: Scan Git history without printing secret matches
+        run: python3 scripts/audit-secrets.py --output audit-inventory/secret-scan.json
+      - name: Audit resolved libraries and create CycloneDX SBOM
+        run: python3 scripts/audit-dependencies.py --tree audit-inventory/audit-dependency-tree.json --python-inventory audit-inventory/ai-resolved-packages.json --policy config/dependency-advisory-exceptions.json --output audit-inventory
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-audit
+          path: audit-inventory
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    needs: [backend, frontend, ai]
+    needs: [backend, frontend, ai, security]
     env:
       E2E_ALLOW_FIXTURES: isolated-audit
       E2E_COMPOSE_ENV: .local-backups/ci.env
@@ -165,6 +205,43 @@ jobs:
       - name: Measure bounded audit baseline
         run: node ../scripts/load-audit.mjs
         working-directory: e2e
+      - name: Measure ten-client isolated read workload
+        run: node ../scripts/load-audit.mjs --requests 60 --concurrency 10 --distinct-users --output load-ten-clients.json
+        working-directory: e2e
+      - name: Scan backend image for critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: credentials-v3-audit-backend
+          format: json
+          output: e2e/test-results/container-backend.json
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+      - name: Gate critical backend image findings
+        run: python3 scripts/check-container-audit.py e2e/test-results/container-backend.json
+      - name: Scan frontend image for critical vulnerabilities
+        if: success() || failure()
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: credentials-v3-audit-frontend
+          format: json
+          output: e2e/test-results/container-frontend.json
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+      - name: Gate critical frontend image findings
+        if: success() || failure()
+        run: python3 scripts/check-container-audit.py e2e/test-results/container-frontend.json
+      - name: Scan AI image for critical vulnerabilities
+        if: success() || failure()
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: credentials-v3-audit-ai-service
+          format: json
+          output: e2e/test-results/container-ai.json
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+      - name: Gate critical AI image findings
+        if: success() || failure()
+        run: python3 scripts/check-container-audit.py e2e/test-results/container-ai.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -173,6 +250,10 @@ jobs:
             e2e/playwright-report
             e2e/test-results/artifacts
             e2e/test-results/load-summary.json
+            e2e/test-results/load-ten-clients.json
+            e2e/test-results/container-backend.json
+            e2e/test-results/container-frontend.json
+            e2e/test-results/container-ai.json
       - name: Stop audit services
         if: always()
         run: docker compose -p credentials-v3-audit -f compose.audit.yml --env-file .local-backups/ci.env down
