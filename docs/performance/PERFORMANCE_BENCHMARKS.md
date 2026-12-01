@@ -7,14 +7,15 @@ la carga, entorno y métrica correspondientes.
 
 Prueba `AccessQueryBudgetTests`, Hibernate statistics, H2 local, fixture idéntico:
 9 usuarios, 8 roles, 8 organizaciones. Se limpian estadísticas entre operaciones.
-Antes: base b37f386; después: código de esta auditoría. No incluye SQL de seed.
+Antes: base b37f386; después: código de esta auditoría. Son llamadas de servicio;
+no incluye SQL de seed, autenticación ni filtros HTTP.
 
 | ID | Operación | Inicial | Solución | Final | Menos consultas | Evidencia | Estado |
 |---|---|---|---|---|---|---|---|
-| PERF-01a | Listar usuarios | 10 | Lote de asignaciones | 2 | 80,0% | queries-before/after.json | Verificado |
-| PERF-01b | Listar roles | 9 | Lote de permisos | 2 | 77,8% | Mismo fixture | Verificado |
-| PERF-01c | Permisos efectivos | 18 | JOIN por usuario/tenant | 2 | 88,9% | Mismo fixture | Verificado |
-| PERF-02 | Listar organizaciones (API compatible) | 17 | Gobernanza/historial por lote | 3 | 82,4% | Mismo fixture | Verificado |
+| PERF-01a | Listar usuarios | 10 | Lote de asignaciones | 2 | 80,0% | queries-before/after.json | Corregido y verificado |
+| PERF-01b | Listar roles | 9 | Lote de permisos | 2 | 77,8% | Mismo fixture | Corregido y verificado |
+| PERF-01c | Permisos efectivos | 18 | JOIN por usuario/tenant | 2 | 88,9% | Mismo fixture | Corregido y verificado |
+| PERF-02 | Listar organizaciones (API compatible) | 17 | Gobernanza/historial por lote | 3 | 82,4% | Mismo fixture | Corregido y verificado |
 
 Son conteos de sentencias, no latencias PostgreSQL ni ahorro de CPU medido. El test
 impone presupuestos para detectar regresiones y también se ejecuta con PostgreSQL
@@ -24,7 +25,9 @@ no se le atribuye falsamente el presupuesto exacto de la lista compatible.
 ## Navegador y entrega estática
 
 Build Angular de producción: 64 archivos JS/CSS, **1.112.973 bytes brutos → 367.248
-bytes gzip** (67,0% menos). Incluye chunks iniciales y lazy; no es el payload inicial.
+bytes gzip** en la primera medición (67,0% menos); el último build local tras
+actualizar herramientas produjo 367.257 bytes. Incluye chunks iniciales y lazy;
+no es el payload inicial. Ambos tamaños y su alcance están conservados como evidencia.
 Sin dependencias nuevas de compresión: se usa zlib del build y gzip_static de Nginx.
 
 Laboratorio `measure-public-web.mjs`: Chrome headless instalado, mismo build actual,

@@ -1,90 +1,100 @@
-.github/workflows/verify.yml
-.github/workflows/static-analysis.yml
-.github/codeql-config.yml
-ai-service/app/main.py
-ai-service/Dockerfile
-ai-service/requirements.txt
-backend/pom.xml
-backend/src/main/java/bo/edu/uagrm/credenciales/identityreview/IdentityAnalysisService.java
-backend/src/main/java/bo/edu/uagrm/credenciales/identityreview/IdentityImages.java
-backend/src/main/java/bo/edu/uagrm/credenciales/platform/OrganizationGovernance.java
-backend/src/main/java/bo/edu/uagrm/credenciales/platform/OrganizationStatusEvent.java
-backend/src/main/java/bo/edu/uagrm/credenciales/platform/PlatformController.java
-backend/src/main/java/bo/edu/uagrm/credenciales/platform/PlatformService.java
-backend/src/main/java/bo/edu/uagrm/credenciales/platform/StatusEventRepository.java
-backend/src/main/java/bo/edu/uagrm/credenciales/rbac/AccessManagementService.java
-backend/src/main/java/bo/edu/uagrm/credenciales/rbac/AccessService.java
-backend/src/main/java/bo/edu/uagrm/credenciales/rbac/RolePermission.java
-backend/src/main/java/bo/edu/uagrm/credenciales/rbac/RolePermissionRepository.java
-backend/src/main/java/bo/edu/uagrm/credenciales/rbac/UserRole.java
-backend/src/main/java/bo/edu/uagrm/credenciales/rbac/UserRoleRepository.java
-backend/src/main/java/bo/edu/uagrm/credenciales/security/JsonBodyLimitFilter.java
-backend/src/main/java/bo/edu/uagrm/credenciales/security/JwtAuthenticationFilter.java
-backend/src/main/java/bo/edu/uagrm/credenciales/security/JwtService.java
-backend/src/main/java/bo/edu/uagrm/credenciales/security/OperationalRateLimitFilter.java
-backend/src/main/java/bo/edu/uagrm/credenciales/security/ProductionConfiguration.java
-backend/src/main/java/bo/edu/uagrm/credenciales/security/ProductionDatabaseRole.java
-backend/src/main/java/bo/edu/uagrm/credenciales/security/SecurityConfig.java
-backend/src/main/java/bo/edu/uagrm/credenciales/security/SessionRegistry.java
-backend/src/main/java/bo/edu/uagrm/credenciales/shared/ApiExceptionHandler.java
-backend/src/main/java/bo/edu/uagrm/credenciales/shared/ImageWorkBudget.java
-backend/src/main/java/bo/edu/uagrm/credenciales/tenant/InstitutionFiles.java
-backend/src/main/java/bo/edu/uagrm/credenciales/tenant/InstitutionService.java
-backend/src/main/java/bo/edu/uagrm/credenciales/tenant/TenantRepository.java
-backend/src/main/resources/application-production.yml
-backend/src/main/resources/application.yml
-backend/src/test/java/bo/edu/uagrm/credenciales/AccessQueryBudgetTests.java
-backend/src/test/java/bo/edu/uagrm/credenciales/CredentialFlowIntegrationTests.java
-backend/src/test/java/bo/edu/uagrm/credenciales/identityreview/IdentityAnalysisConsistencyTests.java
-backend/src/test/java/bo/edu/uagrm/credenciales/identityreview/IdentityAnalysisServiceTests.java
-backend/src/test/java/bo/edu/uagrm/credenciales/JwtAudienceTests.java
-backend/src/test/java/bo/edu/uagrm/credenciales/KeyRotationTests.java
-backend/src/test/java/bo/edu/uagrm/credenciales/RbacIntegrationTests.java
-backend/src/test/java/bo/edu/uagrm/credenciales/RestArchitectureTests.java
-backend/src/test/java/bo/edu/uagrm/credenciales/security/JsonBodyLimitTests.java
-backend/src/test/java/bo/edu/uagrm/credenciales/security/OperationalRateLimitTests.java
-backend/src/test/java/bo/edu/uagrm/credenciales/security/ProductionConfigurationTests.java
-backend/src/test/java/bo/edu/uagrm/credenciales/security/ProductionDatabaseRoleTests.java
-backend/src/test/java/bo/edu/uagrm/credenciales/security/SessionIdleTests.java
-backend/src/test/java/bo/edu/uagrm/credenciales/tenant/InstitutionFilesTests.java
-compose.production.yml
-config/dependency-advisory-exceptions.json
-deploy/production.env.example
-docs/audit/FINDINGS_MATRIX.md
-docs/audit/INITIAL_BASELINE.md
-docs/audit/MASTER_AUDIT_REPORT.md
-docs/changes/AUDIT_FILES.txt
-docs/changes/CHANGELOG.md
-docs/changes/ROLLBACK_GUIDE.md
-docs/database/DATABASE_REVIEW.md
-docs/infrastructure/OPERATIONS.md
-docs/monitoring/OBSERVABILITY_GUIDE.md
-docs/performance/PERFORMANCE_BENCHMARKS.md
-docs/security/SECURITY_REPORT.md
-docs/testing/TEST_RESULTS.md
-e2e/tests/static-delivery.spec.ts
-frontend/Dockerfile
-frontend/Dockerfile.runtime
-frontend/nginx.conf
-frontend/package.json
-frontend/package-lock.json
-frontend/scripts/compress-static.mjs
-frontend/src/app/core/auth.guard.ts
-frontend/src/app/core/auth.interceptor.spec.ts
-frontend/src/app/core/auth.interceptor.ts
-frontend/src/app/features/institution/institution.page.ts
-frontend/src/app/features/organization/organization-access.spec.ts
-frontend/src/app/features/organization/organization-onboarding.spec.ts
-frontend/src/app/features/organization/organization-team.page.ts
-frontend/src/app/features/organization/organization.api.ts
-frontend/src/app/features/organization/organization.models.ts
-frontend/src/app/features/organization/organization.spec.ts
-frontend/src/app/features/organization/platform-organizations.page.html
-frontend/src/app/features/organization/platform-organizations.page.ts
-frontend/src/app/shared/skeleton.component.ts
-scripts/audit-dependencies.py
-scripts/audit-secrets.py
-scripts/check-container-audit.py
-scripts/check-sast.py
-scripts/load-audit.mjs
-scripts/measure-public-web.mjs
+A = creado; M = modificado; D = eliminado. No se eliminaron archivos funcionales.
+A	.github/codeql-config.yml
+A	.github/workflows/static-analysis.yml
+A	ai-service/tests/test_vendor_security.py
+A	backend/src/main/java/bo/edu/uagrm/credenciales/security/JsonBodyLimitFilter.java
+A	backend/src/main/java/bo/edu/uagrm/credenciales/security/OperationalRateLimitFilter.java
+A	backend/src/main/java/bo/edu/uagrm/credenciales/security/ProductionDatabaseRole.java
+A	backend/src/main/java/bo/edu/uagrm/credenciales/shared/ImageWorkBudget.java
+A	backend/src/main/java/bo/edu/uagrm/credenciales/tenant/InstitutionFiles.java
+A	backend/src/test/java/bo/edu/uagrm/credenciales/AccessQueryBudgetTests.java
+A	backend/src/test/java/bo/edu/uagrm/credenciales/JwtAudienceTests.java
+A	backend/src/test/java/bo/edu/uagrm/credenciales/RestArchitectureTests.java
+A	backend/src/test/java/bo/edu/uagrm/credenciales/identityreview/IdentityAnalysisConsistencyTests.java
+A	backend/src/test/java/bo/edu/uagrm/credenciales/security/JsonBodyLimitTests.java
+A	backend/src/test/java/bo/edu/uagrm/credenciales/security/OperationalRateLimitTests.java
+A	backend/src/test/java/bo/edu/uagrm/credenciales/security/ProductionDatabaseRoleTests.java
+A	backend/src/test/java/bo/edu/uagrm/credenciales/security/SessionIdleTests.java
+A	backend/src/test/java/bo/edu/uagrm/credenciales/tenant/InstitutionFilesTests.java
+A	config/dependency-advisory-exceptions.json
+A	docs/audit/CI_EVIDENCE.json
+A	docs/audit/FINDINGS_MATRIX.md
+A	docs/audit/INITIAL_BASELINE.md
+A	docs/audit/MASTER_AUDIT_REPORT.md
+A	docs/audit/MEASURED_EVIDENCE.json
+A	docs/changes/AUDIT_FILES.txt
+A	docs/changes/CHANGELOG.md
+A	docs/changes/ROLLBACK_GUIDE.md
+A	docs/database/DATABASE_REVIEW.md
+A	docs/infrastructure/OPERATIONS.md
+A	docs/monitoring/OBSERVABILITY_GUIDE.md
+A	docs/performance/PERFORMANCE_BENCHMARKS.md
+A	docs/security/SECURITY_REPORT.md
+A	docs/security/VENDORED_PACKAGE_REVIEW.md
+A	docs/testing/TEST_RESULTS.md
+A	e2e/tests/static-delivery.spec.ts
+A	frontend/scripts/compress-static.mjs
+A	frontend/src/app/core/auth.interceptor.spec.ts
+A	frontend/src/app/features/organization/organization-access.spec.ts
+A	frontend/src/app/features/organization/platform-organizations.page.html
+A	frontend/src/app/shared/skeleton.component.ts
+A	scripts/audit-dependencies.py
+A	scripts/audit-frontend-logs.py
+A	scripts/audit-secrets.py
+A	scripts/check-container-audit.py
+A	scripts/check-sast.py
+A	scripts/measure-public-web.mjs
+A	scripts/tests/test_audit_gates.py
+M	.github/workflows/verify.yml
+M	README.md
+M	ai-service/Dockerfile
+M	ai-service/app/main.py
+M	ai-service/requirements.txt
+M	backend/pom.xml
+M	backend/src/main/java/bo/edu/uagrm/credenciales/identityreview/IdentityAnalysisService.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/identityreview/IdentityImages.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/platform/OrganizationGovernance.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/platform/OrganizationStatusEvent.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/platform/PlatformController.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/platform/PlatformService.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/platform/StatusEventRepository.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/rbac/AccessManagementService.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/rbac/AccessService.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/rbac/RolePermission.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/rbac/RolePermissionRepository.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/rbac/UserRole.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/rbac/UserRoleRepository.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/security/JwtAuthenticationFilter.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/security/JwtService.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/security/ProductionConfiguration.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/security/SecurityConfig.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/security/SessionRegistry.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/shared/ApiExceptionHandler.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/tenant/InstitutionService.java
+M	backend/src/main/java/bo/edu/uagrm/credenciales/tenant/TenantRepository.java
+M	backend/src/main/resources/application-production.yml
+M	backend/src/main/resources/application.yml
+M	backend/src/test/java/bo/edu/uagrm/credenciales/CredentialFlowIntegrationTests.java
+M	backend/src/test/java/bo/edu/uagrm/credenciales/KeyRotationTests.java
+M	backend/src/test/java/bo/edu/uagrm/credenciales/RbacIntegrationTests.java
+M	backend/src/test/java/bo/edu/uagrm/credenciales/identityreview/IdentityAnalysisServiceTests.java
+M	backend/src/test/java/bo/edu/uagrm/credenciales/security/ProductionConfigurationTests.java
+M	compose.production.yml
+M	deploy/production.env.example
+M	docs/COMPLETION_STATUS.md
+M	docs/PRODUCT_BACKLOG_V3.md
+M	frontend/Dockerfile
+M	frontend/Dockerfile.runtime
+M	frontend/nginx.conf
+M	frontend/package-lock.json
+M	frontend/package.json
+M	frontend/src/app/core/auth.guard.ts
+M	frontend/src/app/core/auth.interceptor.ts
+M	frontend/src/app/features/institution/institution.page.ts
+M	frontend/src/app/features/organization/organization-onboarding.spec.ts
+M	frontend/src/app/features/organization/organization-team.page.ts
+M	frontend/src/app/features/organization/organization.api.ts
+M	frontend/src/app/features/organization/organization.models.ts
+M	frontend/src/app/features/organization/organization.spec.ts
+M	frontend/src/app/features/organization/platform-organizations.page.ts
+M	scripts/load-audit.mjs

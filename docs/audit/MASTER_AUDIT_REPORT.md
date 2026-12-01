@@ -14,9 +14,10 @@ del listado global, compresión y caché de recursos versionados. El monolito mo
 la identidad estudiantil global, los permisos y Flyway V1–V23 se conservan.
 
 Pruebas locales: backend 184 ejecutadas, 0 fallos/errores, 1 omitida; Angular 127
-aprobadas; Python 11 ejecutadas, 1 omitida por falta de OCR nativo. Ambas aplicaciones
-compilan. Las pruebas PostgreSQL, Android, navegador con Nginx y contenedores se
-comprueban adicionalmente en CI; su resultado final se registra en
+aprobadas; Python 12 ejecutadas, 2 omitidas en el entorno local. En CI aprobaron
+376 pruebas de las suites principales, incluidos los 184 casos PostgreSQL sin
+omisiones, OCR nativo, Android y navegador. Builds y controles de seguridad
+completados; el resultado y alcance de cada comprobación se registra en
 [TEST_RESULTS](../testing/TEST_RESULTS.md).
 
 Resultados medidos: permisos efectivos de 18 a 2 consultas; listado institucional
@@ -44,6 +45,10 @@ de desarrollo. No se certifica ausencia universal de vulnerabilidades.
 | Pruebas, carga, móvil, regresión y limitaciones | [TEST_RESULTS](../testing/TEST_RESULTS.md) |
 | Archivos, dependencias y reversión | [CHANGELOG](../changes/CHANGELOG.md), [ROLLBACK_GUIDE](../changes/ROLLBACK_GUIDE.md) |
 
+Los resultados numéricos sin datos personales también se conservan en
+[MEASURED_EVIDENCE.json](MEASURED_EVIDENCE.json).
+La validación integral está en [CI_EVIDENCE.json](CI_EVIDENCE.json); el estado
+funcional y sus dependencias externas en [COMPLETION_STATUS](../COMPLETION_STATUS.md).
 Las evidencias brutas locales están en `.local-backups/audit-2026-11-30/`, excluidas
 de Git. Las evidencias de CI se publican como artefactos sin fixtures, contraseñas
 ni tokens. Los informes versionados contienen únicamente resultados agregados.

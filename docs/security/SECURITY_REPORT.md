@@ -3,6 +3,15 @@
 Consultar la [matriz](../audit/FINDINGS_MATRIX.md) para gravedad, impacto, estado y
 archivos. No se realizó intrusión sobre la demo ni un pentest externo exhaustivo.
 
+## Registros de acceso
+
+Los accesos de Nginx usan JSON con método, estado, bytes, duración e identificador
+de correlación de respuesta. Omiten URL/query, IP, cookies y Authorization. El
+probe aislado envía un canary aleatorio y comprueba que no figura en el log y que
+sí existe evidencia estructurada de respuesta. No usa secretos ni datos reales.
+El transporte y los recolectores externos siguen siendo responsabilidad del entorno;
+esta revisión no los despliega.
+
 ## Controles revisados y conservados
 
 - Contraseñas con BCrypt; validación del servidor; JWT firmado con algoritmo
@@ -42,7 +51,7 @@ archivos. No se realizó intrusión sobre la demo ni un pentest externo exhausti
 Se conserva Java 21/Spring Boot 3.5.16. Cambios: Tomcat 10.1.59, Jackson BOM 2.21.7,
 PostgreSQL JDBC 42.7.12, commons-lang3 3.18.0, Log4j 2.25.5, Guava 33.7.2-jre,
 snappy-java 1.1.10.9, MinIO 8.6.0, OkHttp JVM 5.1.0; FastAPI 0.165.0 y Starlette
-1.10.0; Nginx 1.30.8-alpine. OkHttp JVM es explícito por el cambio de metadata
+1.10.0; Nginx 1.30.8-alpine3.24. OkHttp JVM es explícito por el cambio de metadata
 transitiva de MinIO. ImageIO WebP 3.15.3 se incorpora porque WebP ya era un formato
 aceptado y Java no lo decodifica de fábrica. No hay paquetes nuevos solo decorativos.
 
@@ -71,6 +80,25 @@ distinto de pip 26.2.1 del venv local. El Dockerfile fija actualización a pip 2
 antes de instalar requirements. Se conserva ese hallazgo y se vuelve a analizar
 la imagen real, sin excluir el instalador del inventario para ocultar avisos.
 
+El aviso residual CVE-2025-47273 de setuptools 70.3.0 corresponde al SBOM interno
+de pip: solo distribuye pkg_resources, sin el módulo vulnerable package_index.py.
+No se instala una dependencia completa adicional para silenciarlo. El test de
+la imagen verifica esa ausencia, la declaración del proveedor y cualquier paquete
+independiente; el aviso bruto permanece en Trivy. Ver
+[VENDORED_PACKAGE_REVIEW](VENDORED_PACKAGE_REVIEW.md).
+
+Trivy encontró además libxml2 crítico en la base Debian de IA y seis entradas
+altas corregibles en la base Nginx. Se utilizan imágenes oficiales Python 3.12 y
+Nginx 1.30.8 sobre Alpine 3.24 con actualización de paquetes al construir. IA
+conserva OCR español/inglés/OSD y fuentes; el test nativo verifica compatibilidad.
+El escaneo posterior determina el estado final; un cambio de distribución no se
+presenta como prueba automática de ausencia de vulnerabilidades.
+
+Los dos CVE Spring del reporte Trivy se resuelven mediante la misma clasificación
+condicional de OSV: nombre Maven, versión exacta 6.2.19, alias CVE explícito,
+vencimiento, prueba de arquitectura y referencia. Permanecen visibles en el JSON;
+no existe ignore global por CVE que afecte a otros paquetes o versiones.
+
 CI exporta dependencias reales de Maven y del contenedor Python, genera SBOM
 CycloneDX, consulta OSV y conserva excepciones/resultado. Trivy analiza las imágenes
 de backend, frontend e IA y bloquea críticos. Los resultados de contenedor y su
@@ -81,7 +109,14 @@ CodeQL security-extended analiza Java, TypeScript/JavaScript y Python en un
 workflow separado, con acción fijada a un commit. SARIF y resumen sin fragmentos
 se conservan como evidencia; el gate rechaza severidad de seguridad >=9 e informes
 incompletos. El modo sin build Java no analiza código generado ni reemplaza pruebas
-funcionales. Se requiere completar su ejecución antes de declarar el SAST verificado.
+funcionales. El hallazgo `java/spring-disabled-csrf-protection` tiene puntuación de
+regla 8.8 y requiere revisión de contexto: la aplicación usa Bearer en cabecera y
+sesiones stateless, sin autenticación automática por cookie. Se conserva visible
+y se clasifica no aplicable al modelo actual; no se altera la puntuación del motor.
+Si se añaden cookies de autenticación deberá reabrirse y habilitarse la defensa.
+El parser conserva reglas de driver y extensiones SARIF y falla ante reglas no
+resueltas, resultados incompletos o puntuaciones inválidas; siete pruebas de gates
+cubren esos escenarios y la política exacta de excepciones.
 
 ## Secretos y CI
 
@@ -120,5 +155,8 @@ siendo un riesgo; reducir el envío del token no lo elimina.
 - [Spring CVE-2026-47884](https://spring.io/security/cve-2026-47884/),
   [CVE-2026-47890](https://spring.io/security/cve-2026-47890/).
 - [Nginx security advisories](https://nginx.org/en/security_advisories.html).
+- [CodeQL: Spring CSRF](https://codeql.github.com/codeql-query-help/java/java-spring-disabled-csrf-protection/).
+- [Debian: CVE-2026-6653](https://security-tracker.debian.org/tracker/CVE-2026-6653).
+- [Setuptools GHSA-5rjg-fvgr-3xxf](https://github.com/pypa/setuptools/security/advisories/GHSA-5rjg-fvgr-3xxf).
 - [Cross-spawn](https://github.com/advisories/GHSA-ghv9-86vm-4v8m),
   [Engine.IO](https://github.com/advisories/GHSA-v775-f652-7rv6).

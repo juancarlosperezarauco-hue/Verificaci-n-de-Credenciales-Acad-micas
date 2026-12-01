@@ -13,6 +13,11 @@ cardinalidad ilimitada y filtración de identificadores en logs/trace.
 
 ## Comprobación y operación
 
+Nginx utiliza acceso JSON sin IP, URL/query, cookies ni bearer; conserva método,
+estado, bytes, duración y X-Request-ID de respuesta. El probe `audit-frontend-logs.py`
+lo comprueba con un canary ficticio en Compose audit. Los registros externos de
+proxy/edge deben revisarse por separado antes de habilitar recolección comercial.
+
 - Correlacionar X-Request-ID de la respuesta con el evento de auditoría autorizado.
   No aceptar cabeceras arbitrarias como identidad ni registrar Authorization/cuerpos.
 - Vigilar errores 5xx, latencia p95/p99 por ruta, Hikari activas/pendientes/timeout,

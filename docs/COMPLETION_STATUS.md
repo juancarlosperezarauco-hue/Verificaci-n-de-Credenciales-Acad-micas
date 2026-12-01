@@ -1,34 +1,60 @@
-# Estado de los 15 puntos
+# Estado actual del software
 
-Continuación del 22/11/2026 en codex/complete-validation. Recursos declarados por el usuario: todavía sin
-proveedores externos, dominio ni institución piloto. No se marca el proyecto
-completo por tener configuración o pruebas ficticias.
+Actualizado el 01/12/2026. Sustituye el estado del 22/11; los registros anteriores
+conservan sus fechas en los informes históricos. El inventario, pruebas y riesgos
+actuales están en [MASTER_AUDIT_REPORT](audit/MASTER_AUDIT_REPORT.md).
 
-| Punto | Desarrollo local | Para cerrarlo |
-| --- | --- | --- |
-| 1. Pruebas integradas y visuales | Suites PostgreSQL/Angular y navegador escritorio/móvil | 12 pruebas integradas aprobadas en CI; ciclo completo aprobado localmente; revisión del usuario pendiente |
-| 2. Docker | Límites de recursos, readiness/liveness y arranque aislado | Principal comprobado; HRcore temporalmente detenido con autorización y audit se detiene tras las pruebas; capacidad pendiente |
-| 3. Notificaciones | Bandeja privada, lectura y outbox cifrada/reintentos | SMTP real y destinatarios autorizados |
-| 4. Reportes | PDF y Excel filtrados, descarga y permisos | Aceptación de formatos de la institución |
-| 5. Estadísticas | Agregados institucionales/globales y panel acotado | Baseline audit 40 peticiones/4 clientes sin errores; carga con volumen esperado pendiente |
-| 6. Expediente | Paginación y filtros institución/año/tipo en servidor | Piloto con historial real autorizado |
-| 7. Integración académica | CSV, preview, lote de 24 horas y aplicación idempotente | Conector del sistema académico que elija la institución |
-| 8. Firma productiva | CMS institucional existente y respaldo probado de bóveda | CA, OCSP/CRL, TSA y custodia productiva todavía pendientes |
-| 9. Seguridad productiva | Perfil estricto, TLS JDBC validado antes de conexiones, CSP y runtime limitado | Dominio/servidor, revisión de seguridad y pérdida total de factores |
-| 10. Recuperación | Snapshot cifrado y restauración de BD/MinIO/firma/evidencia comprobados | Ensayo en otro host y custodia externa de recuperación |
-| 11. CI y operación | Workflow backend/frontend/OCR/navegador/Android y chequeo JSON de salud | CI de cinco jobs y 298 pruebas aprobados en 45034361749; alertas y despliegue protegido pendientes |
-| 12. Blockchain real | Se conserva el puerto de integración; pending no representa una transacción | Selección de red/RPC/wallet, implementación y validación reales |
-| 13. OCR/IA | OCR privado con alertas explicadas y decisión humana; Gemini opcional | Flujo HTTP backend–OCR aprobado con evidencia ficticia; cuenta Gemini si se usarán resúmenes |
-| 14. Android | Cliente Flutter de estudiante, QR y guardado nativo de PDF | Análisis, 5 pruebas Flutter y APK debug aprobados; teléfono, dominio y firma de distribución pendientes |
-| 15. Piloto | Matriz y procedimiento en ACCEPTANCE_PILOT.md | Institución, responsables y aceptación efectiva |
+## Núcleo funcional desarrollado
 
-RECOVERY_AND_EXTERNAL_SERVICES.md detalla qué recursos hacen falta. No pegar
-contraseñas, semillas, claves privadas ni service accounts en el chat.
+| Módulo | Funciones implementadas | Comprobación |
+|---|---|---|
+| Plataforma y tenants | SUPER_ADMIN global, alta/revisión/aprobación/observación/suspensión/desactivación; búsqueda y paginación global | Pruebas PostgreSQL de ámbitos/estados/permisos y Angular |
+| Organización | Identificación legal y representante, alta general educativa, corrección de datos, logo/colores y archivo institucional | Flujos de alta, aprobación y validación de contenido |
+| Equipo y RBAC | TENANT_ADMIN, trabajadores internos, roles personalizados y permisos; activar/desactivar usuarios y revocar acceso | Casos negativos entre tenants, revocación inmediata y sesiones |
+| Estudiante global | Registro email/contraseña, perfil aparte, documento/fecha/país/departamento y código de búsqueda | Alta/perfil/canje/consentimiento y separación de cuentas laborales |
+| Seguridad de cuenta | Correo, recuperación/cambio de contraseña y correo, sesiones, MFA y códigos de respaldo, privacidad/desactivación | Java/Angular/Flutter y outbox de prueba; correo real pendiente |
+| Identidad | Avatar, evidencia cifrada de CI, consentimiento, revisión humana, estados, disputas y retención | Pruebas de autorización, OCR privado y retirada durante análisis |
+| Expediente académico | Programas, matrícula, resultados e historial; CSV con preview/aplicación idempotente | API e integración académica ficticia; paginación/filtros en servidor |
+| Solicitudes y aprobaciones | Trámites, observaciones/subsanación, revisión/aprobación separadas e historial | Ciclo académico completo en navegador y API |
+| Documentos | Plantillas versionadas, PDF/QR, adjuntos, hash de bytes, emisión idempotente, revocación y reemplazo | Archivo genuino, integridad, flujo CMS de prueba y regresión |
+| Verificación pública | Consulta por código/QR, estado y reemplazos, comprobación del archivo y firma mostradas por separado | Navegador escritorio/móvil y API pública |
+| Reportes y notificaciones | PDF/Excel filtrados, estadísticas institucionales/globales, bandeja privada y outbox con reintentos | Descargas legibles, filtros, permisos y avisos de solicitud |
+| Web | Landing clara, panel lateral izquierdo con foco/teclado, módulos por permiso, estados/errores, skeleton y búsquedas | ChromeHeadless y Playwright desktop/Pixel emulado |
+| Android | Cliente Flutter para estudiante e institución/superadmin, permisos, perfil/expediente, QR y descarga nativa | Análisis, pruebas y APK debug en CI; release 0.2.0 previo disponible |
+| Operación de desarrollo | Docker aislado, readiness, límites de recursos, Flyway V1–V23, scripts de respaldo/restauración y CI | Arranque de Compose audit y suites PostgreSQL/IA/navegador |
 
+Las pruebas usan datos ficticios y no reemplazan la aceptación de una institución.
+La APK no pretende tener paridad con todas las pantallas de administración web.
+La auditoría mantiene el esquema, arquitectura y funcionalidades existentes.
 
-Publicación anterior en main: PR #1, merge 6cf0233aa6ade1e8fde21a4a828a531285dde4ae.
-La continuación, evidencias y límites están en VALIDATION_2026_11_22.md.
-La publicación y el APK debug no equivalen a aprobación productiva.
+## Trabajo técnico de esta entrega
 
-Continuación de prioridades del 22/11: PRIORITY_READINESS.md detalla el arranque,
-incidente de recursos local, aceptación por API/correo y límites de seguridad.
+Se implementaron audiencia JWT, inactividad de sesión, límite de envío del bearer,
+JSON acotado, validación real de archivos y logos pequeños, cuotas por operación,
+eliminación de N+1, deduplicación de solicitudes, paginación global, compresión,
+caché segura, registros de acceso sin datos privados, dependencias actualizadas,
+escaneo de secretos/dependencias/imágenes y CodeQL con evidencias. Los resultados
+reales se registran en [TEST_RESULTS](testing/TEST_RESULTS.md), con su SHA y alcance.
+
+## Qué sigue pendiente y por qué
+
+| Pendiente | Estado y dependencia real |
+|---|---|
+| Mínimo privilegio PostgreSQL desplegado | La demo aún usa rol administrativo. Perfil y validación preparados; la transición requiere respaldo, cambio coordinado de roles y despliegue autorizado. |
+| Correo externo | La outbox y Mailpit funcionan; falta proveedor/remitente autorizado y su configuración privada. |
+| Firma reconocida y custodia | CMS funciona con certificado de prueba marcado. Faltan certificado/autoridad institucional, política de confianza, revocación/TSA y custodia. |
+| Blockchain real | Puerto de desarrollo disponible, sin transacción pública. Faltan red/gobernanza/RPC/wallet autorizados. No se inventa confirmación de cadena. |
+| Gemini/push | OCR local operativo. Resúmenes Gemini y notificación push requieren proyectos/accesos externos; la bandeja interna sí funciona. |
+| Recuperación sin ningún factor | Exige política humana de comprobación de titularidad. Los respaldos MFA existentes no se sustituyen por un bypass administrativo. |
+| Continuidad comercial | Ensayo de pérdida total en otro host, custodia externa, collector/RUM/alertas y carga sostenida de volumen representativo. |
+| Integraciones académicas de terceros | Importación CSV disponible; un conector directo depende del sistema que seleccione la institución. |
+| Piloto y teléfono físico | Falta institución, responsables, formatos aprobados y aceptación real; emulación/CI no equivalen a ese ensayo. |
+
+Hay una demo AWS existente, sin dominio propio. Esta entrega no crea infraestructura,
+contrata servicios ni despliega automáticamente la auditoría. Un dominio comercial
+no es requisito para presentar la demo universitaria; su URL temporal debe tratarse
+como tal. No se llama «producción terminada» a una demostración con datos ficticios.
+
+Ver [OPERATIONS](infrastructure/OPERATIONS.md),
+[DATABASE_REVIEW](database/DATABASE_REVIEW.md) y
+[ROLLBACK_GUIDE](changes/ROLLBACK_GUIDE.md) antes de aplicar cambios al servidor.

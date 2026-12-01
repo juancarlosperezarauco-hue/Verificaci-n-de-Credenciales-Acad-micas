@@ -1,0 +1,126 @@
+{
+  "baselineCommit": "b37f386954b7a3eb24b60d08d9f2e4f1d2814322",
+  "scope": "Local synthetic measurements; not AWS load or field capacity",
+  "sql": {
+    "engine": "H2 / Hibernate statistics",
+    "before": {
+      "users": 9,
+      "roles": 8,
+      "userListQueries": 10,
+      "roleListQueries": 9,
+      "effectivePermissionQueries": 18,
+      "platformTenants": 8,
+      "platformListQueries": 17
+    },
+    "after": {
+      "users": 9,
+      "roles": 8,
+      "userListQueries": 2,
+      "roleListQueries": 2,
+      "effectivePermissionQueries": 2,
+      "platformTenants": 8,
+      "platformListQueries": 3
+    }
+  },
+  "web": {
+    "plain": {
+      "scope": "synthetic-public-static-page",
+      "sampleSizePerViewport": 1,
+      "gzip": false,
+      "coldCache": true,
+      "latencyMs": 150,
+      "downloadBytesPerSecond": 200000,
+      "cpuSlowdown": 4,
+      "inp": null,
+      "limitation": "Laboratory snapshots, not field p75 or a capacity measurement. Identical current build isolates compression, not every historical code change.",
+      "samples": [
+        {
+          "device": "desktop",
+          "lcpMs": 4056,
+          "cls": 0.065,
+          "fcpMs": 3408,
+          "ttfbMs": 155,
+          "transferredBytes": 523314,
+          "requests": 18,
+          "horizontalOverflow": false
+        },
+        {
+          "device": "mobile-viewport",
+          "lcpMs": 3796,
+          "cls": 0.07625,
+          "fcpMs": 3144,
+          "ttfbMs": 152,
+          "transferredBytes": 523314,
+          "requests": 18,
+          "horizontalOverflow": false
+        }
+      ]
+    },
+    "gzip": {
+      "scope": "synthetic-public-static-page",
+      "sampleSizePerViewport": 1,
+      "gzip": true,
+      "coldCache": true,
+      "latencyMs": 150,
+      "downloadBytesPerSecond": 200000,
+      "cpuSlowdown": 4,
+      "inp": null,
+      "limitation": "Laboratory snapshots, not field p75 or a capacity measurement. Identical current build isolates compression, not every historical code change.",
+      "samples": [
+        {
+          "device": "desktop",
+          "lcpMs": 2172,
+          "cls": 0.065,
+          "fcpMs": 1804,
+          "ttfbMs": 153,
+          "transferredBytes": 172211,
+          "requests": 18,
+          "horizontalOverflow": false
+        },
+        {
+          "device": "mobile-viewport",
+          "lcpMs": 2236,
+          "cls": 0.07625,
+          "fcpMs": 1668,
+          "ttfbMs": 152,
+          "transferredBytes": 172211,
+          "requests": 18,
+          "horizontalOverflow": false
+        }
+      ]
+    }
+  },
+  "assets": {
+    "files": 64,
+    "allJsCssBytes": 1112973,
+    "gzipBytes": 367257,
+    "scope": "All initial and lazy JS/CSS in final local production build"
+  },
+  "tests": {
+    "localBackend": {
+      "run": 184,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "angularPassed": 127,
+    "localPython": {
+      "run": 12,
+      "skipped": 2
+    }
+  },
+  "npmFinalLocal": {
+    "info": 0,
+    "low": 0,
+    "moderate": 10,
+    "high": 0,
+    "critical": 0,
+    "total": 10
+  },
+  "limitations": [
+    "Single laboratory sample per viewport and compression variant",
+    "INP and field p75 not measured",
+    "No sustained capacity or many-tenant saturation measured",
+    "CI and deployed configuration are reported separately"
+  ]
+}
