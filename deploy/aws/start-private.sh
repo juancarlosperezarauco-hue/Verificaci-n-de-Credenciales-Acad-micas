@@ -6,6 +6,9 @@ env_file=/etc/credenciales/private.env
 [[ -f "$env_file" && ! -L "$env_file" && "$(stat -c %a "$env_file")" == 600 ]] || { echo 'Initialize protected evaluation keys first' >&2; exit 1; }
 cd "$repo_root"
 compose=(docker compose --env-file "$env_file" -f compose.aws-private.yml)
+source deploy/aws/database-role-options.sh
+configure_database_role_options
+compose+=("${DATABASE_ROLE_OPTIONS[@]}")
 "${compose[@]}" config --quiet
 # Sequential builds keep the 4 GiB evaluation host within a predictable workload.
 for service in backend frontend ai-service; do

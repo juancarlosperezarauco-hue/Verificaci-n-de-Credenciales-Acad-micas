@@ -29,6 +29,9 @@ done
 [[ "$url" =~ ^https://[a-z0-9-]+\.trycloudflare\.com$ ]] || { echo 'No valid temporary HTTPS URL' >&2; exit 1; }
 printf 'DEMO_PUBLIC_URL=%s\n' "$url" >> "$demo_env"
 app=(docker compose --env-file "$private_env" --env-file "$demo_env" -f compose.aws-private.yml -f compose.university-demo.yml)
+source deploy/aws/database-role-options.sh
+configure_database_role_options
+app+=("${DATABASE_ROLE_OPTIONS[@]}")
 "${app[@]}" config --quiet
 "${app[@]}" build backend
 "${app[@]}" up -d --no-deps --wait --wait-timeout 240 backend

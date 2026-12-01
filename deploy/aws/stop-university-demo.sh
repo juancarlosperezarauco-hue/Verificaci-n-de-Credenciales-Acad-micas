@@ -8,6 +8,9 @@ if [[ -f "$demo_env" && ! -L "$demo_env" ]]; then
   docker compose --env-file "$demo_env" -f compose.university-demo-tunnel.yml down
 fi
 app=(docker compose --env-file /etc/credenciales/private.env -f compose.aws-private.yml)
+source deploy/aws/database-role-options.sh
+configure_database_role_options
+app+=("${DATABASE_ROLE_OPTIONS[@]}")
 "${app[@]}" up -d --no-deps --wait --wait-timeout 240 backend
 "${app[@]}" restart frontend
 "${app[@]}" up -d --no-deps --wait --wait-timeout 120 frontend
