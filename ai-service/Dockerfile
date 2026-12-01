@@ -1,7 +1,10 @@
-FROM python:3.12-slim
+FROM python:3.12-alpine3.24
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-spa fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
-RUN useradd --create-home app
+RUN apk upgrade --no-cache \
+    && apk add --no-cache tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-spa tesseract-ocr-data-osd font-dejavu \
+    && mkdir -p /usr/share/fonts/truetype \
+    && ln -s /usr/share/fonts/dejavu /usr/share/fonts/truetype/dejavu
+RUN adduser -D -h /home/app app
 COPY requirements.txt .
 RUN python -m pip install --no-cache-dir --upgrade pip==26.3 \
     && python -m pip install --no-cache-dir -r requirements.txt

@@ -46,7 +46,7 @@ def run():
                 raise ValueError("Dependency exception expired or evidence is missing")
             if not exception.get("reason") or not exception.get("reference"):
                 raise ValueError("Dependency exceptions require a rationale and a reference")
-            exceptions[(exception["ecosystem"],exception["name"],exception["id"])]=exception
+            exceptions[(exception["ecosystem"],exception["name"],exception["version"],exception["id"])]=exception
     coordinates = sorted(packages)
     sbom = {"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
             "metadata": {"properties": [{"name": "audit:coverage", "value": "Maven runtime transitive tree; Python " + ("resolved installed inventory" if options.python_inventory else "pinned direct requirements only") + "; npm audited separately"}]},
@@ -72,7 +72,7 @@ def run():
         for item in affected:
             remaining=[]
             for identity in item["advisories"]:
-                exception=exceptions.get((item["ecosystem"],item["name"],identity))
+                exception=exceptions.get((item["ecosystem"],item["name"],item["version"],identity))
                 if exception:accepted.append({"name":item["name"],"id":identity,"reason":exception["reason"],"expires":exception["expires"]})
                 else:remaining.append(identity)
             if remaining:unresolved.append({**item,"advisories":remaining})

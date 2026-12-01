@@ -224,7 +224,7 @@ jobs:
           exit-code: '0'
       - name: Gate critical backend image findings
         if: success() || failure()
-        run: python3 scripts/check-container-audit.py e2e/test-results/container-backend.json
+        run: python3 scripts/check-container-audit.py e2e/test-results/container-backend.json --policy config/dependency-advisory-exceptions.json
       - name: Scan frontend image for critical vulnerabilities
         if: success() || failure()
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -236,7 +236,7 @@ jobs:
           exit-code: '0'
       - name: Gate critical frontend image findings
         if: success() || failure()
-        run: python3 scripts/check-container-audit.py e2e/test-results/container-frontend.json
+        run: python3 scripts/check-container-audit.py e2e/test-results/container-frontend.json --policy config/dependency-advisory-exceptions.json
       - name: Scan AI image for critical vulnerabilities
         if: success() || failure()
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -248,7 +248,7 @@ jobs:
           exit-code: '0'
       - name: Gate critical AI image findings
         if: success() || failure()
-        run: python3 scripts/check-container-audit.py e2e/test-results/container-ai.json
+        run: python3 scripts/check-container-audit.py e2e/test-results/container-ai.json --policy config/dependency-advisory-exceptions.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

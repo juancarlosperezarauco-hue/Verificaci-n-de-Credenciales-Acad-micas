@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date,timedelta
 
 ROOT=Path(__file__).resolve().parents[2]
 
@@ -57,5 +58,20 @@ class AuditGates(unittest.TestCase):
         self.assertEqual(1,self.run_report('check-container-audit.py',critical).returncode)
         for incomplete in ({},{'SchemaVersion':2,'Results':[]}):
             self.assertNotEqual(0,self.run_report('check-container-audit.py',incomplete).returncode)
+
+    def test_container_policy_only_accepts_exact_package_version_and_unexpired_alias(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder=Path(directory);report=folder/'report.json';policy=folder/'policy.json'
+            item={'VulnerabilityID':'CVE-synthetic','PkgName':'fixture:library','InstalledVersion':'1','Severity':'CRITICAL'}
+            entry={'ecosystem':'Maven','name':'fixture:library','version':'1','id':'GHSA-synthetic','aliases':['CVE-synthetic'],
+                'expires':str(date.today()+timedelta(days=1)),'evidence':str(Path(__file__).resolve()),'reason':'Synthetic fixture only','reference':'https://example.test'}
+            def run():
+                report.write_text(json.dumps({'SchemaVersion':2,'Results':[{'Vulnerabilities':[item]}]}))
+                policy.write_text(json.dumps({'exceptions':[entry]}))
+                return subprocess.run([sys.executable,str(ROOT/'scripts/check-container-audit.py'),str(report),'--policy',str(policy)],capture_output=True)
+            self.assertEqual(0,run().returncode)
+            item['InstalledVersion']='2';self.assertNotEqual(0,run().returncode)
+            item['InstalledVersion']='1';item['PkgName']='other:library';self.assertNotEqual(0,run().returncode)
+            item['PkgName']='fixture:library';entry['expires']=str(date.today()-timedelta(days=1));self.assertNotEqual(0,run().returncode)
 
 if __name__=='__main__':unittest.main()
