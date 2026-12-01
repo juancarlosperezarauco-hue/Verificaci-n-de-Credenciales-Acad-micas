@@ -6,14 +6,14 @@ export function durationSeconds(value){
   return Number(value);
 }
 
-export function exactIds(rows,expected){
+export function exactIds(rows,expected,idField='id'){
   return Array.isArray(rows)&&rows.length===expected.size
-    &&new Set(rows.map(row=>row?.id)).size===expected.size
-    &&rows.every(row=>expected.has(row?.id));
+    &&new Set(rows.map(row=>row?.[idField])).size===expected.size
+    &&rows.every(row=>expected.has(row?.[idField]));
 }
 
-export function validHistory(body,expected){
-  return body?.total===expected.size&&body.page===0&&body.size===10&&exactIds(body.items,expected);
+export function validPage(body,expected,idField){
+  return body?.total===expected.size&&body.page===0&&body.size===10&&exactIds(body.items,expected,idField);
 }
 
 export function validPdf(bytes,hash){

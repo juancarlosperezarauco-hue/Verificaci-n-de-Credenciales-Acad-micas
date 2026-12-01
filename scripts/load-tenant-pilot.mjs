@@ -7,7 +7,7 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
 import {setTimeout as pause} from 'node:timers/promises';
 import {base,call,organizationProfile,verifyEmail} from '../e2e/support/audit-api.mjs';
-import {durationSeconds,exactIds,validHistory,validPdf,summarizeSamples} from './lib/pilot-load.mjs';
+import {durationSeconds,exactIds,validPage,validPdf,summarizeSamples} from './lib/pilot-load.mjs';
 
 if(process.env.E2E_ALLOW_FIXTURES!=='isolated-audit'||base!=='http://127.0.0.1:4301')
   throw new Error('Solo se admite el entorno audit aislado.');
@@ -83,7 +83,7 @@ try{
   // certificates from different organizations, without duplicating identity.
   for(const person of shared){
     const history=await call('/api/me/credentials/page?size=10',null,person.token,'GET');
-    if(!validHistory(history,new Set(person.credentials.map(c=>c.id))))
+    if(!validPage(history,new Set(person.credentials.map(c=>c.id)),'credentialId'))
       throw new Error('El expediente compartido no conservó el aislamiento personal.');
     if(!exactIds(await call('/api/me/academic-records',null,person.token,'GET'),new Set(person.records.map(r=>r.id))))
       throw new Error('Las matrículas compartidas no conservaron la identidad global.');
@@ -97,13 +97,13 @@ try{
         privateCase('tenantStudents','/api/students',institution.admin.token,body=>exactIds(body,memberIds)),
         privateCase('tenantCredentials','/api/credentials',institution.admin.token,body=>exactIds(body,ids)),
         privateCase('tenantAcademic','/api/institution/academic/records?size=10',institution.admin.token,
-          body=>validHistory(body,new Set(institution.records.map(r=>r.id)))),
+          body=>validPage(body,new Set(institution.records.map(r=>r.id)),'id')),
         {name:'crossTenantDocumentDenial',path:'/api/credentials/'+other.credentials[0].id+'/document',
           token:institution.admin.token,denial:true,expectedError:'Credencial no encontrada'},
       ]},
       {token:person.token,cases:[
         privateCase('personalHistory','/api/me/credentials/page?size=10',person.token,
-          body=>validHistory(body,new Set([document.id]))),
+          body=>validPage(body,new Set([document.id]),'credentialId')),
         privateCase('personalPdf','/api/me/credentials/'+document.id+'/document',person.token,
           bytes=>validPdf(bytes,document.documentHash),true),
         privateCase('personalAcademic','/api/me/academic-records',person.token,

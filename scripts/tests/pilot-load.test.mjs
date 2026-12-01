@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {durationSeconds,exactIds,validHistory,validPdf,summarizeSamples} from '../lib/pilot-load.mjs';
+import {durationSeconds,exactIds,validPage,validPdf,summarizeSamples} from '../lib/pilot-load.mjs';
 
 test('duration bounds prevent accidental unbounded workloads',()=>{
   assert.equal(durationSeconds('60'),60);assert.equal(durationSeconds('120'),120);
@@ -12,8 +12,11 @@ test('scope checks reject foreign IDs, duplicates and incomplete responses',()=>
   assert.equal(exactIds([{id:'own-b'},{id:'own-a'}],expected),true);
   for(const rows of [[{id:'own-a'},{id:'foreign'}],[{id:'own-a'},{id:'own-a'}],[],null])
     assert.equal(exactIds(rows,expected),false);
-  assert.equal(validHistory({items:[{id:'own-a'},{id:'own-b'}],total:2,page:0,size:10},expected),true);
-  assert.equal(validHistory({items:[{id:'own-a'},{id:'own-b'}],total:3,page:0,size:10},expected),false);
+  const credentialPage={items:[{credentialId:'own-a'},{credentialId:'own-b'}],total:2,page:0,size:10};
+  assert.equal(validPage(credentialPage,expected,'credentialId'),true);
+  assert.equal(validPage(credentialPage,expected,'id'),false);
+  assert.equal(validPage({...credentialPage,total:3},expected,'credentialId'),false);
+  assert.equal(validPage({items:[{id:'own-a'},{id:'own-b'}],total:2,page:0,size:10},expected,'id'),true);
 });
 test('PDF traffic must contain the original registered bytes',()=>{
   const bytes=Buffer.from('%PDF-1.7\nFictional fixture'),hash=createHash('sha256').update(bytes).digest('hex');
