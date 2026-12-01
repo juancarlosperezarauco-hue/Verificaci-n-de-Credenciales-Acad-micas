@@ -216,6 +216,9 @@ class MfaAccountRecoveryIntegrationTests {
     }
 
     @Test void databaseRejectsSelfReviewAndMismatchedTargetEvenOutsideTheService()throws Exception{
+        try(var connection=Objects.requireNonNull(jdbc.getDataSource()).getConnection()){
+            Assumptions.assumeTrue("PostgreSQL".equals(connection.getMetaData().getDatabaseProductName()),"Flyway constraints are tested on PostgreSQL in CI.");
+        }
         var owner=root(true);var ticket=request(owner);var reviewer=root(true);UUID id=UUID.fromString(ticket.path("id").asText());
         UUID generation=jdbc.queryForObject("select generation from user_mfa where user_id=?",UUID.class,reviewer.id);
         String sql="insert into mfa_account_recovery_reviews(id,request_id,target_user_id,reviewer_id,reviewer_generation,decision,method,identity_confirmed,created_at) values(?,?,?,?,?,'APPROVE','IN_PERSON',true,?)";
