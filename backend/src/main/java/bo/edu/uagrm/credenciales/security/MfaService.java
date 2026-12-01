@@ -45,13 +45,15 @@ public class MfaService {
         if(config==null||!config.enabled||!accept(config,code))return Optional.empty();
         var prepared=prepare(principal,config);audit.record(MFA_REPLACEMENT_STARTED,principal.tenantId(),MFA,principal.userId());return Optional.of(prepared);
     }
-    private Setup prepare(UserPrincipal principal,UserMfa config){
+    Setup prepare(UserPrincipal principal,UserMfa config){
+        config.pendingRecoveryId=null;
         String secret=totp.secret();config.pendingSecret=crypto.encrypt(principal.userId(),secret);config.pendingUntil=Instant.now().plusSeconds(600);configs.saveAndFlush(config);
         String label="Credenciales:"+principal.email()+(principal.tenantId()==null?"":" ("+principal.tenantId()+")");
         return new Setup(secret,"otpauth://totp/"+URLEncoder.encode(label,StandardCharsets.UTF_8).replace("+","%20")+"?secret="+secret+"&issuer=Credenciales&algorithm=SHA1&digits=6&period=30",config.pendingUntil);
     }
     public Enabled confirm(UserPrincipal principal,String code){
         var config=configs.locked(principal.userId()).orElseThrow(()->new IllegalArgumentException("Prepara MFA primero."));
+        if(config.pendingRecoveryId!=null)throw new IllegalArgumentException("Confirma esta preparación desde tu solicitud de recuperación.");
         if(config.pendingUntil==null||!config.pendingUntil.isAfter(Instant.now()))throw new IllegalArgumentException("La preparación MFA no está disponible. Solicita otra.");
         String pending=config.pendingSecret!=null?config.pendingSecret:!config.enabled?config.encryptedSecret:null;
         if(pending==null)throw new IllegalArgumentException("Prepara el nuevo autenticador primero.");
@@ -67,10 +69,11 @@ public class MfaService {
     }
     public void cancelPending(UserPrincipal principal){
         var config=configs.locked(principal.userId()).orElse(null);if(config==null||config.pendingUntil==null)return;
-        config.pendingSecret=null;config.pendingUntil=null;if(!config.enabled)config.encryptedSecret=null;
+        config.pendingSecret=null;config.pendingUntil=null;config.pendingRecoveryId=null;if(!config.enabled)config.encryptedSecret=null;
         audit.record(MFA_PREPARATION_CANCELLED,principal.tenantId(),MFA,principal.userId());
     }
-    private Enabled renewed(UserPrincipal principal,UserMfa config,AuditAction action){
+    Enabled renewed(UserPrincipal principal,UserMfa config,AuditAction action){
+        config.pendingRecoveryId=null;
         config.generation=UUID.randomUUID();recovery.findByUserId(principal.userId()).stream().filter(c->!c.used).forEach(MfaRecoveryCode::use);List<String> codes=new ArrayList<>();
         for(int i=0;i<10;i++){String raw="REC-"+MfaCrypto.randomToken().substring(0,16);var c=new MfaRecoveryCode();c.id=UUID.randomUUID();c.userId=principal.userId();c.codeHash=codeHash(principal.userId(),raw);recovery.save(c);codes.add(raw);}
         sessions.revokeUser(principal.userId());audit.record(action,principal.tenantId(),MFA,principal.userId());var user=user(principal.userId());return new Enabled(response(user,access.principal(user).withSession(null,true)),List.copyOf(codes));
@@ -103,7 +106,7 @@ public class MfaService {
         requirePassword(user(principal.userId()),password);
         var config=configs.locked(principal.userId()).orElse(null);
         if(config==null||!config.enabled||!accept(config,code))return false;
-        config.pendingSecret=null;config.enabled=false;config.generation=UUID.randomUUID();config.encryptedSecret=null;config.pendingUntil=null;config.lastCounter=-1;
+        config.pendingSecret=null;config.pendingRecoveryId=null;config.enabled=false;config.generation=UUID.randomUUID();config.encryptedSecret=null;config.pendingUntil=null;config.lastCounter=-1;
         recovery.findByUserId(principal.userId()).stream().filter(c->!c.used).forEach(MfaRecoveryCode::use);sessions.revokeUser(principal.userId());audit.record(MFA_DISABLED,principal.tenantId(),MFA,principal.userId());return true;
     }
     private boolean accept(UserMfa config,String input){

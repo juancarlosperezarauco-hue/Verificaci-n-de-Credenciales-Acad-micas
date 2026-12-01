@@ -46,7 +46,7 @@ public class SecurityMaintenance {
   int challenges=purge("MfaChallenge","c","c.expiresAt<:cut","cut",cutoff);
   int backups=purge("MfaRecoveryCode","r","r.used=true and r.usedAt<:cut","cut",cutoff);
   var ids=em.createQuery("select m.userId from UserMfa m where m.pendingUntil<=:now",UUID.class).setParameter("now",now).setMaxResults(500).getResultList();
-  int preparations=ids.isEmpty()?0:em.createQuery("update UserMfa m set m.pendingSecret=null,m.pendingUntil=null,m.encryptedSecret=case when m.enabled=false then null else m.encryptedSecret end where m.userId in :ids and m.pendingUntil<=:now").setParameter("ids",ids).setParameter("now",now).executeUpdate();
+  int preparations=ids.isEmpty()?0:em.createQuery("update UserMfa m set m.pendingSecret=null,m.pendingUntil=null,m.pendingRecoveryId=null,m.encryptedSecret=case when m.enabled=false then null else m.encryptedSecret end where m.userId in :ids and m.pendingUntil<=:now").setParameter("ids",ids).setParameter("now",now).executeUpdate();
   var result=new Cleaned(sessions,challenges,backups,messages,tokens,preparations);
   if(result.total()>0)audit.record(AuditAction.SECURITY_RECORDS_PURGED,null,AuditTrail.Resource.SECURITY,POLICY_ID,AuditTrail.Change.purged(result.total()));
   return result;
