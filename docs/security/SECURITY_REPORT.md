@@ -72,6 +72,12 @@ de backend, frontend e IA y bloquea críticos. Los resultados de contenedor y su
 alcance exacto constan en TEST_RESULTS; los avisos altos también se conservan para
 revisión, aunque el gate de contenedor se centra en críticos.
 
+CodeQL security-extended analiza Java, TypeScript/JavaScript y Python en un
+workflow separado, con acción fijada a un commit. SARIF y resumen sin fragmentos
+se conservan como evidencia; el gate rechaza severidad de seguridad >=9 e informes
+incompletos. El modo sin build Java no analiza código generado ni reemplaza pruebas
+funcionales. Se requiere completar su ejecución antes de declarar el SAST verificado.
+
 ## Secretos y CI
 
 El escaneo inicial de 1203 blobs Git no encontró coincidencias de cuatro patrones:

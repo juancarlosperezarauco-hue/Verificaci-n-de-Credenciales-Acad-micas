@@ -1,4 +1,6 @@
 .github/workflows/verify.yml
+.github/workflows/static-analysis.yml
+.github/codeql-config.yml
 ai-service/app/main.py
 ai-service/requirements.txt
 backend/pom.xml
@@ -82,5 +84,6 @@ frontend/src/app/shared/skeleton.component.ts
 scripts/audit-dependencies.py
 scripts/audit-secrets.py
 scripts/check-container-audit.py
+scripts/check-sast.py
 scripts/load-audit.mjs
 scripts/measure-public-web.mjs

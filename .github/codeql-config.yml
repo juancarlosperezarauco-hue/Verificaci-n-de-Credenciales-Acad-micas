@@ -1,0 +1,11 @@
+name: Credential application security analysis
+paths:
+  - backend/src/main
+  - frontend/src
+  - ai-service/app
+  - scripts
+paths-ignore:
+  - '**/node_modules/**'
+  - '**/dist/**'
+  - '**/target/**'
+  - '**/*.spec.ts'

@@ -42,6 +42,13 @@ nativo, seed académico, navegadores desktop/Pixel 7, emisión/QR/revocación y 
 real de Nginx gzip/caché/cabeceras. Añade historial Git/OSV/SBOM y Trivy de tres
 imágenes. Los errores de escaneo no se interpretan como resultado limpio.
 
+El workflow independiente `static-analysis.yml` ejecuta CodeQL security-extended
+para Java, JavaScript/TypeScript y Python, guarda SARIF y bloquea resultados de
+severidad de seguridad >=9 o análisis incompletos. El modo Java sin build no cubre
+código generado; Flutter se comprueba con `flutter analyze`, no con CodeQL. Su
+resultado se registra junto con las demás comprobaciones; configurar no equivale
+a haber aprobado el análisis.
+
 ## Registro CI
 
 Primera ejecución: los tests Angular aprobaron, pero el gate detectó dos nuevos
