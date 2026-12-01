@@ -49,6 +49,11 @@ Backend y frontend no tienen hallazgos altos en la ejecución 46721957071.
 
 ## Continuación
 
+El incremento posterior implementó la recuperación con dos superadministradores
+e incorporó la APK 0.3.0. El estado actual y los requisitos humanos están en
+[MFA_ACCOUNT_RECOVERY](MFA_ACCOUNT_RECOVERY.md). Las listas de pendientes y la
+versión APK que siguen describen el cierre inicial de esta entrega.
+
 Se agrega el piloto sostenido descrito en
 [MULTITENANT_PILOT](testing/MULTITENANT_PILOT.md), con informe propio de cada
 ejecución. No se atribuyen a este piloto resultados de las ráfagas anteriores.
