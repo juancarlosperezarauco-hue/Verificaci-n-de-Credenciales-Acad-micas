@@ -226,4 +226,16 @@ class MfaAccountRecoveryIntegrationTests {
         assertThrows(org.springframework.dao.DataIntegrityViolationException.class,()->jdbc.update(sql,UUID.randomUUID(),id,reviewer.id,owner.id,generation,java.sql.Timestamp.from(now)));
         assertEquals(0,jdbc.queryForObject("select count(*) from mfa_account_recovery_reviews where request_id=?",Integer.class,id));
     }
+
+    @Test void passwordFailuresAcrossOwnerEndpointsShareThePersistentCaseBudget()throws Exception{
+        var owner=root(true);var ticket=request(owner);approve(ticket);
+        var wrong=passwordProof(ticket);wrong.put("password","incorrect");
+        for(int i=0;i<3;i++)post(API+"/setup",null,wrong,401);
+        post(API+"/cancel",null,wrong,401);
+        var setup=post(API+"/setup",null,passwordProof(ticket),200); // a new QR never resets failures
+        wrong.put("code",otp(setup.path("secret").asText()));post(API+"/confirm",null,wrong,401);
+        assertEquals("CANCELLED",post(API+"/status",null,proof(ticket),200).path("status").asText());
+        assertEquals(5,jdbc.queryForObject("select attempts from mfa_account_recovery_requests where id=?",Integer.class,UUID.fromString(ticket.path("id").asText())));
+        post(API+"/setup",null,passwordProof(ticket),401);access(owner.token,200);
+    }
 }

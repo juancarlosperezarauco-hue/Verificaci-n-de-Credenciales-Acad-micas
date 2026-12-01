@@ -86,7 +86,7 @@ public class MfaAccountRecoveryService {
     public Optional<MfaService.Setup> setup(UUID id,String token,String password){
         var locked=ownerCase(id,token);if(locked==null)return Optional.empty();
         var row=locked.row;var config=locked.config;
-        if(!refresh(row,config)||row.status!=APPROVED||!ownerPassword(row,password)||validApprovals(row.id)!=2)return Optional.empty();
+        if(!refresh(row,config)||row.status!=APPROVED||validApprovals(row.id)!=2||!passwordProof(row,config,password))return Optional.empty();
         var prepared=mfa.prepare(access.principal(users.findById(row.userId).orElseThrow()),config);
         config.pendingUntil=prepared.expiresAt().isBefore(row.expiresAt)?prepared.expiresAt():row.expiresAt;
         config.pendingRecoveryId=row.id;row.pendingSecretHash=secretHash(row.id,prepared.secret());
@@ -115,7 +115,7 @@ public class MfaAccountRecoveryService {
 
     public boolean cancel(UUID id,String token,String password){
         var locked=ownerCase(id,token);if(locked==null)return false;
-        if(!refresh(locked.row,locked.config)||!ownerPassword(locked.row,password))return false;
+        if(!refresh(locked.row,locked.config)||!passwordProof(locked.row,locked.config,password))return false;
         close(locked.row,locked.config,CANCELLED);return true;
     }
 
@@ -199,6 +199,12 @@ public class MfaAccountRecoveryService {
     }
     private boolean ownerPassword(MfaAccountRecovery row,String password){
         return users.findById(row.userId).filter(u->passwords.matches(password,u.getPasswordHash())).isPresent();
+    }
+    private boolean passwordProof(MfaAccountRecovery row,UserMfa config,String password){
+        if(ownerPassword(row,password))return true;
+        row.attempts++;
+        if(row.attempts>=5)close(row,config,CANCELLED);
+        return false;
     }
     private boolean eligibleReviewer(UUID id){
         var user=users.findById(id).orElse(null);

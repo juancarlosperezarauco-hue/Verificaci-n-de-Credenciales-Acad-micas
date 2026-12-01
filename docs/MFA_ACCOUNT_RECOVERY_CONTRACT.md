@@ -23,7 +23,8 @@ aprobar su propio caso. Se conserva la identidad global de estudiantes y el RBAC
 - El titular presenta código privado y contraseña actual para configurar su nuevo
   TOTP. Debe confirmar un código del nuevo autenticador. El factor anterior sigue
   activo hasta ese momento. El preparado vence en diez minutos; cinco errores de
-  confirmación cancelan el caso.
+  confirmación o contraseña de titular cancelan el caso. Ese presupuesto se
+  conserva aunque cambie la IP o se prepare otro QR.
 - La finalización es atómica y de un solo uso: cambia la generación MFA, invalida
   códigos/desafíos antiguos, revoca sesiones anteriores y entrega una nueva sesión
   verificada y diez respaldos al titular. Comprueba de nuevo cuenta/organización,

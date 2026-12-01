@@ -25,7 +25,9 @@ dos aprobaciones humanas. La pérdida de contraseña sigue un procedimiento dist
 El factor anterior sigue activo hasta confirmar el nuevo TOTP. Al completar se
 invalidan sesiones, desafíos y respaldos anteriores; la nueva sesión tiene MFA
 verificado. Cancelar o agotar cinco intentos de confirmación conserva el factor
-anterior. Preparar otro QR no reinicia el presupuesto de intentos.
+anterior. Los errores de contraseña del titular al preparar/cancelar y los de
+confirmación comparten el mismo presupuesto persistente del caso, incluso desde
+otra IP. Preparar otro QR no reinicia el presupuesto de intentos.
 
 ## Revisores
 
