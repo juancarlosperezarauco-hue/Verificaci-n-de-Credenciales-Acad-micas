@@ -5,7 +5,7 @@ colores en español y códigos HEX de tres o seis dígitos. Ejemplo: «azul mari
 blanco y dorado, clásico». Sin texto utiliza los tres colores del formulario.
 
 El asistente genera tres propuestas locales: moderna, clásica y minimalista. Si
-solo se indica un color deriva tonos complementarios claros/oscuros; los colores
+solo se indica un color deriva tonos claros/oscuros; los colores
 expresamente indicados se conservan en su orden. No se requiere una clave de IA.
 Ante un color desconocido solicita corregirlo, sin simular una respuesta de Gemini.
 
