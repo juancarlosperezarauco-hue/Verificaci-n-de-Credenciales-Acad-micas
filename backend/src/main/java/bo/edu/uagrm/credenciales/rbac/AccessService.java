@@ -28,10 +28,7 @@ public class AccessService {
    if(status!=OrganizationStatus.ACTIVE) return new UserPrincipal(base.userId(),base.tenantId(),base.email(),base.password(),base.role(),false,Set.of());
   }
   Set<String> permissions=new HashSet<>(base.permissions());
-  if(user.getTenant()!=null) for(var assignment:assignments.findByTenantIdAndUserId(user.getTenant().getId(),user.getId())){
-   if(roles.findByIdAndTenantId(assignment.getRoleId(),user.getTenant().getId()).isPresent())
-    grants.findByRoleId(assignment.getRoleId()).forEach(g->permissions.add(g.getPermissionCode()));
-  }
+  if(user.getTenant()!=null) permissions.addAll(grants.effectivePermissions(user.getTenant().getId(),user.getId()));
   return new UserPrincipal(base.userId(),base.tenantId(),base.email(),base.password(),base.role(),base.enabled(),Set.copyOf(permissions));
  }
 }

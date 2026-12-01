@@ -139,6 +139,20 @@ class RbacIntegrationTests {
    .content(json.writeValueAsString(Map.of("name","Elevado","permissions",List.of("SUPER_ADMIN"))))).andExpect(status().isBadRequest());
  }
 
+ @Test void platformPaginationFiltersOnServerAndRejectsInstitutionalCallers()throws Exception{
+  var institution=register();String admin=institution.get("token").asText();
+  String slug=tenants.findById(UUID.fromString(institution.get("tenantId").asText())).orElseThrow().getSlug();
+  String email=UUID.randomUUID()+"@platform.example";users.save(new AppUser(null,email,encoder.encode(password),UserRole.SUPER_ADMIN));
+  String root=postJson("/api/auth/platform/login","",Map.of("email",email,"password",password),200).get("token").asText();
+  mvc.perform(get("/api/platform/organizations/page").param("q",slug).param("size","1").param("status","ACTIVE").header("Authorization","Bearer "+root))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items.length()").value(1))
+   .andExpect(jsonPath("$.items[0].slug").value(slug));
+  mvc.perform(get("/api/platform/organizations/page").param("q","%").header("Authorization","Bearer "+root))
+   .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+  mvc.perform(get("/api/platform/organizations/page").param("size","51").header("Authorization","Bearer "+root)).andExpect(status().isBadRequest());
+  mvc.perform(get("/api/platform/organizations/page").header("Authorization","Bearer "+admin)).andExpect(status().isForbidden());
+  mvc.perform(get("/actuator/info").header("Authorization","Bearer "+admin)).andExpect(status().isForbidden());
+ }
  @Test void accountContextSeparatesPlatformInstitutionsAndGlobalStudents()throws Exception{
   var first=register();var second=register();
   String a=first.get("token").asText(),b=second.get("token").asText();

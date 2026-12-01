@@ -14,6 +14,7 @@ public class OrganizationStatusEvent {
  protected OrganizationStatusEvent(){}
  public OrganizationStatusEvent(UUID tenant,UUID actor,OrganizationStatus previous,OrganizationStatus next,String reason){id=UUID.randomUUID();tenantId=tenant;actorId=actor;previousStatus=previous;status=next;this.reason=reason;createdAt=Instant.now();}
  public UUID getId(){return id;} public UUID getActorId(){return actorId;}
+ public UUID getTenantId(){return tenantId;}
  public OrganizationStatus getPreviousStatus(){return previousStatus;} public OrganizationStatus getStatus(){return status;}
  public String getReason(){return reason;} public Instant getCreatedAt(){return createdAt;}
 }

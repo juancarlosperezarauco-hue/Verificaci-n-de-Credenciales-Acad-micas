@@ -24,6 +24,9 @@ public class PlatformController {
  }
  @GetMapping("/api/platform/organizations") @PreAuthorize("hasRole('SUPER_ADMIN')")
  public List<PlatformService.Organization> list(){return service.list();}
+ @GetMapping("/api/platform/organizations/page") @PreAuthorize("hasRole('SUPER_ADMIN')")
+ public PlatformService.OrganizationPage page(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="10") int size,
+   @RequestParam(defaultValue="") String q,@RequestParam(required=false) OrganizationStatus status){return service.page(page,size,q,status);}
  @GetMapping("/api/institution/status") @PreAuthorize("hasAuthority('ORGANIZATION_VIEW')")
  public PlatformService.Organization own(@AuthenticationPrincipal UserPrincipal p){return service.get(p.tenantId());}
  @PostMapping("/api/institution/submit-review") @PreAuthorize("hasAnyRole('ADMIN','TENANT_ADMIN') and hasAuthority('ORGANIZATION_UPDATE')")

@@ -32,7 +32,11 @@ class IdentityAnalysisServiceTests {
         when(review.institutionFile(user,id,"BACK")).thenReturn(new byte[]{3,4});
     }
     @AfterEach void stop(){server.stop(0);}
-    IdentityAnalysisService service(boolean enabled){return new IdentityAnalysisService(review,audit,"http://127.0.0.1:"+server.getAddress().getPort(),token,enabled);}
+    IdentityAnalysisService service(boolean enabled){
+        var manager=mock(org.springframework.transaction.PlatformTransactionManager.class);
+        when(manager.getTransaction(any())).thenAnswer(call->new org.springframework.transaction.support.SimpleTransactionStatus());
+        return new IdentityAnalysisService(review,audit,manager,"http://127.0.0.1:"+server.getAddress().getPort(),token,enabled);
+    }
     void reply(String body,int status){
         server.createContext("/identity-analysis",exchange->{
             assertNull(exchange.getRequestHeaders().getFirst("Upgrade"));

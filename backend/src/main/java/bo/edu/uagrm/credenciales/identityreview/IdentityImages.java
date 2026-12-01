@@ -15,13 +15,15 @@ import javax.imageio.stream.ImageInputStream;
 /** Decode only bounded raster images and discard metadata before persistence. */
 @Component
 public class IdentityImages {
+    private final bo.edu.uagrm.credenciales.shared.ImageWorkBudget budget;
+    public IdentityImages(bo.edu.uagrm.credenciales.shared.ImageWorkBudget budget){this.budget=budget;}
     public static final long MAX_BYTES = 5L * 1024 * 1024;
 
     public byte[] normalize(MultipartFile file) {
         if (file == null || file.isEmpty() || file.getSize() > MAX_BYTES)
             throw new IllegalArgumentException(
                     "Selecciona una imagen JPEG o PNG de hasta 5 MiB por archivo.");
-        try (ImageInputStream stream = ImageIO.createImageInputStream(file.getInputStream())) {
+        try (var lease=budget.enter();ImageInputStream stream = ImageIO.createImageInputStream(file.getInputStream())) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(stream);
             if (!readers.hasNext())
                 throw new IllegalArgumentException(

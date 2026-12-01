@@ -1,8 +1,15 @@
 spring:
+  flyway:
+    user: ${DB_MIGRATION_USERNAME}
+    password: ${DB_MIGRATION_PASSWORD}
   datasource:
     hikari:
       maximum-pool-size: 10
       minimum-idle: 2
+      connection-timeout: 3000
+      validation-timeout: 1000
+      idle-timeout: 600000
+      max-lifetime: 1800000
   mail:
     host: ${SMTP_HOST}
     port: ${SMTP_PORT:587}
@@ -26,6 +33,16 @@ springdoc:
   swagger-ui:
     enabled: false
 management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      minimum-expected-value:
+        http.server.requests: 5ms
+      maximum-expected-value:
+        http.server.requests: 10s
+      slo:
+        http.server.requests: 100ms,300ms,500ms,1s,3s
   endpoints:
     web:
       exposure:

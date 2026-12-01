@@ -1,0 +1,43 @@
+package bo.edu.uagrm.credenciales.security;
+
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+import java.io.IOException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/** Distributed budgets for expensive operations; no per-user/tenant metric labels. */
+public final class OperationalRateLimitFilter extends OncePerRequestFilter {
+    private final AuthRateLimiter limiter;
+    public OperationalRateLimitFilter(AuthRateLimiter limiter){this.limiter=limiter;}
+    private record Budget(String category,String permission,int perUser,int perTenant) {}
+    private Budget budget(String method,String path) {
+        if(method.equals("GET")&&path.matches("/api/institution/reports/credentials\\.(pdf|xlsx)"))
+            return new Budget("report-export","REPORT_VIEW",10,30);
+        if(method.equals("POST")&&path.matches("/api/institution/identity-verifications/[0-9a-fA-F-]{36}/analysis"))
+            return new Budget("identity-analysis","IDENTITY_REVIEW",10,30);
+        if(method.equals("POST")&&path.matches("/api/credentials/[0-9a-fA-F-]{36}/generate-document"))
+            return new Budget("pdf-generation","CREDENTIAL_CREATE",15,60);
+        if(method.equals("POST")&&path.matches("/api/credentials/[0-9a-fA-F-]{36}/sign"))
+            return new Budget("pdf-signing","CREDENTIAL_SIGN",15,60);
+        return null;
+    }
+    @Override protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain) throws IOException,ServletException {
+        var selected=budget(request.getMethod(),request.getRequestURI().substring(request.getContextPath().length()));
+        var authentication=SecurityContextHolder.getContext().getAuthentication();
+        if(!limiter.enabled()||selected==null||authentication==null||!(authentication.getPrincipal() instanceof UserPrincipal principal)
+                ||principal.tenantId()==null||!principal.permissions().contains(selected.permission())) {
+            chain.doFilter(request,response);return;
+        }
+        var user=limiter.take(selected.category()+":user",principal.userId().toString(),selected.perUser(),60);
+        if(!user.allowed()){deny(response,user.retryAfter());return;}
+        var tenant=limiter.take(selected.category()+":tenant",principal.tenantId().toString(),selected.perTenant(),60);
+        if(!tenant.allowed()){deny(response,tenant.retryAfter());return;}
+        chain.doFilter(request,response);
+    }
+    private void deny(HttpServletResponse response,long seconds)throws IOException {
+        response.setStatus(429);response.setHeader("Retry-After",Long.toString(seconds));response.setHeader("Cache-Control","no-store");
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"message\":\"La operación alcanzó su límite temporal. Espera antes de volver a intentarlo.\"}");
+    }
+}

@@ -1,7 +1,6 @@
 package bo.edu.uagrm.credenciales.tenant;
 
 import bo.edu.uagrm.credenciales.storage.DocumentStoragePort;
-import java.io.IOException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
@@ -18,10 +17,12 @@ public class InstitutionService {
 
     private final TenantRepository tenants;
     private final DocumentStoragePort storage;
+    private final InstitutionFiles files;
 
-    public InstitutionService(TenantRepository tenants, DocumentStoragePort storage) {
+    public InstitutionService(TenantRepository tenants, DocumentStoragePort storage,InstitutionFiles files) {
         this.tenants = tenants;
         this.storage = storage;
+        this.files = files;
     }
 
     @Transactional(readOnly = true)
@@ -42,10 +43,11 @@ public class InstitutionService {
     public InstitutionDtos.Profile uploadLogo(UUID tenantId, MultipartFile file) {
         validate(file, LOGO_TYPES, 2 * 1024 * 1024, "El logo debe ser PNG, JPG o WebP y pesar hasta 2 MB");
         Tenant tenant = find(tenantId);
-        String name = originalName(file, "logo.png");
+        var upload=files.logo(file);
+        String name = upload.name();
         String key = tenantId + "/institution/logo/" + UUID.randomUUID() + extension(name);
-        storage.store(key, bytes(file), file.getContentType());
-        tenant.attachLogo(key, name, file.getContentType());
+        storage.store(key, upload.bytes(), upload.contentType());
+        tenant.attachLogo(key, name, upload.contentType());
         return InstitutionDtos.Profile.from(tenant);
     }
 
@@ -54,11 +56,12 @@ public class InstitutionService {
         validate(file, VERIFICATION_TYPES, 10 * 1024 * 1024,
                 "El respaldo institucional debe ser PDF, PNG o JPG y pesar hasta 10 MB");
         Tenant tenant = find(tenantId);
-        byte[] content = bytes(file);
-        String name = originalName(file, "respaldo-institucional.pdf");
+        var upload=files.evidence(file);
+        byte[] content = upload.bytes();
+        String name = upload.name();
         String key = tenantId + "/institution/verification/" + UUID.randomUUID() + extension(name);
-        storage.store(key, content, file.getContentType());
-        tenant.attachVerificationDocument(key, name, file.getContentType(), sha256(content));
+        storage.store(key, content, upload.contentType());
+        tenant.attachVerificationDocument(key, name, upload.contentType(), sha256(content));
         return InstitutionDtos.Profile.from(tenant);
     }
 
@@ -90,19 +93,6 @@ public class InstitutionService {
                 || file.getSize() > maxSize) {
             throw new IllegalArgumentException(message);
         }
-    }
-
-    private byte[] bytes(MultipartFile file) {
-        try {
-            return file.getBytes();
-        } catch (IOException exception) {
-            throw new IllegalStateException("No se pudo leer el archivo", exception);
-        }
-    }
-
-    private String originalName(MultipartFile file, String fallback) {
-        String value = file.getOriginalFilename();
-        return value == null || value.isBlank() ? fallback : value.replaceAll("[\\r\\n]", "");
     }
 
     private String extension(String name) {

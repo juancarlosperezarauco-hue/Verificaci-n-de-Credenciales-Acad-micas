@@ -19,7 +19,12 @@ public class AccessManagementService {
  public AccessManagementService(RoleRepository roles,RolePermissionRepository grants,UserRoleRepository assignments,AppUserRepository users,TenantRepository tenants,PasswordEncoder encoder,AuditTrail audit,bo.edu.uagrm.credenciales.security.SessionRegistry sessions){
  this.audit=audit;this.roles=roles;this.grants=grants;this.assignments=assignments;this.users=users;this.tenants=tenants;this.encoder=encoder;this.sessions=sessions;}
  private Role role(UUID tenant,UUID id){return roles.findByIdAndTenantId(id,tenant).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));}
- public List<AccessDtos.RoleResponse> roles(UUID tenant){return roles.findByTenantIdOrderByName(tenant).stream().map(this::response).toList();}
+ public List<AccessDtos.RoleResponse> roles(UUID tenant){
+  var rows=roles.findByTenantIdOrderByName(tenant);if(rows.isEmpty())return List.of();
+  Map<UUID,Set<String>> permissions=new HashMap<>();
+  grants.findByRoleIdIn(rows.stream().map(Role::getId).toList()).forEach(g->permissions.computeIfAbsent(g.getRoleId(),key->new TreeSet<>()).add(g.getPermissionCode()));
+  return rows.stream().map(r->new AccessDtos.RoleResponse(r.getId(),r.getName(),permissions.getOrDefault(r.getId(),Set.of()))).toList();
+ }
  private AccessDtos.RoleResponse response(Role r){Set<String> p=new TreeSet<>();grants.findByRoleId(r.getId()).forEach(g->p.add(g.getPermissionCode()));return new AccessDtos.RoleResponse(r.getId(),r.getName(),p);}
  public AccessDtos.RoleResponse saveRole(UUID tenant,UUID id,AccessDtos.RoleRequest req){
   Role r=id==null?new Role(tenant,req.name().trim()):role(tenant,id);
@@ -29,7 +34,12 @@ public class AccessManagementService {
   req.permissions().forEach(p->grants.save(new RolePermission(r.getId(),p.name())));audit.record(id==null?ROLE_CREATED:ROLE_UPDATED,tenant,ROLE,r.getId(),AuditTrail.Change.permissions(before,req.permissions()));return response(r);
  }
  public void deleteRole(UUID tenant,UUID id){Role r=role(tenant,id);assignments.deleteByRoleId(id);grants.deleteByRoleId(id);roles.delete(r);audit.record(ROLE_DELETED,tenant,ROLE,id);}
- public List<AccessDtos.UserResponse> users(UUID tenant){return users.findByTenantId(tenant).stream().map(this::response).toList();}
+ public List<AccessDtos.UserResponse> users(UUID tenant){
+  var rows=users.findByTenantId(tenant);if(rows.isEmpty())return List.of();
+  Map<UUID,Set<UUID>> rolesByUser=new HashMap<>();
+  assignments.findByTenantId(tenant).forEach(a->rolesByUser.computeIfAbsent(a.getUserId(),key->new HashSet<>()).add(a.getRoleId()));
+  return rows.stream().map(u->new AccessDtos.UserResponse(u.getId(),u.getFullName(),u.getEmail(),u.isActive(),u.getRole().name(),rolesByUser.getOrDefault(u.getId(),Set.of()))).toList();
+ }
  private AccessDtos.UserResponse response(AppUser u){Set<UUID> ids=new HashSet<>();assignments.findByTenantIdAndUserId(u.getTenant().getId(),u.getId()).forEach(a->ids.add(a.getRoleId()));return new AccessDtos.UserResponse(u.getId(),u.getFullName(),u.getEmail(),u.isActive(),u.getRole().name(),ids);}
  private void validateRoles(UUID tenant,Set<UUID> ids){ids.forEach(id->role(tenant,id));}
  private void assign(UUID tenant,AppUser user,Set<UUID> ids){

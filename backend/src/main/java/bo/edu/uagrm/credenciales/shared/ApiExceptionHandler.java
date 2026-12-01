@@ -37,9 +37,12 @@ public class ApiExceptionHandler {
                     case 404 -> "El registro no está disponible.";
                     case 403 -> "Tu cuenta no tiene acceso a esta operación.";
                     case 409 -> "Los datos entran en conflicto con otro registro.";
+                    case 429 -> "El servicio está ocupado. Espera y vuelve a intentarlo.";
                     default -> "No se pudo completar la solicitud.";
                 };
-        return org.springframework.http.ResponseEntity.status(exception.getStatusCode())
+        var response=org.springframework.http.ResponseEntity.status(exception.getStatusCode());
+        if(exception.getStatusCode().value()==429)response.header("Retry-After","2");
+        return response
                 .body(error(message));
     }
 
