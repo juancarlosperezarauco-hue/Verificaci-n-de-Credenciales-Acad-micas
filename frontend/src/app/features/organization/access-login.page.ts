@@ -9,6 +9,7 @@ import { OrganizationApi, requestError } from './organization.api';
 import { AccountSecurityApi } from '../../core/account-security.api';
 import { AuthResponse, MfaChallenge, requiresMfa } from '../../core/models';
 import { SessionExpiredNoticeComponent } from '../../core/session-expired-notice.component';
+import { MfaRecoveryApi } from '../../core/mfa-recovery.api';
 @Component({imports:[ReactiveFormsModule,RouterLink,SessionExpiredNoticeComponent],template:`
  <section class="org-page grid min-h-[75vh] max-w-5xl items-center gap-10 lg:grid-cols-2">
  <div><p class="org-eyebrow">{{platform?'Administración de la plataforma':'Portal institucional'}}</p>
@@ -28,7 +29,7 @@ import { SessionExpiredNoticeComponent } from '../../core/session-expired-notice
  </form>}@else{
  <form [formGroup]="codeForm" (ngSubmit)="verifyMfa()" class="org-card"><p class="org-eyebrow">Segundo factor</p><h2 class="mt-3 text-2xl font-bold">Confirma tu acceso</h2><p class="mt-4 text-slate-600">Introduce un código nuevo de tu aplicación autenticadora o uno de tus códigos de recuperación.</p>
  <label class="org-label mt-5">Código de autenticación o recuperación<input class="org-input" formControlName="code" autocomplete="one-time-code" maxlength="64"></label>
- @if(error()){<p class="org-error mt-5" role="alert">{{error()}}</p>}<button class="org-primary mt-6 w-full" [disabled]="loading()||codeForm.invalid">{{loading()?'Verificando…':'Verificar y entrar'}}</button><button type="button" class="org-link mt-5" [disabled]="loading()" (click)="cancelMfa()">Volver al inicio de sesión</button></form>}
+ @if(error()){<p class="org-error mt-5" role="alert">{{error()}}</p>}<button class="org-primary mt-6 w-full" [disabled]="loading()||codeForm.invalid">{{loading()?'Verificando…':'Verificar y entrar'}}</button><button type="button" class="org-link mt-5" [disabled]="loading()" (click)="cancelMfa()">Volver al inicio de sesión</button><div class="mt-6 border-t border-slate-200 pt-5"><p class="text-sm text-slate-600">Si perdiste ambos respaldos, solicita una revisión de identidad con dos superadministradores.</p><button type="button" class="org-link mt-3" [disabled]="loading()" (click)="beginRecovery()">Perdí mi autenticador y mis códigos</button></div></form>}
  </section>`})
 export class AccessLoginPage {
  private readonly fb=inject(FormBuilder);private readonly api=inject(OrganizationApi);private readonly institution=inject(ApiService);private readonly auth=inject(AuthService);private readonly router=inject(Router);
@@ -37,6 +38,7 @@ export class AccessLoginPage {
  readonly form=this.fb.nonNullable.group({organizationSlug:['',this.platform?[]:[Validators.required]],email:['',[Validators.required,Validators.email]],password:['',Validators.required]});
  readonly loading=signal(false);readonly error=signal('');
  private readonly security=inject(AccountSecurityApi);readonly challenge=signal<MfaChallenge|null>(null);
+ private readonly recovery=inject(MfaRecoveryApi);
  readonly codeForm=this.fb.nonNullable.group({code:['',[Validators.required,Validators.maxLength(64)]]});
  submit(){if(this.form.invalid||this.loading())return;this.error.set('');this.loading.set(true);const v=this.form.getRawValue();
  (this.platform?this.api.platformLogin({email:v.email,password:v.password}):this.institution.login(v)).pipe(finalize(()=>this.loading.set(false))).subscribe({
@@ -48,4 +50,5 @@ export class AccessLoginPage {
  void this.router.navigate([destination]);},error:e=>this.error.set(requestError(e))});}
  verifyMfa(){const challenge=this.challenge();if(!challenge||this.loading()||this.codeForm.invalid)return;this.loading.set(true);this.error.set('');this.security.verify(challenge.challengeToken,this.codeForm.controls.code.value.trim()).pipe(finalize(()=>this.loading.set(false))).subscribe({next:r=>{this.codeForm.reset();this.enter(r);},error:e=>{this.codeForm.reset();this.error.set(e.status===401?'El código no es válido, venció o ya fue utilizado. Usa un código nuevo.':requestError(e));}});}
  cancelMfa(){this.challenge.set(null);this.codeForm.reset();this.error.set('');}
+ beginRecovery(){const challenge=this.challenge();if(!challenge||this.loading())return;this.loading.set(true);this.error.set('');this.recovery.request(challenge.challengeToken,'BOTH_LOST').pipe(finalize(()=>this.loading.set(false))).subscribe({next:ticket=>{this.recovery.save(ticket);this.challenge.set(null);this.codeForm.reset();void this.router.navigate(['/mfa/recovery']);},error:e=>this.error.set(requestError(e))});}
 }

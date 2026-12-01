@@ -6,6 +6,9 @@ import 'core/navigation.dart';
 import 'features/auth/login_page.dart';
 import 'features/auth/register_page.dart';
 import 'features/auth/recover_page.dart';
+import 'core/mfa_recovery.dart';
+import 'features/auth/mfa_recovery_page.dart';
+import 'features/institution/mfa_recovery_review_page.dart';
 import 'features/auth/server_page.dart';
 import 'features/profile/consents_page.dart';
 import 'features/profile/security_page.dart';
@@ -41,6 +44,19 @@ class _AppState extends State<CredentialApp> {
       return accessRedirect(widget.api.session, state.uri.path);
     },
     routes: [
+      GoRoute(
+        path: '/recover-mfa',
+        builder: (context, state) => MfaRecoveryPage(
+          api: widget.api,
+          initialTicket: state.extra is MfaRecoveryTicket
+              ? state.extra as MfaRecoveryTicket
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: '/platform/mfa-recovery',
+        builder: (context, state) => MfaRecoveryReviewPage(api: widget.api),
+      ),
       GoRoute(
         path: '/identity',
         builder: (context, state) => IdentityPage(api: widget.api),

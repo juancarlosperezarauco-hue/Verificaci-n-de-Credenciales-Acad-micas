@@ -6,6 +6,7 @@ String? accessRedirect(AcademicSession session, String path) {
     '/register/student',
     '/register/organization',
     '/recover',
+    '/recover-mfa',
     '/server',
     '/verify',
     '/scan',
@@ -32,7 +33,11 @@ String? accessRedirect(AcademicSession session, String path) {
         ? null
         : session.home;
   }
-  if (session.isPlatform) return path == '/platform' ? null : session.home;
+  if (session.isPlatform) {
+    return {'/platform', '/platform/mfa-recovery'}.contains(path)
+        ? null
+        : session.home;
+  }
   if (session.onboarding && !{'/organization', '/branding'}.contains(path)) {
     return '/organization';
   }

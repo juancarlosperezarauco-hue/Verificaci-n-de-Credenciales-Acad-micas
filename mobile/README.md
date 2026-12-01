@@ -1,6 +1,6 @@
 # Credenciales académicas para Android
 
-Flutter 3.50.0 / Dart 3.14.0. Versión 0.2.0 para estudiantes, instituciones y sus
+Flutter 3.50.0 / Dart 3.14.0. Versión 0.3.0 para estudiantes, instituciones y sus
 equipos; también admite administración global con SUPER_ADMIN. STUDENT sigue
 siendo una identidad global y no un trabajador del tenant.
 
@@ -14,6 +14,15 @@ panel, estudiantes por código, programas y matrículas, revisión y aprobación
 independientes, credenciales con PDF/firma/emisión/revocación, logo, colores,
 representante, documento institucional y administración de equipo/roles.
 SUPER_ADMIN consulta organizaciones y cambia su estado con motivo y confirmación.
+
+La recuperación de MFA después de perder autenticador y respaldos requiere dos
+superadministradores distintos. El titular abre el caso tras confirmar la contraseña,
+conserva su código privado en almacenamiento seguro del dispositivo y confirma un
+nuevo TOTP después de la aprobación. Los revisores usan una sesión verificada con
+MFA y confirman su propia contraseña e identidad comprobada por un canal independiente.
+El código privado, contraseñas y QR no se incluyen en URLs ni diagnósticos.
+Los respaldos nuevos deben guardarse antes de ingresar con la sesión recuperada.
+El alta de MFA de un revisor sigue disponible en Seguridad y sesiones de la web.
 
 La interfaz muestra acciones según `/api/access/me`; el backend impone siempre
 los permisos, el aislamiento y las transiciones. Las organizaciones pendientes

@@ -56,7 +56,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         if(LOGIN.contains(path))account=limiter.take(path,slug+":"+email,10,900);
         else if(reset)account=limiter.take("reset",email,3,900);
         else if(REGISTER.contains(path))account=limiter.take("register",request.getRemoteAddr(),30,900);
-        else account=limiter.take("code:"+path,owner,10,300);
+        else account=limiter.take("code:"+(path.startsWith("/api/platform/security/mfa-account-recovery/")?"mfa-recovery-review":path),owner,10,300);
         if(!account.allowed()){
             if(reset)response.setStatus(204);else deny(response,account.retryAfter());
             return;

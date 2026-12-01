@@ -1,3 +1,9 @@
+# Entrega más reciente — 01/12/2026
+
+[Recuperación MFA con dos revisores, APK 0.3.0 y validación del piloto](codex-mfa-recovery-2026-12-01.md).
+Incluye el resumen, archivos, migración V24, endpoints, pruebas, riesgos y commit
+de implementación. El historial del 22/11 se conserva a continuación.
+
 # Resultado final de prioridades — 22/11/2026
 
 CI 45034361749 aprobada en 2d387f9e15e11b56a4f422f8944419e0557ac87f:

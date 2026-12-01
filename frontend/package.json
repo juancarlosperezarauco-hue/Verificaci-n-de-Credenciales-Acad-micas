@@ -6,7 +6,8 @@
     "start": "ng serve --proxy-config proxy.conf.json",
     "build": "ng build && node scripts/compress-static.mjs",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "audit:security": "node scripts/audit-dependencies.mjs"
   },
   "prettier": {
     "printWidth": 100,

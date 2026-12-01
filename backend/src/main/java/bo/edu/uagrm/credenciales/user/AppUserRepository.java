@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
+    @EntityGraph(attributePaths = "tenant")
+    java.util.List<AppUser> findByIdIn(java.util.Collection<UUID> ids);
     java.util.List<AppUser> findByTenantId(UUID tenantId);
     Optional<AppUser> findByTenantIsNullAndEmail(String email);
     Optional<AppUser> findByIdAndTenantIsNull(UUID id);

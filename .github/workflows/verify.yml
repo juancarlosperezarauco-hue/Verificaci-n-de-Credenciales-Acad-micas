@@ -113,8 +113,16 @@ jobs:
       - run: npm test -- --watch=false --browsers=ChromeHeadless
         working-directory: frontend
       - run: node --test scripts/tests/pilot-load.test.mjs
-      - run: npm audit --audit-level=high
+      - run: node --test scripts/tests/audit-dependencies.test.mjs
         working-directory: frontend
+      - run: npm run audit:security
+        working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-dependency-audit
+          path: frontend/security-results/*.json
+          if-no-files-found: warn
       - run: npm run build
         working-directory: frontend
   ai:

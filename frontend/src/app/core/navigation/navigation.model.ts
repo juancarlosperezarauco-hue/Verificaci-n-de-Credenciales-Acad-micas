@@ -10,6 +10,7 @@ export interface NavigationModel {
 }
 
 export function navigationIcon(path: string): string {
+  if (path.includes('mfa-recovery')) return 'key';
   if (path.includes('signing')) return 'key';
   if (path.includes('templates')) return 'document';
   if (path.includes('reports') || path.includes('statistics')) return 'chart';
@@ -68,6 +69,7 @@ export function navigationFor(
         link('Auditoría', '/superadmin/audit'),
         link('Correos', '/superadmin/mail'),
         link('Mantenimiento', '/superadmin/security'),
+        link('Recuperación de accesos', '/superadmin/mfa-recovery'),
         link('Archivos y conservación', '/superadmin/storage'),
       ],
       account,
