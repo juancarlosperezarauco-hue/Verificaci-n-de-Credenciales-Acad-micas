@@ -1,0 +1,10 @@
+# Apply only after configure-database-roles.py has completed on a verified backup.
+# Stack after compose.aws-private.yml; keep any university-demo overlay as well.
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: private-evaluation,database-least-privilege
+      DB_USERNAME: ${DB_RUNTIME_USERNAME:?}
+      DB_PASSWORD: ${DB_RUNTIME_PASSWORD:?}
+      SPRING_FLYWAY_USER: ${DB_MIGRATION_USERNAME:?}
+      SPRING_FLYWAY_PASSWORD: ${DB_MIGRATION_PASSWORD:?}
