@@ -12,11 +12,11 @@ options=parser.parse_args()
 report=json.loads(options.report.read_text(encoding="utf-8"))
 if report.get("SchemaVersion") != 2 or not isinstance(report.get("Results"), list) or not report["Results"]:
     raise SystemExit("Incomplete Trivy report: container audit cannot pass")
-findings=[entry for result in report.get("Results",[]) for entry in result.get("Vulnerabilities",[])]
+findings=[{**entry,"auditTarget":result.get("Target")} for result in report.get("Results",[]) for entry in result.get("Vulnerabilities",[])]
 critical=[{"id":item["VulnerabilityID"],"package":item["PkgName"],"installed":item["InstalledVersion"],
-           "fixed":item.get("FixedVersion")} for item in findings if item.get("Severity")=="CRITICAL"]
+           "fixed":item.get("FixedVersion"),"target":item.get("auditTarget")} for item in findings if item.get("Severity")=="CRITICAL"]
 high=[{"id":item["VulnerabilityID"],"package":item["PkgName"],"installed":item["InstalledVersion"],
-       "fixed":item.get("FixedVersion")} for item in findings if item.get("Severity")=="HIGH"]
+       "fixed":item.get("FixedVersion"),"target":item.get("auditTarget")} for item in findings if item.get("Severity")=="HIGH"]
 exceptions={}
 if options.policy:
     for entry in json.loads(options.policy.read_text(encoding='utf-8'))['exceptions']:
