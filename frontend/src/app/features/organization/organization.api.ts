@@ -1,13 +1,27 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { map, tap } from 'rxjs';
+import { Observable, filter, finalize, shareReplay, tap } from 'rxjs';
+import { AuthService } from '../../core/auth.service';
 import { AuthResponse, LoginResponse } from '../../core/models';
-import { AccessProfile, OrganizationDetails, OrganizationStatus, OrganizationSummary, StaffUser, StatusEvent, TenantRole } from './organization.models';
+import { AccessProfile, OrganizationDetails, OrganizationStatus, OrganizationSummary, OrganizationPage, StaffUser, StatusEvent, TenantRole } from './organization.models';
 @Injectable({providedIn:'root'})
 export class OrganizationApi {
  private readonly http = inject(HttpClient);
+ private readonly auth = inject(AuthService);
+ private pendingAccess?: {token:string|null;request:Observable<AccessProfile>};
  readonly access = signal<AccessProfile | null>(null);
- me() { return this.http.get<AccessProfile>('/api/access/me').pipe(tap(p => this.access.set(p))); }
+ me() {
+  const token=this.auth.current()?.token??null;
+  if(this.pendingAccess?.token===token)return this.pendingAccess.request;
+  const pending={token,request:undefined as unknown as Observable<AccessProfile>};
+  pending.request=this.http.get<AccessProfile>('/api/access/me').pipe(
+   filter(()=> (this.auth.current()?.token??null)===token),
+   tap(profile=>this.access.set(profile)),
+   finalize(()=>{if(this.pendingAccess===pending)this.pendingAccess=undefined;}),
+   shareReplay({bufferSize:1,refCount:true})
+  );
+  this.pendingAccess=pending;return pending.request;
+ }
  can(permission: string) { return this.access()?.permissions.includes(permission) ?? false; }
  platformLogin(body: {email:string; password:string}) {
   return this.http.post<LoginResponse>('/api/auth/platform/login',body);
@@ -18,6 +32,7 @@ export class OrganizationApi {
  submitReview() { return this.http.post<OrganizationSummary>('/api/institution/submit-review',{}); }
  saveDetails(body:OrganizationDetails) { return this.http.put<OrganizationDetails>('/api/institution/details',body); }
  organizations() { return this.http.get<OrganizationSummary[]>('/api/platform/organizations'); }
+ organizationsPage(page=0,q='',status=''){return this.http.get<OrganizationPage>('/api/platform/organizations/page',{params:{page,size:10,q,...(status?{status}:{})}});}
  organization(id:string) { return this.http.get<OrganizationSummary>('/api/platform/organizations/'+id); }
  organizationDetails(id:string) { return this.http.get<OrganizationDetails>('/api/platform/organizations/'+id+'/details'); }
  history(id:string) { return this.http.get<StatusEvent[]>('/api/platform/organizations/'+id+'/history'); }

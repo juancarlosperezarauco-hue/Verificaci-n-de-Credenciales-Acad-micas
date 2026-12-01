@@ -6,12 +6,13 @@ import { finalize, forkJoin, Observable } from 'rxjs';
 import { OrganizationApi, requestError } from './organization.api';
 import { ACCOUNT_TYPE_LABELS, PERMISSION_LABELS, StaffUser, TenantRole } from './organization.models';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
-@Component({imports:[ReactiveFormsModule,RouterLink,DialogModule],template:`
+import { SkeletonComponent } from '../../shared/skeleton.component';
+@Component({imports:[ReactiveFormsModule,RouterLink,DialogModule,SkeletonComponent],template:`
  <section class="org-page"><a routerLink="/organization" class="org-link">← Organización</a><p class="org-eyebrow mt-7">Tu equipo, sus responsabilidades</p><h1 class="org-title">Usuarios y permisos</h1><p class="org-description">Crea roles y asígnalos a los encargados de tu institución. Los estudiantes tienen cuentas personales separadas.</p>
  <div class="my-7 flex gap-2" aria-label="Secciones"><button class="org-secondary" [class.org-selected]="tab()==='users'" (click)="tab.set('users')">Usuarios internos</button><button class="org-secondary" [class.org-selected]="tab()==='roles'" (click)="tab.set('roles')">Roles y permisos</button></div>
  @if(error()){<p class="org-error mb-5" role="alert">{{error()}} <button class="org-link" (click)="load()">Reintentar</button></p>}
  @if(notice()){<p class="org-success mb-5" role="status">{{notice()}}</p>}
- @if(loading()){<p role="status" class="org-card">Cargando equipo…</p>}
+ @if(loading()){<div class="org-card"><app-skeleton label="Cargando equipo"/></div>}
  @else if(ready()&&tab()==='users'){
  <div class="grid gap-6 xl:grid-cols-[1.3fr_1fr]">
  <section class="org-card"><h2 class="mb-5 text-xl font-bold">Equipo institucional <span class="text-sm font-normal text-slate-500">({{users().length}})</span></h2>

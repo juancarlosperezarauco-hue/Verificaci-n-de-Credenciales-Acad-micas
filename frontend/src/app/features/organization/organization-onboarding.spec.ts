@@ -14,7 +14,7 @@ describe('Restricted organization onboarding',()=>{
  const access={userId:'admin',tenantId:'tenant',role:'TENANT_ADMIN',permissions:['ORGANIZATION_VIEW','ORGANIZATION_UPDATE'],onboarding:true};
  const organization={id:'tenant',name:'Academia Nueva',slug:'academia',institutionType:'ACADEMIA',active:false,status:'OBSERVED',reviewNote:'Corrige la dirección.'};
  const details={legalName:'Academia Nueva',institutionType:'ACADEMIA',educationLevels:[],country:'BO',region:'La Paz',address:'Av. Prueba 100',phone:'70000000',contactEmail:'contact@example.test',representative:{fullName:'Directora Prueba',documentType:'CI',documentNumber:'123456',position:'Directora',email:'admin@example.test',phone:'70000001'}};
- beforeEach(()=>{TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{isAuthenticated:()=>true,save:jasmine.createSpy(),logout:jasmine.createSpy()}}]});
+ beforeEach(()=>{TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:{isAuthenticated:()=>true,save:jasmine.createSpy(),logout:jasmine.createSpy(),current:()=>null}}]});
  http=TestBed.inject(HttpTestingController);router=TestBed.inject(Router);spyOn(router,'navigate').and.returnValue(Promise.resolve(true));});
  afterEach(()=>http.verify());
  it('redirects direct operational routes while admitting the institutional profile',async()=>{

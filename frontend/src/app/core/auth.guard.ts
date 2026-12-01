@@ -16,13 +16,14 @@ export const permissionGuard: CanActivateFn = route => {
   const auth=inject(AuthService);const api=inject(OrganizationApi);const router=inject(Router);
   const login=route.data['roles']?.includes('SUPER_ADMIN')?'/superadmin/login':'/login';
   if(!auth.isAuthenticated())return router.createUrlTree([login]);
+  const token=auth.current()?.token??null;
   return api.me().pipe(map(p=>{
     if(p.onboarding && !route.data['allowOnboarding'])return router.createUrlTree(['/organization']);
     const permission=route.data['permission'] as string | undefined;
     const roles=route.data['roles'] as string[] | undefined;
     return (!permission||p.permissions.includes(permission))&&(!roles||roles.includes(p.role))
       ? true : router.createUrlTree(['/access-denied']);
-  }),catchError(()=>{auth.logout();api.access.set(null);return of(router.createUrlTree([login]));}));
+  }),catchError(()=>{if((auth.current()?.token??null)!==token)return of(false);auth.logout();api.access.set(null);return of(router.createUrlTree([login]));}));
 };
 
 export const studentGuard: CanActivateFn = () => {
