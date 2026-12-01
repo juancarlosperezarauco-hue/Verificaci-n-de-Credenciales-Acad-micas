@@ -176,7 +176,7 @@ jobs:
       - name: Create disposable audit configuration
         shell: bash
         run: |
-          mkdir -p .local-backups
+          mkdir -p .local-backups e2e/test-results
           node --input-type=module <<'JS'
           import {randomBytes,randomUUID} from 'node:crypto';
           import {writeFileSync} from 'node:fs';
@@ -212,6 +212,7 @@ jobs:
         run: node ../scripts/load-audit.mjs --requests 60 --concurrency 10 --distinct-users --output load-ten-clients.json
         working-directory: e2e
       - name: Scan backend image for critical vulnerabilities
+        if: success() || failure()
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: credentials-v3-audit-backend
@@ -220,6 +221,7 @@ jobs:
           severity: CRITICAL,HIGH
           exit-code: '0'
       - name: Gate critical backend image findings
+        if: success() || failure()
         run: python3 scripts/check-container-audit.py e2e/test-results/container-backend.json
       - name: Scan frontend image for critical vulnerabilities
         if: success() || failure()
@@ -257,6 +259,9 @@ jobs:
             e2e/test-results/container-backend.json
             e2e/test-results/container-frontend.json
             e2e/test-results/container-ai.json
+      - name: Capture bounded frontend startup diagnostics
+        if: failure()
+        run: docker compose -p credentials-v3-audit -f compose.audit.yml --env-file .local-backups/ci.env logs --tail 50 frontend
       - name: Stop audit services
         if: always()
         run: docker compose -p credentials-v3-audit -f compose.audit.yml --env-file .local-backups/ci.env down
