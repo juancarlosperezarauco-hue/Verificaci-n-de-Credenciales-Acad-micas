@@ -2,6 +2,7 @@
 .github/workflows/static-analysis.yml
 .github/codeql-config.yml
 ai-service/app/main.py
+ai-service/Dockerfile
 ai-service/requirements.txt
 backend/pom.xml
 backend/src/main/java/bo/edu/uagrm/credenciales/identityreview/IdentityAnalysisService.java

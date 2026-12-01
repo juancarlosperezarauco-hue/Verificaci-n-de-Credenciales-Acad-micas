@@ -66,6 +66,11 @@ cross-spawn 7.1.2 y engine.io 6.6.13 (ws transitivo 8.23.1). Son herramientas de
 desarrollo/pruebas, no código entregado por Nginx. El nuevo audit vuelve a informar
 solo diez moderados; CI permanece como verificación independiente.
 
+El inventario dentro del contenedor detectó pip 25.0.1 heredado de la imagen base,
+distinto de pip 26.2.1 del venv local. El Dockerfile fija actualización a pip 26.3
+antes de instalar requirements. Se conserva ese hallazgo y se vuelve a analizar
+la imagen real, sin excluir el instalador del inventario para ocultar avisos.
+
 CI exporta dependencias reales de Maven y del contenedor Python, genera SBOM
 CycloneDX, consulta OSV y conserva excepciones/resultado. Trivy analiza las imágenes
 de backend, frontend e IA y bloquea críticos. Los resultados de contenedor y su
