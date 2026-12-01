@@ -73,8 +73,15 @@ Código funcional `191bc4ede0202e375e4febb4226f8089e3a973a8`: workflow completo
 
 El cierre de compatibilidad H2 es
 `8f40239765b6b8cb18ad97b55e89a89a9d6f7996`; agrega una comprobación del motor al
-test SQL, sin cambiar el código funcional. Es el commit final de implementación;
-el commit que incorpora este handoff añade únicamente documentación.
+test SQL, sin cambiar el comportamiento en PostgreSQL.
+
+Commit final de implementación:
+**`01bfd57abf3602ed4b5805ed129cf8198c8a9390`**. Añade un presupuesto persistente
+compartido para fallos de contraseña en preparación/cancelación y para la
+confirmación, independientemente de IP o nuevo QR. Agrega el caso 17 de recuperación;
+H2 confirma **16 aprobados y una omisión SQL exclusiva de PostgreSQL**. La CI del
+cierre, con la suite completa más ese caso, se verifica en PR #16 antes de integrar.
+Los commits posteriores de este handoff solo contienen documentación.
 
 ## APK publicada
 
