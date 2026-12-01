@@ -228,3 +228,34 @@ html[data-institution-theme='clasico'] .rounded-3xl {
 html[data-institution-theme='minimalista'] .app-surface {
   background-image: none;
 }
+
+/* Institutional identity is scoped to the authenticated workspace. */
+html[data-institution-theme] .app-shell:not(.public-shell) {
+  background: color-mix(in srgb, var(--brand-primary) 3%, #f8fafc);
+}
+html[data-institution-theme] .app-shell:not(.public-shell) .app-header {
+  border-top: 3px solid var(--brand-primary);
+}
+html[data-institution-theme] .app-shell:not(.public-shell) .org-primary {
+  background: var(--brand-primary);
+  color: var(--brand-on-primary);
+}
+html[data-institution-theme] .app-shell:not(.public-shell) .org-link {
+  color: var(--brand-ink);
+}
+html[data-institution-theme] .app-shell:not(.public-shell) .account-avatar {
+  background: color-mix(in srgb, var(--brand-primary) 10%, white);
+  color: var(--brand-ink);
+}
+html[data-institution-theme='clasico'] .app-shell:not(.public-shell) h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+html[data-institution-theme='minimalista'] .app-shell:not(.public-shell) {
+  background: #fff;
+}
+html[data-institution-theme='minimalista'] .app-shell:not(.public-shell) .app-header {
+  border-top: 0;
+}
+html[data-institution-theme='minimalista'] .app-shell:not(.public-shell) .org-card {
+  box-shadow: none;
+}

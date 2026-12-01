@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { ApiService } from './api.service';
 import { InstitutionProfile } from './models';
 import { Subscription } from 'rxjs';
+import { inkOnWhite, onColor } from './brand-colors';
 
 @Injectable({ providedIn: 'root' })
 export class BrandingService {
@@ -23,19 +24,8 @@ export class BrandingService {
     this.state.set(profile);
     const root = this.document.documentElement;
     root.style.setProperty('--brand-primary', profile.primaryColor);
-    const rgb = profile.primaryColor
-      .replace('#', '')
-      .match(/.{2}/g)
-      ?.map((part) => parseInt(part, 16) / 255) ?? [0, 0, 0];
-    const linear = rgb.map((value) =>
-      value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4,
-    );
-    const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-    root.style.setProperty('--brand-on-primary', luminance > 0.179 ? '#0f172a' : '#ffffff');
-    root.style.setProperty(
-      '--brand-ink',
-      1.05 / (luminance + 0.05) >= 4.5 ? profile.primaryColor : '#1d4ed8',
-    );
+    root.style.setProperty('--brand-on-primary', onColor(profile.primaryColor));
+    root.style.setProperty('--brand-ink', inkOnWhite(profile.primaryColor));
     root.style.setProperty('--brand-secondary', profile.secondaryColor);
     root.style.setProperty('--brand-accent', profile.accentColor);
     root.dataset['institutionTheme'] = profile.brandingStyle.toLowerCase();

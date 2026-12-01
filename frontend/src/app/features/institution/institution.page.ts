@@ -5,9 +5,11 @@ import { ApiService } from '../../core/api.service';
 import { OrganizationApi } from '../organization/organization.api';
 import { BrandingService } from '../../core/branding.service';
 import { BrandingStyle, InstitutionProfile } from '../../core/models';
+import { BrandingStudioComponent } from './branding-studio.component';
+import { BrandingPalette } from './branding-suggestions';
 
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, BrandingStudioComponent],
   template: `
     <section class="mx-auto max-w-7xl px-6 py-12">
       <div class="flex flex-wrap items-end justify-between gap-5">
@@ -17,18 +19,24 @@ import { BrandingStyle, InstitutionProfile } from '../../core/models';
 
       @if (loading()) { <p class="mt-10 text-slate-500">Cargando configuración…</p> }
       @if (!loading() && profile()) {
-        <div class="mt-10 grid gap-8 lg:grid-cols-[1fr_420px]">
+        <app-branding-studio [primaryColor]="form.controls.primaryColor.value"
+          [secondaryColor]="form.controls.secondaryColor.value" [accentColor]="form.controls.accentColor.value"
+          [brandingStyle]="form.controls.brandingStyle.value" [institutionName]="profile()!.name"
+          [logoUrl]="logoPreview() || profile()?.logoUrl || ''" [editable]="canEdit() && !saving()"
+          (themeChange)="applySuggestion($event)" />
+        <div class="mt-10 grid gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
           <form [formGroup]="form" (ngSubmit)="save()" class="rounded-3xl border border-slate-200 bg-white p-7">
             <h2 class="text-xl font-bold">Esquema visual</h2>
-            <div class="mt-6 grid gap-5 sm:grid-cols-3">
-              <label class="text-sm">Color principal<div class="mt-2 flex gap-2"><input type="color" formControlName="primaryColor" class="h-12 w-14 rounded-lg border-0 bg-transparent"><input formControlName="primaryColor" class="field !mt-0"></div></label>
-              <label class="text-sm">Color secundario<div class="mt-2 flex gap-2"><input type="color" formControlName="secondaryColor" class="h-12 w-14 rounded-lg border-0 bg-transparent"><input formControlName="secondaryColor" class="field !mt-0"></div></label>
-              <label class="text-sm">Color de acento<div class="mt-2 flex gap-2"><input type="color" formControlName="accentColor" class="h-12 w-14 rounded-lg border-0 bg-transparent"><input formControlName="accentColor" class="field !mt-0"></div></label>
+            <fieldset [disabled]="!canEdit() || saving()" class="mt-6 grid min-w-0 gap-5 sm:grid-cols-3">
+              <div class="text-sm"><label for="primary-hex">Color principal</label><div class="mt-2 flex gap-2"><input type="color" aria-label="Elegir color principal" formControlName="primaryColor" class="h-12 w-14 rounded-lg border-0 bg-transparent"><input id="primary-hex" formControlName="primaryColor" class="field !mt-0 min-w-0 flex-1"></div></div>
+              <div class="text-sm"><label for="secondary-hex">Color secundario</label><div class="mt-2 flex gap-2"><input type="color" aria-label="Elegir color secundario" formControlName="secondaryColor" class="h-12 w-14 rounded-lg border-0 bg-transparent"><input id="secondary-hex" formControlName="secondaryColor" class="field !mt-0 min-w-0 flex-1"></div></div>
+              <div class="text-sm"><label for="accent-hex">Color de acento</label><div class="mt-2 flex gap-2"><input type="color" aria-label="Elegir color de acento" formControlName="accentColor" class="h-12 w-14 rounded-lg border-0 bg-transparent"><input id="accent-hex" formControlName="accentColor" class="field !mt-0 min-w-0 flex-1"></div></div>
               <label class="text-sm sm:col-span-3">Estilo<select formControlName="brandingStyle" class="field"><option value="MODERNO">Moderno</option><option value="CLASICO">Clásico</option><option value="MINIMALISTA">Minimalista</option></select></label>
               <label class="text-sm sm:col-span-3">Nombre de quien firma<input formControlName="signatoryName" class="field" placeholder="Ej. Dra. Ana Pérez"></label>
               <label class="text-sm sm:col-span-3">Cargo de quien firma<input formControlName="signatoryTitle" class="field" placeholder="Ej. Rectora / Director académico"></label>
-            </div>
+            </fieldset>
             <button [disabled]="form.invalid || saving() || !canEdit()" class="brand-bg mt-6 rounded-xl px-5 py-3 font-bold disabled:opacity-40">{{ saving() ? 'Guardando…' : 'Guardar identidad visual' }}</button>
+            <button type="button" (click)="restoreSaved()" [disabled]="saving() || !canEdit() || !form.dirty" class="ml-4 mt-4 text-sm text-slate-600 underline disabled:opacity-40">Restablecer cambios</button>
           </form>
 
           <aside class="space-y-6">
@@ -56,17 +64,9 @@ import { BrandingStyle, InstitutionProfile } from '../../core/models';
           </aside>
         </div>
 
-        <div class="brand-gradient mt-8 rounded-3xl p-[2px]">
-          <div class="rounded-[calc(1.5rem-2px)] bg-slate-50 p-8 text-center">
-            @if (profile()?.logoUrl) { <img [src]="profile()?.logoUrl" alt="Logo" class="mx-auto h-16 max-w-40 object-contain"> }
-            <p class="brand-text mt-4 text-sm font-bold uppercase tracking-[.22em]">Vista previa</p>
-            <h2 class="mt-2 text-3xl font-black">{{ profile()?.name }}</h2>
-            <p class="mt-2 text-slate-500">{{ styleLabel(form.controls.brandingStyle.value) }} · Certificados y portal personalizados</p>
-          </div>
-        </div>
       }
-      @if (message()) { <p class="mt-6 rounded-xl bg-emerald-400/10 p-4 text-emerald-200">{{ message() }}</p> }
-      @if (error()) { <p role="alert" class="mt-6 rounded-xl bg-red-400/10 p-4 text-red-200">{{ error() }}</p> }
+      @if (message()) { <p role="status" class="mt-6 rounded-xl bg-emerald-400/10 p-4 text-emerald-800">{{ message() }}</p> }
+      @if (error()) { <p role="alert" class="mt-6 rounded-xl bg-red-400/10 p-4 text-red-700">{{ error() }}</p> }
     </section>
   `,
 })
@@ -97,8 +97,21 @@ export class InstitutionPage implements OnInit {
 
   ngOnInit(): void { this.reload(); }
 
+  applySuggestion(palette: BrandingPalette): void {
+    if (!this.canEdit() || this.saving()) return;
+    this.form.patchValue({primaryColor: palette.primaryColor, secondaryColor: palette.secondaryColor,
+      accentColor: palette.accentColor, brandingStyle: palette.brandingStyle});
+    this.form.markAsDirty();this.resetMessages();
+  }
+
+  restoreSaved(): void {
+    const profile = this.profile();
+    if (!profile || !this.canEdit() || this.saving()) return;
+    this.setProfile(profile);this.resetMessages();
+  }
+
   save(): void {
-    if (this.form.invalid || !this.canEdit()) return;
+    if (this.form.invalid || !this.canEdit() || this.saving()) return;
     this.saving.set(true); this.resetMessages();
     this.api.updateInstitutionProfile(this.form.getRawValue()).pipe(finalize(() => this.saving.set(false))).subscribe({
       next: profile => { this.setProfile(profile); this.message.set('Identidad visual actualizada.'); },
@@ -150,6 +163,7 @@ export class InstitutionPage implements OnInit {
     this.form.patchValue({ primaryColor: profile.primaryColor, secondaryColor: profile.secondaryColor,
       accentColor: profile.accentColor, brandingStyle: profile.brandingStyle,
       signatoryName: profile.signatoryName ?? '', signatoryTitle: profile.signatoryTitle ?? '' });
+    this.form.markAsPristine();
   }
 
   private resetMessages(): void { this.message.set(''); this.error.set(''); }
