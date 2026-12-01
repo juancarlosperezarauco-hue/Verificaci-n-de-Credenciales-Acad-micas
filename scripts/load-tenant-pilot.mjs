@@ -99,7 +99,7 @@ try{
         privateCase('tenantAcademic','/api/institution/academic/records?size=10',institution.admin.token,
           body=>validHistory(body,new Set(institution.records.map(r=>r.id)))),
         {name:'crossTenantDocumentDenial',path:'/api/credentials/'+other.credentials[0].id+'/document',
-          token:institution.admin.token,denial:true},
+          token:institution.admin.token,denial:true,expectedError:'Credencial no encontrada'},
       ]},
       {token:person.token,cases:[
         privateCase('personalHistory','/api/me/credentials/page?size=10',person.token,
@@ -109,7 +109,7 @@ try{
         privateCase('personalAcademic','/api/me/academic-records',person.token,
           body=>exactIds(body,new Set(person.records.map(r=>r.id)))),
         {name:'crossStudentDocumentDenial',path:'/api/me/credentials/'+other.exclusive.credentials[0].id+'/document',
-          token:person.token,denial:true},
+          token:person.token,denial:true,expectedError:'Documento no encontrado.'},
       ]},
     ];
   });
@@ -130,10 +130,12 @@ try{
       try{
         const response=await fetch(base+selected.path,{redirect:'error',signal:AbortSignal.timeout(5000),
           headers:selected.token?{Authorization:'Bearer '+selected.token}:{}});
-        if(selected.denial&&response.status===404&&response.headers.get('content-type')?.includes('application/json')){
+        // These legacy download routes intentionally return the same 400 for
+        // missing and foreign documents. Preserve that tested API contract.
+        if(selected.denial&&response.status===400&&response.headers.get('content-type')?.includes('application/json')){
           const body=await response.json();
           valid=response.headers.get('cache-control')?.includes('no-store')
-            &&typeof body.message==='string'&&!('id' in body)&&!('fullName' in body);
+            &&body.message===selected.expectedError&&!('id' in body)&&!('fullName' in body);
         }else if(!selected.denial&&response.ok){
           const privateCache=!selected.token||response.headers.get('cache-control')?.includes('no-store');
           if(selected.pdf&&response.headers.get('content-type')?.startsWith('application/pdf'))
@@ -160,7 +162,8 @@ try{
     academicRecords:institutions.reduce((sum,value)=>sum+value.records.length,0),
     issuedPdfDocuments:institutions.reduce((sum,value)=>sum+value.credentials.length,0),
     globalIdentityPreserved:true,allHistoriesPopulated:true,publicQueriesPerMinuteCap:20,
-    rateLimitsDisabledForTest:false,p95BudgetMs:3000,requests,requestsPerSecond:Number((requests*1000/elapsedMs).toFixed(2)),metrics,
+    rateLimitsDisabledForTest:false,expectedPrivateDocumentDenialStatus:400,
+    p95BudgetMs:3000,requests,requestsPerSecond:Number((requests*1000/elapsedMs).toFixed(2)),metrics,
     limitations:'Piloto acotado de lectura y descarga; no acredita 50–1000 usuarios, emisiones/OCR concurrentes ni capacidad comercial.'};
 }finally{
   const cleanup=await Promise.allSettled(sessions.map(value=>call('/api/security/sessions/current',null,value.token,'DELETE',204)));

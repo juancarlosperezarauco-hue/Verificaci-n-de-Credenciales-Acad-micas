@@ -16,7 +16,8 @@ arbitraria ni accede a AWS o a la base principal.
 - Lectura institucional de estudiantes, credenciales y matrículas; lectura del
   expediente y matrículas personales; descarga privada de PDF; consulta pública.
 - Intentos concurrentes de descargar un PDF de otra institución o de otro alumno:
-  se exige el 404 privado esperado, sin devolver el documento ni sus datos.
+  se exige el 400 privado genérico del contrato actual, sin devolver el documento
+  ni sus datos. Es la misma respuesta que para un documento inexistente.
 
 Se comparan todos los IDs con conjuntos esperados, se comprueban conteos,
 paginación y `Cache-Control: no-store`, y se verifica el SHA-256 de cada PDF
