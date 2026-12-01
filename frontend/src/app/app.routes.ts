@@ -2,6 +2,8 @@ import { Routes } from '@angular/router';
 import { studentGuard, permissionGuard } from './core/auth.guard';
 
 export const routes: Routes = [
+  {path:'mfa/recovery',loadComponent:()=>import('./features/account-security/mfa-recovery.page').then(m=>m.MfaRecoveryPage)},
+  {path:'superadmin/mfa-recovery',canActivate:[permissionGuard],data:{roles:['SUPER_ADMIN']},loadComponent:()=>import('./features/account-security/mfa-recovery-review.page').then(m=>m.MfaRecoveryReviewPage)},
   {path:'organization/imports',canActivate:[permissionGuard],data:{permission:'ACADEMIC_MANAGE'},loadComponent:()=>import('./features/academic/academic-import.page').then(m=>m.AcademicImportPage)},
   {path:'student/notifications',canActivate:[studentGuard],loadComponent:()=>import('./features/notifications/notifications.page').then(m=>m.NotificationsPage)},
   {path:'organization/reports',canActivate:[permissionGuard],data:{permission:'REPORT_VIEW'},loadComponent:()=>import('./features/reports/reports.page').then(m=>m.ReportsPage)},
