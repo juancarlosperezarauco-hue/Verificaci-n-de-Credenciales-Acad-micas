@@ -6,6 +6,7 @@
 backend/target/
 frontend/node_modules/
 frontend/dist/
+frontend/security-results/
 frontend/proxy.review.json
 **/__pycache__/
 ai-service/.venv/
