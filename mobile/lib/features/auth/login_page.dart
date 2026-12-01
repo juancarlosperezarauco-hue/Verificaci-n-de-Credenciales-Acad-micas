@@ -68,6 +68,16 @@ class _LoginState extends State<LoginPage> {
           padding: const EdgeInsets.all(24),
           shrinkWrap: true,
           children: [
+            if (widget.api.session.sessionExpired)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: Semantics(
+                  liveRegion: true,
+                  child: const Text(
+                    'Tu sesión terminó. Inicia sesión nuevamente para continuar.',
+                  ),
+                ),
+              ),
             const Icon(
               Icons.school_outlined,
               size: 56,

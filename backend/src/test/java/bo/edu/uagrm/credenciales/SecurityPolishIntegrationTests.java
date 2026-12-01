@@ -37,7 +37,7 @@ class SecurityPolishIntegrationTests {
   var a=root();var first=enable(a);String token=first.get("session").get("token").asText();var pending=login(a);
   postJson("/api/security/mfa/recovery-codes",token,Map.of("password","wrong","code",first.get("recoveryCodes").get(0).asText()),401);
   postJson("/api/security/mfa/recovery-codes",token,Map.of("password",password,"code","invalid"),401);
-  var next=postJson("/api/security/mfa/recovery-codes",token,Map.of("password",password,"code",first.get("recoveryCodes").get(0).asText()),200);assertEquals(10,next.get("recoveryCodes").size());access(token,403);access(next.get("session").get("token").asText(),200);
+  var next=postJson("/api/security/mfa/recovery-codes",token,Map.of("password",password,"code",first.get("recoveryCodes").get(0).asText()),200);assertEquals(10,next.get("recoveryCodes").size());access(token,401);access(next.get("session").get("token").asText(),200);
   postJson("/api/auth/mfa/verify","",Map.of("challengeToken",pending.get("challengeToken").asText(),"code",next.get("recoveryCodes").get(0).asText()),401);
   var challenge=login(a);postJson("/api/auth/mfa/verify","",Map.of("challengeToken",challenge.get("challengeToken").asText(),"code",first.get("recoveryCodes").get(1).asText()),401);postJson("/api/auth/mfa/verify","",Map.of("challengeToken",challenge.get("challengeToken").asText(),"code",next.get("recoveryCodes").get(0).asText()),200);
  }
@@ -45,7 +45,7 @@ class SecurityPolishIntegrationTests {
   var a=root();var first=enable(a);String token=first.get("session").get("token").asText(),old=jdbc.queryForObject("select encrypted_secret from user_mfa where user_id=?",String.class,a.id);
   var setup=postJson("/api/security/mfa/replacement",token,Map.of("password",password,"code",first.get("recoveryCodes").get(0).asText()),200);assertEquals(old,jdbc.queryForObject("select encrypted_secret from user_mfa where user_id=?",String.class,a.id));
   var still=login(a);assertTrue(still.get("mfaRequired").asBoolean());postJson("/api/auth/mfa/verify","",Map.of("challengeToken",still.get("challengeToken").asText(),"code",first.get("recoveryCodes").get(1).asText()),200);
-  String seed=setup.get("secret").asText();var changed=postJson("/api/security/mfa/confirm",token,Map.of("code",totp.code(MfaTotp.decode(seed),totp.counter(),6)),200);access(token,403);assertEquals(seed,crypto.decrypt(a.id,jdbc.queryForObject("select encrypted_secret from user_mfa where user_id=?",String.class,a.id)));assertNull(jdbc.queryForObject("select pending_secret from user_mfa where user_id=?",String.class,a.id));
+  String seed=setup.get("secret").asText();var changed=postJson("/api/security/mfa/confirm",token,Map.of("code",totp.code(MfaTotp.decode(seed),totp.counter(),6)),200);access(token,401);assertEquals(seed,crypto.decrypt(a.id,jdbc.queryForObject("select encrypted_secret from user_mfa where user_id=?",String.class,a.id)));assertNull(jdbc.queryForObject("select pending_secret from user_mfa where user_id=?",String.class,a.id));
   var challenge=login(a);postJson("/api/auth/mfa/verify","",Map.of("challengeToken",challenge.get("challengeToken").asText(),"code",first.get("recoveryCodes").get(2).asText()),401);access(changed.get("session").get("token").asText(),200);
  }
  @Test void cancelAndExpiredPreparationDoNotDisableTheExistingAuthenticator()throws Exception{

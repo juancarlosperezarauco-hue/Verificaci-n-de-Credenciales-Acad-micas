@@ -8,13 +8,15 @@ import { AuthService } from '../../core/auth.service';
 import { OrganizationApi, requestError } from './organization.api';
 import { AccountSecurityApi } from '../../core/account-security.api';
 import { AuthResponse, MfaChallenge, requiresMfa } from '../../core/models';
-@Component({imports:[ReactiveFormsModule,RouterLink],template:`
+import { SessionExpiredNoticeComponent } from '../../core/session-expired-notice.component';
+@Component({imports:[ReactiveFormsModule,RouterLink,SessionExpiredNoticeComponent],template:`
  <section class="org-page grid min-h-[75vh] max-w-5xl items-center gap-10 lg:grid-cols-2">
  <div><p class="org-eyebrow">{{platform?'Administración de la plataforma':'Portal institucional'}}</p>
  <h1 class="org-title">{{platform?'Supervisa las organizaciones.':'Tu institución, conectada a sus logros.'}}</h1>
  <p class="org-description">{{platform?'Consulta organizaciones, revisa su información y administra sus estados de acceso.':'Gestiona tu equipo, asigna permisos y entrega credenciales verificables a tus estudiantes.'}}</p></div>
  @if(!challenge()){
  <form [formGroup]="form" (ngSubmit)="submit()" class="org-card"><h2 class="mb-6 text-2xl font-bold">Iniciar sesión</h2>
+ <app-session-expired-notice />
  @if(logoutUnconfirmed){<p class="org-info mb-5" role="status">La sesión local se cerró, pero no se pudo confirmar el cierre en el servidor. Puedes revisar tus sesiones al volver a ingresar.</p>}
  @if(!platform){<label class="org-label">Identificador de la organización<input class="org-input" formControlName="organizationSlug" placeholder="universidad-demo" autocomplete="organization"></label>}
  <label class="org-label mt-4">Correo electrónico<input class="org-input" type="email" formControlName="email" autocomplete="username"></label>

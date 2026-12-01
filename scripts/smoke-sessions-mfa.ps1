@@ -31,14 +31,14 @@ $second=Call-Access POST '/api/auth/student/login' @{email=$studentEmail;passwor
 $devices=@(Call-Access GET '/api/security/sessions' $null $second.token)
 if($devices.Count -ne 2){throw 'Expected two device sessions'}
 Call-Access POST '/api/security/sessions/revoke-others' @{} $second.token 204|Out-Null
-Call-Access GET '/api/me/profile' $null $first.token 403|Out-Null
+Call-Access GET '/api/me/profile' $null $first.token 401|Out-Null
 Call-Access DELETE '/api/security/sessions/current' $null $second.token 204|Out-Null
-Call-Access GET '/api/me/profile' $null $second.token 403|Out-Null
+Call-Access GET '/api/me/profile' $null $second.token 401|Out-Null
 $slug='mfa-'+$suffix;$email='admin-'+$suffix+'@example.test'
 $admin=Call-Access POST '/api/auth/register' @{organizationName='Disposable MFA test';organizationSlug=$slug;institutionType='ACADEMIA';email=$email;password=$password} '' 201
 $prepared=Call-Access POST '/api/security/mfa/setup' @{password=$password} $admin.token
 $enabled=Call-Access POST '/api/security/mfa/confirm' @{code=(Get-TestTotp $prepared.secret)} $admin.token
-Call-Access GET '/api/access/me' $null $admin.token 403|Out-Null
+Call-Access GET '/api/access/me' $null $admin.token 401|Out-Null
 $challenge=Call-Access POST '/api/auth/login' @{organizationSlug=$slug;email=$email;password=$password}
 if(-not $challenge.mfaRequired -or $challenge.token){throw 'MFA login issued an early JWT'}
 Call-Access POST '/api/auth/mfa/verify' @{challengeToken=$challenge.challengeToken;code='invalid'} '' 401|Out-Null
@@ -48,7 +48,7 @@ $next=Call-Access POST '/api/auth/login' @{organizationSlug=$slug;email=$email;p
 Call-Access POST '/api/auth/mfa/verify' @{challengeToken=$next.challengeToken;code=$enabled.recoveryCodes[0]} '' 401|Out-Null
 $verified=Call-Access POST '/api/auth/mfa/verify' @{challengeToken=$next.challengeToken;code=$enabled.recoveryCodes[1]}
 Call-Access DELETE '/api/security/mfa' @{password=$password;code=$enabled.recoveryCodes[2]} $verified.token 204|Out-Null
-Call-Access GET '/api/access/me' $null $verified.token 403|Out-Null
+Call-Access GET '/api/access/me' $null $verified.token 401|Out-Null
 $limited='limit-'+$suffix+'@example.test'
 for($i=0;$i -lt 10;$i++){Call-Access POST '/api/auth/student/login' @{email=$limited;password='invalid'} '' 401|Out-Null}
 Call-Access POST '/api/auth/student/login' @{email=$limited;password='invalid'} '' 429|Out-Null

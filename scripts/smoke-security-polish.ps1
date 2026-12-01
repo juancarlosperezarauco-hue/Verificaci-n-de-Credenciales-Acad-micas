@@ -33,10 +33,10 @@ Api GET '/api/credentials' $null $account.token 403|Out-Null
 $setup=Api POST '/api/security/mfa/setup' @{password=$password} $account.token
 $enabled=Api POST '/api/security/mfa/confirm' @{code=(Get-TestTotp $setup.secret)} $account.token
 $renewed=Api POST '/api/security/mfa/recovery-codes' @{password=$password;code=$enabled.recoveryCodes[0]} $enabled.session.token
-Api GET '/api/security/sessions' $null $enabled.session.token 403|Out-Null
+Api GET '/api/security/sessions' $null $enabled.session.token 401|Out-Null
 $replacement=Api POST '/api/security/mfa/replacement' @{password=$password;code=$renewed.recoveryCodes[0]} $renewed.session.token
 $changed=Api POST '/api/security/mfa/confirm' @{code=(Get-TestTotp $replacement.secret)} $renewed.session.token
-Api GET '/api/security/sessions' $null $renewed.session.token 403|Out-Null
+Api GET '/api/security/sessions' $null $renewed.session.token 401|Out-Null
 $challenge=Api POST '/api/auth/login' @{organizationSlug=$slug;email=$email;password=$password}
 Api POST '/api/auth/mfa/verify' @{challengeToken=$challenge.challengeToken;code=$renewed.recoveryCodes[1]} '' 401|Out-Null
 $login=Api POST '/api/auth/mfa/verify' @{challengeToken=$challenge.challengeToken;code=$changed.recoveryCodes[0]}

@@ -48,7 +48,7 @@ class IdentityLifecycleIntegrationTests {
   mvc.perform(multipart("/api/me/avatar").file(image("file")).header("Authorization","Bearer "+s.token)).andExpect(status().isNoContent());
   String key=key("student_accounts",s.id,"photo_object_key");byte[] bytes=mvc.perform(get("/api/me/avatar").header("Authorization","Bearer "+s.token)).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store")).andReturn().getResponse().getContentAsByteArray();
   var decoded=ImageIO.read(new ByteArrayInputStream(bytes));assertEquals(512,decoded.getWidth());assertFalse(Arrays.equals(bytes,blobs.get(key)));
-  call("GET","/api/me/avatar/status",other.token,null,200);mvc.perform(get("/api/me/avatar").header("Authorization","Bearer "+other.token)).andExpect(status().isNotFound());call("GET","/api/me/avatar/status",root,null,403);mvc.perform(get("/api/me/avatar")).andExpect(status().isForbidden());
+  call("GET","/api/me/avatar/status",other.token,null,200);mvc.perform(get("/api/me/avatar").header("Authorization","Bearer "+other.token)).andExpect(status().isNotFound());call("GET","/api/me/avatar/status",root,null,403);mvc.perform(get("/api/me/avatar")).andExpect(status().isUnauthorized());
   jdbc.update("update managed_objects set delete_requested_at=CURRENT_TIMESTAMP where object_key=?",key);maintenance.cleanup();assertNotNull(blobs.get(key),"Una referencia activa siempre protege el objeto");
   call("DELETE","/api/me/avatar",s.token,null,204);maintenance.cleanup();assertNull(blobs.get(key));assertEquals("REMOVED",jdbc.queryForObject("select state from managed_objects where object_key=?",String.class,key));
  }
@@ -66,7 +66,7 @@ class IdentityLifecycleIntegrationTests {
   var s=student();var o=org();var proof=proof(s,o);String number="FIX-"+UUID.randomUUID(),id=dispute(s,number).get("id").asText();var profile=new HashMap<String,Object>(s.profile);profile.put("documentNumber",number);
   call("POST","/api/platform/identity-disputes/"+id+"/resolution",root(),Map.of("action","CORRECT_PROFILE","reason","Se verificó la corrección con evidencia.","profile",profile),200);
   assertEquals(number.toUpperCase(Locale.ROOT),key("student_accounts",s.id,"document_number"));assertNotNull(jdbc.queryForObject("select retired_at from identity_review_submissions where id=?",Timestamp.class,UUID.fromString(proof.get("id").asText())));
-  call("GET","/api/me/profile",s.token,null,403);assertEquals("RESOLVED",key("identity_disputes",id,"status"));
+  call("GET","/api/me/profile",s.token,null,401);assertEquals("RESOLVED",key("identity_disputes",id,"status"));
  }
  @Test void occupiedDocumentCannotBeTakenOverOrDiscloseTheOtherAccount()throws Exception{
   var a=student();var b=student();String id=dispute(a,b.profile.get("documentNumber").toString()).get("id").asText();var profile=new HashMap<String,Object>(a.profile);profile.put("documentNumber",b.profile.get("documentNumber"));

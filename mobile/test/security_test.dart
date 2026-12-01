@@ -111,14 +111,48 @@ void main() {
   test('an expired private session is cleared and failed logout still clears local credentials', () async {
     final session = AcademicSession(MemoryStorage());
     await session.save('test-token');
-    final adapter = Adapter()..status = 401;
+    final adapter = Adapter()
+      ..status = 401
+      ..body = {'code': 'AUTHENTICATION_REQUIRED'};
     final dio = Dio()..httpClientAdapter = adapter;
     final api = AcademicApi('https://api.example.test', session, client: dio);
     await expectLater(api.profile(), throwsA(isA<DioException>()));
     expect(session.signedIn, isFalse);
+    expect(session.sessionExpired, isTrue);
     await session.save('test-token');
+    expect(session.sessionExpired, isFalse);
     adapter.status = 503;
     expect(await api.logout(), isFalse);
     expect(session.signedIn, isFalse);
   });
+  test(
+    'failed password confirmation and access denial keep a valid session',
+    () async {
+      final session = AcademicSession(MemoryStorage());
+      await session.save('current');
+      final adapter = Adapter();
+      final api = AcademicApi(
+        'https://api.example.test',
+        session,
+        client: Dio()..httpClientAdapter = adapter,
+      );
+      for (final status in [401, 403, 429, 503]) {
+        adapter.status = status;
+        adapter.body = {'message': 'Solicitud rechazada.'};
+        await expectLater(
+          api.post('/api/me/security/password', {}),
+          throwsA(isA<DioException>()),
+        );
+        expect(session.token, 'current');
+        expect(session.sessionExpired, isFalse);
+      }
+      adapter.status = 401;
+      adapter.body = {'code': 'AUTHENTICATION_REQUIRED'};
+      await expectLater(
+        api.post('/api/auth/student/login', {}),
+        throwsA(isA<DioException>()),
+      );
+      expect(session.token, 'current');
+    },
+  );
 }

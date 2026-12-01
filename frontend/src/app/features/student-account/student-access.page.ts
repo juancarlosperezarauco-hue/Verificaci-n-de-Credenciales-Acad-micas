@@ -4,8 +4,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { StudentAccountApi } from './student-account.api';
+import { SessionExpiredNoticeComponent } from '../../core/session-expired-notice.component';
 @Component({
- imports:[ReactiveFormsModule,RouterLink],
+ imports:[ReactiveFormsModule,RouterLink,SessionExpiredNoticeComponent],
  template:`
  <section class="mx-auto max-w-2xl px-6 py-12">
   <p class="text-blue-700">Cuenta personal del estudiante</p>
@@ -14,6 +15,7 @@ import { StudentAccountApi } from './student-account.api';
   @if(passwordChanged){<p role="status" class="mt-5 rounded-xl bg-emerald-400/10 p-4 text-emerald-800">Tu contraseña fue actualizada. Inicia sesión con la nueva contraseña.</p>}
   @if(logoutUnconfirmed){<p role="status" class="mt-5 rounded-xl bg-amber-400/10 p-4 text-amber-800">La sesión local se cerró, pero no se pudo confirmar el cierre en el servidor. Revisa tus sesiones al volver a ingresar.</p>}
   <form [formGroup]="form" (ngSubmit)="submit()" class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 space-y-5">
+   @if(!registering){<app-session-expired-notice />}
    <label class="block">Correo electrónico<input class="field" formControlName="email" type="email" autocomplete="email"></label>
    <label class="block">Contraseña<input class="field" formControlName="password" type="password" [autocomplete]="registering ? 'new-password' : 'current-password'"></label>
    @if(registering){<p class="text-sm text-slate-500">Usa por lo menos 10 caracteres. Después podrás completar tus datos personales en pasos separados.</p>}

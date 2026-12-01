@@ -51,7 +51,7 @@ class RbacIntegrationTests {
   mvc.perform(delete("/api/access/roles/"+role).header("Authorization","Bearer "+a)).andExpect(status().isNoContent());
   mvc.perform(get("/api/students").header("Authorization","Bearer "+token)).andExpect(status().isForbidden());
   mvc.perform(patch("/api/access/users/"+id+"/disable").header("Authorization","Bearer "+a)).andExpect(status().isNoContent());
-  mvc.perform(get("/api/access/me").header("Authorization","Bearer "+token)).andExpect(status().isForbidden());
+  mvc.perform(get("/api/access/me").header("Authorization","Bearer "+token)).andExpect(status().isUnauthorized());
  }
  @Test void superAdminSuspendsAndRestoresWithoutTenantAccess()throws Exception{
   var tenant=register();String token=tenant.get("token").asText(),id=tenant.get("tenantId").asText();
@@ -68,7 +68,7 @@ class RbacIntegrationTests {
    mvc.perform(patch("/api/platform/organizations/"+id+"/status").header("Authorization","Bearer "+root)
     .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("status",state,"reason","Revisión institucional"))))
     .andExpect(status().isOk()).andExpect(jsonPath("$.status").value(state));
-   mvc.perform(get("/api/credentials").header("Authorization","Bearer "+token)).andExpect(status().is(state.equals("ACTIVE")?200:403));
+   mvc.perform(get("/api/credentials").header("Authorization","Bearer "+token)).andExpect(status().is(state.equals("ACTIVE")?200:401));
   }
   mvc.perform(get("/api/platform/organizations/"+id+"/history").header("Authorization","Bearer "+root))
    .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
@@ -189,7 +189,7 @@ class RbacIntegrationTests {
   for(int repeat=0;repeat<2;repeat++) mvc.perform(patch("/api/access/users/"+id+"/disable").header("Authorization","Bearer "+admin)).andExpect(status().isNoContent());
   postJson("/api/auth/login","",login,401);
   for(int repeat=0;repeat<2;repeat++) mvc.perform(patch("/api/access/users/"+id+"/enable").header("Authorization","Bearer "+admin)).andExpect(status().isNoContent());
-  mvc.perform(get("/api/access/me").header("Authorization","Bearer "+old)).andExpect(status().isForbidden());
+  mvc.perform(get("/api/access/me").header("Authorization","Bearer "+old)).andExpect(status().isUnauthorized());
   String fresh=postJson("/api/auth/login","",login,200).get("token").asText();
   mvc.perform(get("/api/access/me").header("Authorization","Bearer "+fresh))
    .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("CUSTOM"))

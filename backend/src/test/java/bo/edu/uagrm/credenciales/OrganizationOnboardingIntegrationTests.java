@@ -106,12 +106,12 @@ class OrganizationOnboardingIntegrationTests {
         String staff=post("/api/auth/login","",credentials,200).get("token").asText();
         state(id,root,"PENDING_REVIEW",400);state(id,root,"OBSERVED",200);
         login(session,200);post("/api/auth/login","",credentials,401);
-        mvc.perform(get("/api/institution/profile").header("Authorization","Bearer "+staff)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/institution/profile").header("Authorization","Bearer "+staff)).andExpect(status().isUnauthorized());
         state(id,root,"REJECTED",200);login(session,401);
-        mvc.perform(get("/api/institution/details").header("Authorization","Bearer "+token)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/institution/details").header("Authorization","Bearer "+token)).andExpect(status().isUnauthorized());
         state(id,root,"PENDING_REVIEW",200);login(session,200);state(id,root,"ACTIVE",200);
         state(id,root,"SUSPENDED",200);login(session,401);state(id,root,"REJECTED",400);
-        mvc.perform(get("/api/credentials").header("Authorization","Bearer "+token)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/credentials").header("Authorization","Bearer "+token)).andExpect(status().isUnauthorized());
     }
 
     @Test void previouslyActiveOrganizationWithoutGovernanceKeepsItsAccess() throws Exception {

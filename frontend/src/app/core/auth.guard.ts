@@ -3,6 +3,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { OrganizationApi } from '../features/organization/organization.api';
 import { catchError, map, of } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 
 export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
@@ -12,7 +13,7 @@ export const authGuard: CanActivateFn = () => {
   return auth.current()?.role !== 'STUDENT' || router.createUrlTree(['/student/account']);
 };
 
-export const permissionGuard: CanActivateFn = route => {
+export const permissionGuard: CanActivateFn = (route,state) => {
   const auth=inject(AuthService);const api=inject(OrganizationApi);const router=inject(Router);
   const login=route.data['roles']?.includes('SUPER_ADMIN')?'/superadmin/login':'/login';
   if(!auth.isAuthenticated())return router.createUrlTree([login]);
@@ -23,7 +24,16 @@ export const permissionGuard: CanActivateFn = route => {
     const roles=route.data['roles'] as string[] | undefined;
     return (!permission||p.permissions.includes(permission))&&(!roles||roles.includes(p.role))
       ? true : router.createUrlTree(['/access-denied']);
-  }),catchError(()=>{if((auth.current()?.token??null)!==token)return of(false);auth.logout();api.access.set(null);return of(router.createUrlTree([login]));}));
+  }),catchError((error:unknown)=>{
+    if((auth.current()?.token??null)!==token)return of(false);
+    if(error instanceof HttpErrorResponse && error.status===401 && error.error?.code==='AUTHENTICATION_REQUIRED') {
+      auth.logout();api.access.set(null);
+      return of(router.createUrlTree([login],{queryParams:{reason:'expired'}}));
+    }
+    if(error instanceof HttpErrorResponse && error.status===403)
+      return of(router.createUrlTree(['/access-denied']));
+    return of(router.createUrlTree(['/connection-error'],{queryParams:{returnTo:state.url}}));
+  }));
 };
 
 export const studentGuard: CanActivateFn = () => {

@@ -42,18 +42,18 @@ Call-SecurityApi POST '/api/auth/student/password-reset/request' @{email='unknow
 Call-SecurityApi POST '/api/auth/student/password-reset/request' @{email=$email} '' 204 | Out-Null
 $reset=Read-TestMailToken $email 'Recupera tu contraseña'
 Call-SecurityApi POST '/api/auth/student/password-reset/confirm' @{token=$reset;newPassword=$newPassword} '' 204 | Out-Null
-Call-SecurityApi GET '/api/me/profile' $null $account.token 403 | Out-Null
+Call-SecurityApi GET '/api/me/profile' $null $account.token 401 | Out-Null
 Call-SecurityApi POST '/api/auth/student/password-reset/confirm' @{token=$reset;newPassword=$password} '' 400 | Out-Null
 $fresh=Call-SecurityApi POST '/api/auth/student/login' @{email=$email;password=$newPassword}
 $newEmail='changed-'+[guid]::NewGuid().ToString('N')+'@example.test'
 Call-SecurityApi POST '/api/me/security/email-change' @{currentPassword=$newPassword;newEmail=$newEmail} $fresh.token 204 | Out-Null
 $change=Read-TestMailToken $newEmail 'Confirma tu nuevo correo'
 Call-SecurityApi POST '/api/auth/student/email-change/confirm' @{token=$change} '' 204 | Out-Null
-Call-SecurityApi GET '/api/me/profile' $null $fresh.token 403 | Out-Null
+Call-SecurityApi GET '/api/me/profile' $null $fresh.token 401 | Out-Null
 $changed=Call-SecurityApi POST '/api/auth/student/login' @{email=$newEmail;password=$newPassword}
 $same=Call-SecurityApi GET '/api/me/profile' $null $changed.token
 if($same.id -ne $profile.id){throw 'El cambio de correo duplicó la identidad'}
 Call-SecurityApi DELETE '/api/me/security/account' @{currentPassword=$newPassword} $changed.token 204 | Out-Null
-Call-SecurityApi GET '/api/me/profile' $null $changed.token 403 | Out-Null
+Call-SecurityApi GET '/api/me/profile' $null $changed.token 401 | Out-Null
 Call-SecurityApi POST '/api/auth/student/login' @{email=$newEmail;password=$newPassword} '' 401 | Out-Null
 [pscustomobject]@{result='PASS';studentId=$profile.id;checks='Correo real Mailpit, token de un uso, recuperación uniforme, reset, JWT anterior rechazado, cambio de correo, misma identidad y desactivación lógica'}

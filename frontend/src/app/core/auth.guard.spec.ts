@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, provideRouter } from '@angular/router';
 import { AuthService } from './auth.service';
-import { authGuard, studentGuard } from './auth.guard';
+import { authGuard, studentGuard, permissionGuard } from './auth.guard';
+import { HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom, Observable, throwError } from 'rxjs';
+import { OrganizationApi } from '../features/organization/organization.api';
 
 describe('Access separated by account type', () => {
   let role: string | null;
@@ -35,5 +38,36 @@ describe('Access separated by account type', () => {
       expect(authGuard(route,state)).toBeTrue();
       expect(String(studentGuard(route,state))).toBe('/dashboard');
     });
+  });
+});
+
+describe('Access lookup failures',()=>{
+  let logout:jasmine.Spy;
+  let failure:HttpErrorResponse;
+  beforeEach(()=>{
+    logout=jasmine.createSpy('logout');
+    TestBed.configureTestingModule({providers:[provideRouter([]),
+      {provide:AuthService,useValue:{isAuthenticated:()=>true,current:()=>({token:'current'}),logout}},
+      {provide:OrganizationApi,useValue:{me:()=>throwError(()=>failure),access:{set:jasmine.createSpy()}}},
+    ]});
+  });
+  async function destination(){
+    const result=TestBed.runInInjectionContext(()=>permissionGuard(
+      {data:{permission:'STUDENT_VIEW'}} as unknown as ActivatedRouteSnapshot,
+      {url:'/students'} as RouterStateSnapshot));
+    return String(await firstValueFrom(result as Observable<unknown>));
+  }
+  it('preserves authentication on network and server failures and offers a retry',async()=>{
+    for(const status of [0,429,503]){
+      failure=new HttpErrorResponse({status});
+      expect(await destination()).toBe('/connection-error?returnTo=%2Fstudents');
+      expect(logout).not.toHaveBeenCalled();
+    }
+  });
+  it('keeps authenticated permission denials separate from expired sessions',async()=>{
+    failure=new HttpErrorResponse({status:403});
+    expect(await destination()).toBe('/access-denied');expect(logout).not.toHaveBeenCalled();
+    failure=new HttpErrorResponse({status:401,error:{code:'AUTHENTICATION_REQUIRED'}});
+    expect(await destination()).toBe('/login?reason=expired');expect(logout).toHaveBeenCalledTimes(1);
   });
 });
