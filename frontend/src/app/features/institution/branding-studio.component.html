@@ -5,7 +5,7 @@
     <span class="preview-label">Vista previa · {{ styleLabel() }}</span>
   </div>
   @if (editable()) {
-    <form (ngSubmit)="generate()" class="suggestion-form">
+    <form (submit)="$event.preventDefault(); generate()" class="suggestion-form">
       <label for="branding-preference">¿Qué colores quieres para tu institución?</label>
       <div class="request-row"><input id="branding-preference" [formControl]="request" maxlength="180"
           placeholder="Ej. azul marino, blanco y dorado, estilo clásico" aria-describedby="branding-help">

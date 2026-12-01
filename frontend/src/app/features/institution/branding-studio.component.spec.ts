@@ -10,7 +10,10 @@ describe('Institutional design studio',()=>{
   }
   it('generates locally, emits only an explicit choice and does not save during preview',()=>{
     const fixture=create(),page=fixture.componentInstance,change=jasmine.createSpy();
-    page.themeChange.subscribe(change);page.request.setValue('Azul marino, blanco y dorado, clásico');page.generate();fixture.detectChanges();
+    page.themeChange.subscribe(change);page.request.setValue('Azul marino, blanco y dorado, clásico');
+    const event=new Event('submit',{cancelable:true});
+    fixture.nativeElement.querySelector('form').dispatchEvent(event);fixture.detectChanges();
+    expect(event.defaultPrevented).toBeTrue();
     expect(fixture.nativeElement.querySelectorAll('.suggestion').length).toBe(3);
     expect(change).not.toHaveBeenCalled();page.apply(page.suggestions()[0]);
     expect(change).toHaveBeenCalledWith(jasmine.objectContaining({primaryColor:'#17365D',brandingStyle:'CLASICO'}));

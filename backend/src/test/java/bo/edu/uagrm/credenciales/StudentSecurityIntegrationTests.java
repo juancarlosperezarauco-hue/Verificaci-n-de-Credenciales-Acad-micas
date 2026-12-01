@@ -50,7 +50,9 @@ class StudentSecurityIntegrationTests {
         return response.isBlank()?json.nullNode():json.readTree(response);
     }
     private String mailToken(String email,String subject) throws Exception {
-        long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);
+        // The PostgreSQL suite shares an outbox with earlier fixtures; the bounded
+        // worker intentionally claims five items per batch and may drain that backlog.
+        long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(25);
         while(System.nanoTime()<until) {
             worker.dispatchDue();
             var message=messages.poll(100,TimeUnit.MILLISECONDS);

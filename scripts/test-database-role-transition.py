@@ -26,7 +26,7 @@ def main():
     def execute(command, content=None, success=True):
         result = subprocess.run(command, input=content, capture_output=True, timeout=120)
         if success and result.returncode:
-            raise RuntimeError('Falló una comprobación de PostgreSQL en el ensayo aislado.')
+            raise RuntimeError('Falló una comprobación de PostgreSQL en el ensayo aislado (' + command[4] + ').')
         if not success and result.returncode == 0:
             raise RuntimeError('El rol de ejecución obtuvo un privilegio prohibido.')
         return result
@@ -56,8 +56,23 @@ def main():
             execute(command)
             if original != env.read_bytes():
                 raise RuntimeError('La repetición rotó las credenciales privadas.')
-            sql('SET ROLE credentials_migrator; CREATE TABLE public.role_probe(id int primary key, value text);')
-            sql("SET ROLE credentials_app; INSERT INTO role_probe VALUES(1,'fixture'); UPDATE role_probe SET value='changed' WHERE id=1; SELECT * FROM role_probe; DELETE FROM role_probe;")
+            values = dict(line.split('=', 1) for line in env.read_text().splitlines())
+
+            def authenticated_sql(role_key, password_key, statement, success=True):
+                # Use a new login, not SET ROLE from a superuser session: PostgreSQL
+                # checks SET ROLE against session_user, so an admin could switch back.
+                connect = (f'\\connect "host=127.0.0.1 dbname={db} user={values[role_key]} '
+                           f'password={values[password_key]}"\n')
+                return sql(connect + statement + '\n', success)
+
+            def runtime_sql(statement, success=True):
+                return authenticated_sql('DB_RUNTIME_USERNAME', 'DB_RUNTIME_PASSWORD', statement, success)
+
+            def migration_sql(statement):
+                return authenticated_sql('DB_MIGRATION_USERNAME', 'DB_MIGRATION_PASSWORD', statement)
+
+            migration_sql('CREATE TABLE public.role_probe(id int primary key, value text);')
+            runtime_sql("INSERT INTO role_probe VALUES(1,'fixture'); UPDATE role_probe SET value='changed' WHERE id=1; SELECT * FROM role_probe; DELETE FROM role_probe;")
             for forbidden in (
                     'CREATE TABLE public.denied_probe(id int)',
                     'CREATE SCHEMA denied_schema',
@@ -67,16 +82,13 @@ def main():
                     'SELECT * FROM flyway_schema_history',
                     "UPDATE flyway_schema_history SET description='tampered'",
                     'SET ROLE credentials_migrator'):
-                sql('SET ROLE credentials_app; ' + forbidden + ';', success=False)
-            sql('SET ROLE credentials_migrator; DROP TABLE public.role_probe;')
+                runtime_sql(forbidden + ';', success=False)
+            migration_sql('DROP TABLE public.role_probe;')
             # Test actual password authentication from the PostgreSQL container,
             # without exposing the password in docker arguments or environment.
-            values = dict(line.split('=', 1) for line in env.read_text().splitlines())
             for role_key, password_key in (('DB_RUNTIME_USERNAME', 'DB_RUNTIME_PASSWORD'),
                                            ('DB_MIGRATION_USERNAME', 'DB_MIGRATION_PASSWORD')):
-                auth = (f'\\connect "host=127.0.0.1 dbname={db} user={values[role_key]} '
-                        f'password={values[password_key]}"\nSELECT current_user;\n')
-                authenticated = sql(auth).decode().strip()
+                authenticated = authenticated_sql(role_key, password_key, 'SELECT current_user;').decode().strip()
                 if authenticated != values[role_key]:
                     raise RuntimeError('Falló el ingreso con el rol separado.')
             print(json.dumps({'result': 'PASS', 'snapshotRestored': True,
@@ -90,5 +102,6 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (RuntimeError, OSError, subprocess.SubprocessError):
-        raise SystemExit('Falló el ensayo de roles de PostgreSQL; no se modificaron datos del origen.') from None
+    except (RuntimeError, OSError, subprocess.SubprocessError) as failure:
+        raise SystemExit(str(failure) if isinstance(failure, RuntimeError)
+                         else 'Falló el ensayo aislado de roles de PostgreSQL.') from None
