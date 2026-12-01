@@ -198,6 +198,8 @@ jobs:
       - name: Verify HTTP readiness and health reporting
         shell: pwsh
         run: ./scripts/check-health.ps1 -Api http://127.0.0.1:18081 -Web http://127.0.0.1:4301
+      - name: Verify frontend access log privacy
+        run: python3 scripts/audit-frontend-logs.py
       - run: npm ci && npx playwright install --with-deps chromium
         working-directory: e2e
       - name: Seed fictional fixtures
