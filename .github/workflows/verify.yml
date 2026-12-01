@@ -141,6 +141,8 @@ jobs:
           path: audit-inventory
       - name: Scan Git history without printing secret matches
         run: python3 scripts/audit-secrets.py --output audit-inventory/secret-scan.json
+      - name: Verify audit gates fail closed
+        run: python3 -m unittest discover -s scripts/tests -v
       - name: Audit resolved libraries and create CycloneDX SBOM
         run: python3 scripts/audit-dependencies.py --tree audit-inventory/audit-dependency-tree.json --python-inventory audit-inventory/ai-resolved-packages.json --policy config/dependency-advisory-exceptions.json --output audit-inventory
       - uses: actions/upload-artifact@v4
