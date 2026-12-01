@@ -64,7 +64,54 @@ public class PlatformService {
     }
 
     @Transactional(readOnly = true)
-    public List<Organization> list() { return tenants.findAll().stream().map(this::response).toList(); }
+    public List<Organization> list() { return responses(tenants.findAll()); }
+
+    public record Counts(long total,long active,long pendingReview) {}
+    public record OrganizationPage(List<Organization> items,long total,int page,int size,Counts counts) {}
+
+    @Transactional(readOnly=true)
+    public OrganizationPage page(int page,int size,String query,OrganizationStatus status) {
+        bo.edu.uagrm.credenciales.shared.ResultPage.validate(page,size);
+        String term=query==null?"":query.strip().toLowerCase(java.util.Locale.ROOT);
+        if(term.length()>100)throw new IllegalArgumentException("La búsqueda admite hasta 100 caracteres.");
+        String needle="%"+term.replace("\\","\\\\").replace("%","\\%").replace("_","\\_")+"%";
+        org.springframework.data.jpa.domain.Specification<Tenant> filter=(root,criteria,builder)->{
+            var predicates=new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
+            if(!term.isEmpty())predicates.add(builder.or(
+                    builder.like(builder.lower(root.get("name")),needle,'\\'),
+                    builder.like(builder.lower(root.get("slug")),needle,'\\'),
+                    builder.like(builder.lower(root.get("institutionType").as(String.class)),needle,'\\')));
+            if(status!=null) {
+                var any=criteria.subquery(UUID.class);var known=any.from(OrganizationGovernance.class);
+                any.select(known.get("tenantId")).where(builder.equal(known.get("tenantId"),root.get("id")));
+                var matching=criteria.subquery(UUID.class);var state=matching.from(OrganizationGovernance.class);
+                matching.select(state.get("tenantId")).where(builder.equal(state.get("tenantId"),root.get("id")),builder.equal(state.get("status"),status));
+                var fallback=status==OrganizationStatus.ACTIVE?builder.isTrue(root.get("active")):
+                        status==OrganizationStatus.INACTIVE?builder.isFalse(root.get("active")):builder.disjunction();
+                predicates.add(builder.or(builder.exists(matching),builder.and(builder.not(builder.exists(any)),fallback)));
+            }
+            return builder.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
+        };
+        var result=tenants.findAll(filter,org.springframework.data.domain.PageRequest.of(page,size,
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC,"createdAt","id")));
+        var counts=tenants.platformCounts();
+        return new OrganizationPage(responses(result.getContent()),result.getTotalElements(),page,size,
+                new Counts(counts.getTotal(),counts.getActive(),counts.getPendingReview()));
+    }
+
+    private List<Organization> responses(List<Tenant> rows) {
+        if(rows.isEmpty())return List.of();
+        var ids=rows.stream().map(Tenant::getId).toList();
+        java.util.Map<UUID,OrganizationStatus> states=new java.util.HashMap<>();
+        governance.findAllById(ids).forEach(g->states.put(g.getTenantId(),g.getStatus()));
+        java.util.Map<UUID,String> notes=new java.util.HashMap<>();
+        events.latestForTenants(ids).forEach(e->notes.putIfAbsent(e.getTenantId(),e.getReason()));
+        return rows.stream().map(t->{
+            var state=states.getOrDefault(t.getId(),t.isActive()?OrganizationStatus.ACTIVE:OrganizationStatus.INACTIVE);
+            return new Organization(t.getId(),t.getName(),t.getSlug(),t.getInstitutionType(),t.isActive(),state,
+                    notes.get(t.getId()),transitions(state));
+        }).toList();
+    }
 
     @Transactional(readOnly = true)
     public Organization get(UUID id) { return response(tenant(id)); }

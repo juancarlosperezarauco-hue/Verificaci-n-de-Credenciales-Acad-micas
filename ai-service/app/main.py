@@ -3,7 +3,6 @@ import os
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from google import genai
 from pydantic import BaseModel, Field
 from app.ocr import AnalysisRequest, AnalysisResponse, analyze
 from app.security import BodyLimit, require_service_token
@@ -47,6 +46,8 @@ def summarize(request: SummaryRequest) -> SummaryResponse:
     if not api_key:
         raise HTTPException(status_code=503, detail="GEMINI_API_KEY no está configurada")
     try:
+        # OCR and health do not need the optional Gemini SDK resident in memory.
+        from google import genai
         with genai.Client(api_key=api_key, http_options={"timeout": 15000}) as client:
             response = client.models.generate_content(
                 model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),

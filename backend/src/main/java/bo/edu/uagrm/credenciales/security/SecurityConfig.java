@@ -34,15 +34,18 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/actuator/health", "/actuator/health/readiness", "/actuator/health/liveness", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                         .requestMatchers(HttpMethod.POST,"/api/public/credentials/*/check-document").permitAll()
+                        .requestMatchers("/actuator/**").hasRole("SUPER_ADMIN")
                         .requestMatchers("/api/me/**").hasRole("STUDENT")
                         .requestMatchers("/api/platform/**").hasRole("SUPER_ADMIN")
                         .requestMatchers("/api/students/**", "/api/credentials/**", "/api/institution/**", "/api/portal/**")
                             .hasAnyRole("ADMIN", "TENANT_ADMIN", "CUSTOM", "ISSUER", "AUDITOR")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new JsonBodyLimitFilter(), JwtAuthenticationFilter.class)
                 .addFilterBefore(new bo.edu.uagrm.credenciales.audit.RequestCorrelationFilter(),JwtAuthenticationFilter.class)
                 .addFilterAfter(new AuthRateLimitFilter(rateLimiter,json), JwtAuthenticationFilter.class)
                 .addFilterAfter(new OnboardingAccessFilter(), JwtAuthenticationFilter.class)
+                .addFilterAfter(new OperationalRateLimitFilter(rateLimiter), OnboardingAccessFilter.class)
                 .build();
     }
 

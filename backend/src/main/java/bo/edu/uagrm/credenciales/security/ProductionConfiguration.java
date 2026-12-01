@@ -23,6 +23,10 @@ public class ProductionConfiguration {
                 if(Set.of("credentials","credentials_local","minioadmin","minioadmin123","test","test-secret").contains(value)||value.length()<12)
                     throw new IllegalStateException("Reemplaza la credencial de desarrollo: "+name);
             }
+            String runtimeUser=required(env,"spring.datasource.username");
+            String migrationUser=required(env,"spring.flyway.user");
+            if(runtimeUser.equals(migrationUser)||required(env,"spring.flyway.password").length()<12)
+                throw new IllegalStateException("Separa el rol de aplicación y el propietario de migraciones de PostgreSQL.");
             for(String name:List.of("app.frontend-url","app.security.allowed-origin","app.storage.endpoint")){
                 URI uri=URI.create(required(env,name));
                 if(!"https".equals(uri.getScheme())||uri.getHost()==null||Set.of("localhost","127.0.0.1","minio").contains(uri.getHost())||uri.getUserInfo()!=null||uri.getRawQuery()!=null||uri.getRawFragment()!=null

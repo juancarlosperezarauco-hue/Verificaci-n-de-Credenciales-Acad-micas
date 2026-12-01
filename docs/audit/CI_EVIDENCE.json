@@ -1,0 +1,191 @@
+{
+  "validatedCodeCommit": "53c275e06d6f2ac95d7d70fe9c5da4876d910245",
+  "baseCommit": "b37f386954b7a3eb24b60d08d9f2e4f1d2814322",
+  "workflowRuns": {
+    "verify": "https://github.com/juancarlosperezarauco-hue/Verificaci-n-de-Credenciales-Acad-micas/actions/runs/46674613659",
+    "staticAnalysis": "https://github.com/juancarlosperezarauco-hue/Verificaci-n-de-Credenciales-Acad-micas/actions/runs/46674613773",
+    "deploymentBoundaries": "https://github.com/juancarlosperezarauco-hue/Verificaci-n-de-Credenciales-Acad-micas/actions/runs/46674613572"
+  },
+  "tests": {
+    "backendPostgres": {
+      "run": 184,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "angularPassed": 127,
+    "flutterPassed": 30,
+    "nativePythonPassed": 12,
+    "auditGatesPassed": 7,
+    "browserPassed": 16
+  },
+  "dependencies": {
+    "resolvedMavenPythonComponents": 164,
+    "unresolvedOsv": 0,
+    "springConditionalExceptions": 2,
+    "exceptionExpiry": "2027-01-15",
+    "npmModerateDevelopment": 10,
+    "npmProduction": 0
+  },
+  "secretScan": {
+    "blobs": 1323,
+    "findings": 0,
+    "patterns": 4,
+    "scope": "bounded pattern scan; not proof that every generic credential is absent"
+  },
+  "staticAnalysis": {
+    "javascript": [],
+    "python": [],
+    "java": [
+      {
+        "id": "java/spring-disabled-csrf-protection",
+        "securitySeverity": 8.8,
+        "disposition": "Reviewed: Bearer header only, stateless; reopen before cookie authentication"
+      }
+    ]
+  },
+  "containers": [
+    {
+      "image": "backend",
+      "critical": [
+        {
+          "id": "CVE-2026-47884",
+          "package": "org.springframework:spring-webmvc",
+          "installed": "6.2.19",
+          "fixed": "7.0.9",
+          "target": "Java"
+        },
+        {
+          "id": "CVE-2026-47890",
+          "package": "org.springframework:spring-webmvc",
+          "installed": "6.2.19",
+          "fixed": "7.0.9",
+          "target": "Java"
+        }
+      ],
+      "conditionalExceptions": [
+        {
+          "id": "CVE-2026-47884",
+          "package": "org.springframework:spring-webmvc",
+          "installed": "6.2.19",
+          "fixed": "7.0.9",
+          "target": "Java",
+          "reason": "Requires XsltView with implicit wildcard view resolution. No XsltViewResolver bean or application view controllers. Enforced by RestArchitectureTests. Spring 6.2 patch requires vendor support; do not silently migrate to Spring 7.",
+          "expires": "2027-01-15"
+        },
+        {
+          "id": "CVE-2026-47890",
+          "package": "org.springframework:spring-webmvc",
+          "installed": "6.2.19",
+          "fixed": "7.0.9",
+          "target": "Java",
+          "reason": "Only affects SSE view fragments. Application controllers are REST and expose no SSE/fragment return types. Enforced by RestArchitectureTests. Library remains flagged; reassess before introducing SSE or migrating Spring.",
+          "expires": "2027-01-15"
+        }
+      ],
+      "unresolvedCritical": [],
+      "high": 0,
+      "highFindings": []
+    },
+    {
+      "image": "frontend",
+      "critical": [],
+      "conditionalExceptions": [],
+      "unresolvedCritical": [],
+      "high": 0,
+      "highFindings": []
+    },
+    {
+      "image": "ai",
+      "critical": [],
+      "conditionalExceptions": [],
+      "unresolvedCritical": [],
+      "high": 1,
+      "highFindings": [
+        {
+          "id": "CVE-2025-47273",
+          "package": "setuptools",
+          "installed": "70.3.0",
+          "fixed": "78.1.1",
+          "target": "Python"
+        }
+      ]
+    }
+  ],
+  "vendorReview": {
+    "advisory": "CVE-2025-47273",
+    "package": "setuptools",
+    "embeddedVersion": "70.3.0",
+    "source": "pip 26.3 SBOM, pkg_resources only",
+    "independentSetuptools": null,
+    "vulnerableModulePresent": false,
+    "disposition": "not affected: vulnerable code absent; raw high finding retained",
+    "test": "ai-service/tests/test_vendor_security.py"
+  },
+  "loads": [
+    {
+      "scope": "isolated-audit-fictional-baseline",
+      "passed": true,
+      "requests": 40,
+      "concurrency": 4,
+      "distinctAccounts": 1,
+      "privateDataset": "fixture-history",
+      "p95BudgetMs": 3000,
+      "elapsedMs": 138,
+      "requestsPerSecond": 290.46,
+      "metrics": {
+        "publicVerification": {
+          "requests": 20,
+          "failures": 0,
+          "p50Ms": 10,
+          "p95Ms": 16,
+          "p99Ms": 19,
+          "maxMs": 19
+        },
+        "personalHistory": {
+          "requests": 20,
+          "failures": 0,
+          "p50Ms": 14,
+          "p95Ms": 28,
+          "p99Ms": 30,
+          "maxMs": 30
+        }
+      }
+    },
+    {
+      "scope": "isolated-audit-fictional-baseline",
+      "passed": true,
+      "requests": 60,
+      "concurrency": 10,
+      "distinctAccounts": 10,
+      "privateDataset": "new-empty-accounts",
+      "p95BudgetMs": 3000,
+      "elapsedMs": 157,
+      "requestsPerSecond": 383.31,
+      "metrics": {
+        "publicVerification": {
+          "requests": 30,
+          "failures": 0,
+          "p50Ms": 18,
+          "p95Ms": 36,
+          "p99Ms": 38,
+          "maxMs": 38
+        },
+        "personalHistory": {
+          "requests": 30,
+          "failures": 0,
+          "p50Ms": 19,
+          "p95Ms": 41,
+          "p99Ms": 51,
+          "maxMs": 51
+        }
+      }
+    }
+  ],
+  "scopeLimits": [
+    "No AWS deployment or load",
+    "Short localhost bursts on fictitious data, not sustained capacity",
+    "Three application images scanned, not a universal platform certification",
+    "Physical Android and institutional pilot remain pending"
+  ]
+}

@@ -9,4 +9,5 @@ public class RolePermission {
  protected RolePermission(){}
  public RolePermission(UUID roleId,String permissionCode){id=UUID.randomUUID();this.roleId=roleId;this.permissionCode=permissionCode;}
  public String getPermissionCode(){return permissionCode;}
+ public UUID getRoleId(){return roleId;}
 }

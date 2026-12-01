@@ -16,6 +16,7 @@ class ProductionConfigurationTests {
         env.setProperty("app.security.allowed-origin","https://credentials.example.test");
         env.setProperty("app.storage.endpoint","https://storage.example.test");
         env.setProperty("spring.datasource.url","jdbc:postgresql://db.example.test/credentials?sslmode=verify-full&sslrootcert=/run/certs/postgres-root.crt");
+        env.setProperty("spring.datasource.username","runtime_app");env.setProperty("spring.flyway.user","migration_owner");env.setProperty("spring.flyway.password","private-migration-fixture-credential");
         env.setProperty("spring.mail.host","smtp.example.test");env.setProperty("spring.mail.username","fixture");env.setProperty("app.mail-from","no-reply@example.test");
         return env;
     }

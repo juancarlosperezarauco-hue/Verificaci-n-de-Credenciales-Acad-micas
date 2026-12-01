@@ -8,6 +8,7 @@ export interface OrganizationDetails {
  ministryRegistration: string; accreditation: string; representative: Representative;
 }
 export interface OrganizationSummary { id: string; name: string; slug: string; institutionType: InstitutionType; active: boolean; status: OrganizationStatus; reviewNote?:string|null; allowedTransitions?:OrganizationStatus[]; }
+export interface OrganizationPage {items:OrganizationSummary[];total:number;page:number;size:number;counts:{total:number;active:number;pendingReview:number};}
 export interface StatusEvent { id: string; actorId: string; previousStatus: OrganizationStatus; status: OrganizationStatus; reason: string; createdAt: string; }
 export type AccountScope = 'PLATFORM' | 'TENANT' | 'STUDENT';
 export interface TenantContext { id:string; name:string; slug:string; institutionType:InstitutionType; status:OrganizationStatus; }

@@ -26,7 +26,7 @@ class KeyRotationTests {
  @Test void jwtUsesAllowlistedKidsAndKeepsOldSignaturesDuringTheGracePeriod(){
   String old="old-jwt-private-test-key-at-least-32-characters",current="new-jwt-private-test-key-at-least-32-characters";UUID owner=UUID.randomUUID(),session=UUID.randomUUID();
   var registry=mock(SessionRegistry.class);when(registry.open(any(),any(),eq("next"))).thenReturn(session);var next=new JwtService(current,60,registry,"next","legacy="+old);
-  String legacy=JWT.create().withIssuer("uagrm-credentials").withSubject(owner.toString()).withJWTId(session.toString()).withExpiresAt(Instant.now().plusSeconds(300)).sign(Algorithm.HMAC256(old));assertEquals(owner,next.verify(legacy).userId());
+  String legacy=JWT.create().withIssuer("uagrm-credentials").withAudience(JwtService.AUDIENCE).withSubject(owner.toString()).withJWTId(session.toString()).withExpiresAt(Instant.now().plusSeconds(300)).sign(Algorithm.HMAC256(old));assertEquals(owner,next.verify(legacy).userId());
   var principal=new UserPrincipal(owner,null,"test@example.test","",bo.edu.uagrm.credenciales.user.UserRole.SUPER_ADMIN,true);String token=next.create(principal);assertEquals("next",JWT.decode(token).getKeyId());assertEquals(session,next.verify(token).sessionId());
   assertThrows(JWTVerificationException.class,()->new JwtService(current,60,registry,"next","").verify(legacy));String unknown=JWT.create().withKeyId("https://untrusted.example/key").withIssuer("uagrm-credentials").sign(Algorithm.HMAC256(current));assertThrows(JWTVerificationException.class,()->next.verify(unknown));assertThrows(JWTVerificationException.class,()->next.verify(JWT.create().withKeyId("next").withIssuer("uagrm-credentials").sign(Algorithm.none())));
  }

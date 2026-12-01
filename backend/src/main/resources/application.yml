@@ -83,6 +83,7 @@ app:
     mfa-encryption-key: ${MFA_ENCRYPTION_KEY}
     rate-limit-enabled: ${AUTH_RATE_LIMIT_ENABLED:true}
     jwt-expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
+    session-idle-minutes: ${SESSION_IDLE_MINUTES:30}
     allowed-origin: ${ALLOWED_ORIGIN:http://localhost:4200}
   storage:
     health-enabled: ${STORAGE_HEALTH_ENABLED:false}

@@ -17,7 +17,12 @@ import org.springframework.web.server.ResponseStatusException;
 @Service @Transactional
 public class SessionRegistry {
     private final AuditTrail audit;private final LoginSessionRepository sessions;
-    public SessionRegistry(LoginSessionRepository sessions,AuditTrail audit) {this.sessions=sessions;this.audit=audit;}
+    private final java.time.Clock clock;private final java.time.Duration idleTimeout;
+    public SessionRegistry(LoginSessionRepository sessions,AuditTrail audit,java.time.Clock clock,
+        @org.springframework.beans.factory.annotation.Value("${app.security.session-idle-minutes:30}") long idleMinutes) {
+        if(idleMinutes<1||idleMinutes>1440)throw new IllegalArgumentException("SESSION_IDLE_MINUTES debe estar entre 1 y 1440.");
+        this.sessions=sessions;this.audit=audit;this.clock=clock;this.idleTimeout=java.time.Duration.ofMinutes(idleMinutes);
+    }
     public record View(UUID id,String device,Instant createdAt,Instant lastSeenAt,Instant expiresAt,boolean current,boolean mfaVerified) {}
 
     public UUID open(UserPrincipal principal,Instant expires){return open(principal,expires,"legacy");}
@@ -26,24 +31,32 @@ public class SessionRegistry {
         if(principal.role()==UserRole.STUDENT)session.studentId=principal.userId();else session.userId=principal.userId();
         session.signingKeyId=keyId;session.tenantId=principal.tenantId();session.securityVersion=principal.securityVersion();
         session.mfaVerified=principal.mfaVerified();session.device=device();
-        session.createdAt=Instant.now();session.lastSeenAt=session.createdAt;session.expiresAt=expires;
+        session.createdAt=clock.instant();session.lastSeenAt=session.createdAt;session.expiresAt=expires;
         return sessions.save(session).id;
     }
 
     @Transactional(readOnly=true)
     public boolean valid(UUID id,UserPrincipal principal) {
-        if(id==null)return false;
-        return sessions.findById(id).filter(s->owned(s,principal)&&s.revokedAt==null&&s.expiresAt.isAfter(Instant.now())
-                &&s.securityVersion==principal.securityVersion()).isPresent();
+        return authenticate(id,principal).isPresent();
+    }
+    @Transactional(readOnly=true)
+    public Optional<UserPrincipal> authenticate(UUID id,UserPrincipal principal) {
+        if(id==null)return Optional.empty();
+        return sessions.findById(id).filter(s->owned(s,principal)&&live(s)
+                &&s.securityVersion==principal.securityVersion()).map(s->principal.withSession(s.id,s.mfaVerified));
+    }
+    private boolean live(LoginSession session) {
+        Instant now=clock.instant();
+        return session.revokedAt==null&&session.expiresAt.isAfter(now)&&session.lastSeenAt.isAfter(now.minus(idleTimeout));
     }
     @Transactional(readOnly=true)
     public boolean mfaVerified(UUID id) {return sessions.findById(id).map(s->s.mfaVerified).orElse(false);}
     public void touch(UUID id) {
-        sessions.touch(id,Instant.now(),Instant.now().minusSeconds(60));
+        Instant now=clock.instant();sessions.touch(id,now,now.minusSeconds(Math.min(60,idleTimeout.toSeconds()/4)));
     }
     @Transactional(readOnly=true)
     public List<View> list(UserPrincipal principal) {
-        return ownedSessions(principal).stream().filter(s->s.revokedAt==null&&s.expiresAt.isAfter(Instant.now())
+        return ownedSessions(principal).stream().filter(s->live(s)
                 &&s.securityVersion==principal.securityVersion())
                 .map(s->new View(s.id,s.device,s.createdAt,s.lastSeenAt,s.expiresAt,s.id.equals(principal.sessionId()),s.mfaVerified)).toList();
     }

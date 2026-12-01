@@ -251,13 +251,17 @@ ai-service/    Microservicio FastAPI/Gemini
 docker-compose.yml
 ```
 
-## Próximos módulos
+## Estado y auditoría
 
-El detalle y estado están en [PRODUCT_BACKLOG_V3.md](docs/PRODUCT_BACKLOG_V3.md).
-La base de seguridad, revisión inicial y auditoría de acciones críticas está implementada.
-La revisión documental por institución funciona; quedan disputas de identidad,
-retención física de imágenes, QA visual y los controles productivos pendientes.
-Después: expedientes, solicitudes/aprobaciones, plantillas,
-firma y verificación; luego reportes/notificaciones, blockchain, IA y Android.
-No se reconstruyen los usuarios, roles y permisos ya implementados. Pagos/Stripe
-no forman parte del alcance de las 40 tareas del prompt maestro V3.
+El [informe integral](docs/audit/MASTER_AUDIT_REPORT.md) contiene el inventario
+actual, hallazgos, métricas reproducibles, resultados de pruebas, riesgos pendientes
+y procedimiento de reversión. Incluye enlaces a seguridad, base de datos,
+rendimiento, operación y observabilidad.
+
+Están implementados identidad estudiantil global, organizaciones y RBAC, revisión
+documental/disputas, expedientes, solicitudes/aprobaciones, plantillas, firma de
+prueba y verificación, reportes/notificaciones, OCR y cliente Android. Blockchain
+es un puerto de demostración; pagos/Stripe no forman parte del alcance actual.
+La transición a operación comercial, servicios externos y capacidad sostenida
+requiere las verificaciones pendientes del informe. La auditoría de código no se
+despliega automáticamente en la demo AWS.

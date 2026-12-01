@@ -9,7 +9,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -25,16 +26,19 @@ public class IdentityAnalysisService {
     private final AuditTrail audit;
     private final RestClient client;
     private final boolean configured;
+    private final TransactionTemplate transactions;
     private final Semaphore worker = new Semaphore(1);
 
     public IdentityAnalysisService(
             IdentityReviewService review,
             AuditTrail audit,
+            PlatformTransactionManager transactionManager,
             @Value("${app.ai.url:http://ai-service:8000}") String url,
             @Value("${app.ai.token:}") String token,
             @Value("${app.ai.enabled:false}") boolean enabled) {
         this.review = review;
         this.audit = audit;
+        this.transactions=new TransactionTemplate(transactionManager);
         URI uri = URI.create(url);
         if (enabled
                 && (!Set.of("http", "https").contains(uri.getScheme())
@@ -74,7 +78,6 @@ public class IdentityAnalysisService {
         return new Availability(configured);
     }
 
-    @Transactional
     public Result analyze(UserPrincipal p, UUID id) {
         var item = review.detail(p, id);
         if (!configured)
@@ -132,11 +135,16 @@ public class IdentityAnalysisService {
                                                     .contains(s.code())))
                 throw new ResponseStatusException(
                         HttpStatus.SERVICE_UNAVAILABLE, "La respuesta OCR no es válida.");
-            audit.record(
+            transactions.executeWithoutResult(transaction->{
+                var current=review.detail(p,id);
+                if(current.profileChanged()||!current.documentsAvailable()||!current.profile().equals(item.profile())
+                        ||!Objects.equals(current.status(),item.status()))throw new ResponseStatusException(HttpStatus.CONFLICT);
+                audit.record(
                     AuditAction.IDENTITY_ANALYSIS_REQUESTED,
                     p.tenantId(),
                     AuditTrail.Resource.IDENTITY_REVIEW,
                     id);
+            });
             return result;
         } finally {
             worker.release();

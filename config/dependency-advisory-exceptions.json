@@ -1,0 +1,20 @@
+{
+  "exceptions": [
+    {
+      "ecosystem": "Maven", "name": "org.springframework:spring-webmvc", "version": "6.2.19", "id": "GHSA-j9f9-w8pj-32f8",
+      "aliases": ["CVE-2026-47890"],
+      "expires": "2027-01-15",
+      "reason": "Only affects SSE view fragments. Application controllers are REST and expose no SSE/fragment return types. Enforced by RestArchitectureTests. Library remains flagged; reassess before introducing SSE or migrating Spring.",
+      "evidence": "backend/src/test/java/bo/edu/uagrm/credenciales/RestArchitectureTests.java",
+      "reference": "https://spring.io/security/cve-2026-47890/"
+    },
+    {
+      "ecosystem": "Maven", "name": "org.springframework:spring-webmvc", "version": "6.2.19", "id": "GHSA-pc63-qcmh-9cmg",
+      "aliases": ["CVE-2026-47884"],
+      "expires": "2027-01-15",
+      "reason": "Requires XsltView with implicit wildcard view resolution. No XsltViewResolver bean or application view controllers. Enforced by RestArchitectureTests. Spring 6.2 patch requires vendor support; do not silently migrate to Spring 7.",
+      "evidence": "backend/src/test/java/bo/edu/uagrm/credenciales/RestArchitectureTests.java",
+      "reference": "https://spring.io/security/cve-2026-47884/"
+    }
+  ]
+}

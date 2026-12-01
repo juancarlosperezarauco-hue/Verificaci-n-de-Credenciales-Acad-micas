@@ -46,8 +46,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         .filter(UserPrincipal::enabled)
                         .filter(principal -> principal.role() != bo.edu.uagrm.credenciales.user.UserRole.STUDENT
                                 || principal.securityVersion() == identity.securityVersion())
-                        .filter(principal -> sessions.valid(identity.sessionId(),principal))
-                        .map(principal -> principal.withSession(identity.sessionId(),sessions.mfaVerified(identity.sessionId())))
+                        .flatMap(principal -> sessions.authenticate(identity.sessionId(),principal))
                         .filter(principal -> principal.role()==bo.edu.uagrm.credenciales.user.UserRole.STUDENT
                                 ||!mfa.required(principal.userId())||principal.mfaVerified())
                         .ifPresent(principal -> SecurityContextHolder.getContext().setAuthentication(

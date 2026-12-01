@@ -10,4 +10,5 @@ public class UserRole {
  protected UserRole(){}
  public UserRole(UUID tenantId,UUID userId,UUID roleId){id=UUID.randomUUID();this.tenantId=tenantId;this.userId=userId;this.roleId=roleId;}
  public UUID getRoleId(){return roleId;}
+ public UUID getUserId(){return userId;}
 }

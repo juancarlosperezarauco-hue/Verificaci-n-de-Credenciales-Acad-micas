@@ -1,5 +1,10 @@
 # Product Backlog V3 — estado basado en código
 
+> Registro histórico del incremento de noviembre. Sus filas y conteos no describen
+> la versión actual: consultar [COMPLETION_STATUS](COMPLETION_STATUS.md) y el
+> [informe integral](audit/MASTER_AUDIT_REPORT.md) para no tratar módulos ya
+> implementados como inexistentes. Se conserva la matriz original como trazabilidad.
+
 Fecha: 2026-11-14. Fuente: prompt maestro adjunto, auditoría de `0f72612` y el
 incremento de integridad documental de esta entrega. Evidencias: `AUDIT_V3.md`,
 `VALIDATION_V3.md`, contratos y pruebas del repositorio.

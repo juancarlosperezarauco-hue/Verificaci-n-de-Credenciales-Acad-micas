@@ -40,7 +40,7 @@ import { BrandingStyle, InstitutionProfile } from '../../core/models';
               </div>
               <label class="brand-border mt-4 block cursor-pointer rounded-xl border px-4 py-3 text-center text-sm font-semibold">Seleccionar logo<input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" [disabled]="!canEdit()" (change)="selectLogo($event)"></label>
               @if (logoFile()) { <button (click)="uploadLogo()" [disabled]="uploadingLogo()" class="brand-bg mt-3 w-full rounded-xl px-4 py-3 font-bold text-slate-950">{{ uploadingLogo() ? 'Subiendo…' : 'Guardar logo' }}</button> }
-              <p class="mt-3 text-xs text-slate-500">PNG, JPG o WebP · máximo 2 MB.</p>
+              <p class="mt-3 text-xs text-slate-500">PNG, JPG o WebP · máximo 2 MB. Se optimiza el logo para el portal y los certificados.</p>
             </div>
 
             <div class="rounded-3xl border border-slate-200 bg-white p-6">
@@ -50,7 +50,7 @@ import { BrandingStyle, InstitutionProfile } from '../../core/models';
                 <div class="mt-4 rounded-xl bg-emerald-400/10 p-4 text-sm text-emerald-200"><p class="font-semibold">{{ profile()?.verificationDocumentName }}</p><p class="mt-1 truncate font-mono text-xs opacity-70">SHA-256: {{ profile()?.verificationDocumentHash }}</p></div>
                 <button (click)="downloadVerification()" class="mt-3 rounded-lg border border-slate-200 px-3 py-2 text-sm">Descargar respaldo</button>
               }
-              <label class="mt-4 block cursor-pointer rounded-xl border border-slate-200 px-4 py-3 text-center text-sm">Seleccionar PDF o imagen<input type="file" accept="application/pdf,image/png,image/jpeg" class="hidden" [disabled]="!canEdit()" (change)="selectVerification($event)"></label>
+              <p class="mt-3 text-xs text-slate-500">Hasta 10 MB. PDF estático de hasta 30 páginas, o imagen PNG/JPG válida.</p><label class="mt-4 block cursor-pointer rounded-xl border border-slate-200 px-4 py-3 text-center text-sm">Seleccionar PDF o imagen<input type="file" accept="application/pdf,image/png,image/jpeg" class="hidden" [disabled]="!canEdit()" (change)="selectVerification($event)"></label>
               @if (verificationFile()) { <p class="mt-3 text-sm text-slate-600">{{ verificationFile()?.name }}</p><button (click)="uploadVerification()" [disabled]="uploadingVerification()" class="brand-bg mt-3 w-full rounded-xl px-4 py-3 font-bold text-slate-950">{{ uploadingVerification() ? 'Subiendo…' : 'Guardar respaldo' }}</button> }
             </div>
           </aside>

@@ -10,5 +10,6 @@ public class OrganizationGovernance {
  public OrganizationGovernance(UUID id,boolean active){tenantId=id;status=active?OrganizationStatus.ACTIVE:OrganizationStatus.INACTIVE;}
  public OrganizationGovernance(UUID id,OrganizationStatus status){tenantId=id;this.status=status;}
  public OrganizationStatus getStatus(){return status;}
+ public UUID getTenantId(){return tenantId;}
  public void change(OrganizationStatus status){this.status=status;}
 }

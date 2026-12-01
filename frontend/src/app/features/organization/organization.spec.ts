@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, tick, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
@@ -15,9 +15,9 @@ import { AccessLoginPage } from './access-login.page';
 import { InstitutionPage } from '../institution/institution.page';
 
 describe('Organization workflows',()=>{
- let http:HttpTestingController;let auth:{save:jasmine.Spy;isAuthenticated:()=>boolean;logout:jasmine.Spy};
+ let http:HttpTestingController;let auth:{save:jasmine.Spy;isAuthenticated:()=>boolean;logout:jasmine.Spy;current:()=>null};
  const values={legalName:'Colegio de pruebas',institutionType:'COLEGIO',educationLevels:['SECUNDARIA'],country:'bo',region:'Santa Cruz',address:'Av. Educación 100',phone:'70000000',contactEmail:'contacto@colegio.test',website:'https://colegio.test',domain:'colegio.test',taxId:'123456',educationLicense:'EDU-123',ministryRegistration:'',accreditation:'',representativeName:'Ana Pérez',documentType:'CI',documentNumber:'1234567',position:'Directora',representativeEmail:'ana@colegio.test',representativePhone:'70000001',organizationSlug:'colegio-prueba',password:'PasswordPrueba123!',confirmPassword:'PasswordPrueba123!'};
- beforeEach(()=>{auth={save:jasmine.createSpy(),isAuthenticated:()=>true,logout:jasmine.createSpy()};
+ beforeEach(()=>{auth={save:jasmine.createSpy(),isAuthenticated:()=>true,logout:jasmine.createSpy(),current:()=>null};
  TestBed.configureTestingModule({providers:[provideRouter([]),provideHttpClient(),provideHttpClientTesting(),{provide:AuthService,useValue:auth}]});http=TestBed.inject(HttpTestingController);});
  afterEach(()=>http.verify());
  it('validates every step and sends the real nested registration contract',()=>{
@@ -80,12 +80,16 @@ describe('Organization workflows',()=>{
   expect(employee.textContent).toContain('Administrador institucional');
   expect(employee.textContent).toContain('Cuenta protegida');expect(employee.querySelector('button')).toBeNull();
  });
- it('filters organizations by name and actual backend status',()=>{
+ it('filters and pages organizations on the server with debounced search',fakeAsync(()=>{
   const fixture=TestBed.createComponent(PlatformOrganizationsPage);const page=fixture.componentInstance;
-  http.expectOne('/api/platform/organizations').flush([{id:'1',name:'Colegio Norte',slug:'norte',institutionType:'COLEGIO',active:true,status:'ACTIVE'},{id:'2',name:'Universidad Sur',slug:'sur',institutionType:'UNIVERSIDAD',active:false,status:'PENDING_REVIEW'}]);
-  fixture.detectChanges();page.status.set('PENDING_REVIEW');expect(page.filtered().length).toBe(1);expect(page.filtered()[0].name).toBe('Universidad Sur');
-  page.query.set('norte');expect(page.filtered().length).toBe(0);
- });
+  const response={items:[],total:0,page:0,size:10,counts:{total:2,active:1,pendingReview:1}};
+  http.expectOne(r=>r.url==='/api/platform/organizations/page').flush(response);
+  page.changeStatus('PENDING_REVIEW');const filtered=http.expectOne(r=>r.url==='/api/platform/organizations/page');
+  expect(filtered.request.params.get('status')).toBe('PENDING_REVIEW');filtered.flush(response);
+  page.search('nor');page.search('norte');tick(299);http.expectNone(r=>r.url==='/api/platform/organizations/page');tick(1);
+  const searched=http.expectOne(r=>r.url==='/api/platform/organizations/page');expect(searched.request.params.get('q')).toBe('norte');expect(searched.request.params.get('size')).toBe('10');searched.flush(response);
+  expect(page.total()).toBe(0);expect(page.counts()?.total).toBe(2);
+ }));
  it('explains invalid login credentials without reporting an expired session',()=>{
   const page=TestBed.createComponent(AccessLoginPage).componentInstance;
   page.form.setValue({organizationSlug:'colegio-prueba',email:'docente@test.edu',password:'PasswordPrueba123!'});

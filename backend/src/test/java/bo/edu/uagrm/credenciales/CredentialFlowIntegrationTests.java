@@ -29,6 +29,12 @@ import org.springframework.test.web.servlet.MockMvc;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class CredentialFlowIntegrationTests {
+    private byte[] validBackingPdf()throws Exception{
+        var output=new java.io.ByteArrayOutputStream();var document=new com.lowagie.text.Document();
+        com.lowagie.text.pdf.PdfWriter.getInstance(document,output);document.open();
+        document.add(new com.lowagie.text.Paragraph("Respaldo institucional ficticio de prueba"));document.close();return output.toByteArray();
+    }
+
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper objectMapper;
     @Autowired org.springframework.context.ApplicationContext context;
@@ -79,7 +85,7 @@ class CredentialFlowIntegrationTests {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.logoName").value("escudo.png"));
         MockMultipartFile backing = new MockMultipartFile("file", "resolucion.pdf",
-                MediaType.APPLICATION_PDF_VALUE, "%PDF-respaldo".getBytes());
+                MediaType.APPLICATION_PDF_VALUE, validBackingPdf());
         mvc.perform(multipart("/api/institution/profile/verification-document").file(backing)
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
