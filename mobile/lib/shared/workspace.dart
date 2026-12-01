@@ -31,6 +31,8 @@ class Workspace extends StatelessWidget {
       ],
       if (session.isPlatform)
         ('/platform', 'Organizaciones', Icons.apartment_outlined),
+      if (session.isPlatform)
+        ('/platform/mfa-recovery', 'Recuperación de accesos', Icons.lock_reset),
       if (session.isTenant) ...[
         ('/institution', 'Panel institucional', Icons.dashboard_outlined),
         if (!session.onboarding) ...[

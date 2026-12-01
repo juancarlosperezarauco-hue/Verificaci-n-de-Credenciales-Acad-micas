@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api.dart';
+import '../../core/mfa_recovery.dart';
 import '../../shared/forms.dart';
 
 class LoginPage extends StatefulWidget {
@@ -50,6 +51,27 @@ class _LoginState extends State<LoginPage> {
         );
         if (mounted && result != null) setState(() => challenge = result);
         password.clear();
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = apiError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> recoverMfa() async {
+    if (busy || challenge == null) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final ticket = await MfaRecoveryClient(widget.api)
+          .request(challenge!['challengeToken'] as String);
+      if (mounted) {
+        challenge = null;
+        mfaCode.clear();
+        context.go('/recover-mfa', extra: ticket);
       }
     } catch (e) {
       if (mounted) setState(() => error = apiError(e));
@@ -177,6 +199,10 @@ class _LoginState extends State<LoginPage> {
                       onFieldSubmitted: (_) => submit(),
                     ),
                   ] else ...[
+                    TextButton(
+                      onPressed: busy ? null : recoverMfa,
+                      child: const Text('Perdí mi autenticador y mis códigos'),
+                    ),
                     const Text(
                       'Verifica tu acceso con el código de tu aplicación de autenticación o un código de recuperación.',
                     ),
@@ -248,6 +274,12 @@ class _LoginState extends State<LoginPage> {
                     onPressed: busy ? null : () => context.go('/verify'),
                     child: const Text(
                       'Verificar un documento sin iniciar sesión',
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: busy ? null : () => context.go('/recover-mfa'),
+                    child: const Text(
+                      'Continuar una recuperación de autenticador',
                     ),
                   ),
                 ],
