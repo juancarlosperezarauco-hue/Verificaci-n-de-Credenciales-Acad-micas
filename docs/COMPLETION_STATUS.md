@@ -1,8 +1,9 @@
 # Estado actual del software
 
 Actualizado el 01/12/2026. Sustituye el estado del 22/11; los registros anteriores
-conservan sus fechas en los informes históricos. El inventario, pruebas y riesgos
-actuales están en [MASTER_AUDIT_REPORT](audit/MASTER_AUDIT_REPORT.md).
+conservan sus fechas en los informes históricos. El inventario de base y sus riesgos están en
+[MASTER_AUDIT_REPORT](audit/MASTER_AUDIT_REPORT.md). El cierre posterior desplegado
+se registra en [PRIORITIES_DELIVERY_2026_12_01](PRIORITIES_DELIVERY_2026_12_01.md).
 
 ## Núcleo funcional desarrollado
 
@@ -19,9 +20,9 @@ actuales están en [MASTER_AUDIT_REPORT](audit/MASTER_AUDIT_REPORT.md).
 | Documentos | Plantillas versionadas, PDF/QR, adjuntos, hash de bytes, emisión idempotente, revocación y reemplazo | Archivo genuino, integridad, flujo CMS de prueba y regresión |
 | Verificación pública | Consulta por código/QR, estado y reemplazos, comprobación del archivo y firma mostradas por separado | Navegador escritorio/móvil y API pública |
 | Reportes y notificaciones | PDF/Excel filtrados, estadísticas institucionales/globales, bandeja privada y outbox con reintentos | Descargas legibles, filtros, permisos y avisos de solicitud |
-| Web | Landing clara, panel lateral izquierdo con foco/teclado, módulos por permiso, estados/errores, skeleton y búsquedas | ChromeHeadless y Playwright desktop/Pixel emulado |
+| Web | Landing clara, panel lateral izquierdo, módulos por permiso, errores/skeleton, búsquedas y editor de estilos según colores con vista previa | ChromeHeadless y Playwright desktop/Pixel emulado |
 | Android | Cliente Flutter para estudiante e institución/superadmin, permisos, perfil/expediente, QR y descarga nativa | Análisis, pruebas y APK debug en CI; release 0.2.0 previo disponible |
-| Operación de desarrollo | Docker aislado, readiness, límites de recursos, Flyway V1–V23, scripts de respaldo/restauración y CI | Arranque de Compose audit y suites PostgreSQL/IA/navegador |
+| Operación | Docker aislado, readiness, Flyway V1–V23, CI, respaldos cifrados y roles PostgreSQL separados en AWS | Arranque, restauración aislada y comprobaciones de privilegios/salud posteriores al despliegue |
 
 Las pruebas usan datos ficticios y no reemplazan la aceptación de una institución.
 La APK no pretende tener paridad con todas las pantallas de administración web.
@@ -40,7 +41,6 @@ reales se registran en [TEST_RESULTS](testing/TEST_RESULTS.md), con su SHA y alc
 
 | Pendiente | Estado y dependencia real |
 |---|---|
-| Mínimo privilegio PostgreSQL desplegado | La demo aún usa rol administrativo. Perfil y validación preparados; la transición requiere respaldo, cambio coordinado de roles y despliegue autorizado. |
 | Correo externo | La outbox y Mailpit funcionan; falta proveedor/remitente autorizado y su configuración privada. |
 | Firma reconocida y custodia | CMS funciona con certificado de prueba marcado. Faltan certificado/autoridad institucional, política de confianza, revocación/TSA y custodia. |
 | Blockchain real | Puerto de desarrollo disponible, sin transacción pública. Faltan red/gobernanza/RPC/wallet autorizados. No se inventa confirmación de cadena. |
@@ -50,8 +50,9 @@ reales se registran en [TEST_RESULTS](testing/TEST_RESULTS.md), con su SHA y alc
 | Integraciones académicas de terceros | Importación CSV disponible; un conector directo depende del sistema que seleccione la institución. |
 | Piloto y teléfono físico | Falta institución, responsables, formatos aprobados y aceptación real; emulación/CI no equivalen a ese ensayo. |
 
-Hay una demo AWS existente, sin dominio propio. Esta entrega no crea infraestructura,
-contrata servicios ni despliega automáticamente la auditoría. Un dominio comercial
+Hay una demo AWS existente, sin dominio propio. El incremento fue compilado y desplegado tras la autorización del usuario,
+con respaldos cifrados y comprobaciones posteriores. No se crearon nuevos recursos
+ni se contrataron servicios externos. Un dominio comercial
 no es requisito para presentar la demo universitaria; su URL temporal debe tratarse
 como tal. No se llama «producción terminada» a una demostración con datos ficticios.
 

@@ -79,7 +79,8 @@ datos académicos. Los tests utilizan instituciones y cuentas ficticias.
 
 ## Pendientes de aceptación
 
-1. Aplicar mínimo privilegio en la demo y verificar restauración con roles separados.
+1. Mínimo privilegio aplicado posteriormente en AWS; ensayo con roles separados
+   aprobado. Resta recuperación en otro host. Ver PRIORITIES_DELIVERY_2026_12_01.
 2. Resolver/revisar las excepciones Spring antes del 15/01/2027 y planificar Angular
    con pruebas de compatibilidad, sin forzar versiones mayores para silenciar avisos.
 3. Completar una prueba sostenida representativa de tenants, archivos, OCR y emisiones;
@@ -88,8 +89,8 @@ datos académicos. Los tests utilizan instituciones y cuentas ficticias.
    comercial. La demo universitaria no representa estos servicios.
 5. Incorporar recolector/alertas y RUM con consentimiento si se habilita operación
    real. No se han contratado ni creado servicios para ello.
-6. Revisar con el cliente móvil la unificación futura de sesiones expiradas a HTTP
-   401: se conserva el comportamiento heredado 403 en parte de la cadena de seguridad.
+6. Unificación HTTP 401/403 implementada posteriormente para servidor/web/Android.
+   Resta validar el cliente actualizado en un teléfono físico; ver la entrega posterior.
 
 No se añadieron SSR, virtualización, Redis, balanceadores ni colas externas sin una
 medición que los justifique. La paginación de 10 filas evita necesitar virtualización

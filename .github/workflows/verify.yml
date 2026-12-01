@@ -112,6 +112,7 @@ jobs:
         working-directory: frontend
       - run: npm test -- --watch=false --browsers=ChromeHeadless
         working-directory: frontend
+      - run: node --test scripts/tests/pilot-load.test.mjs
       - run: npm audit --audit-level=high
         working-directory: frontend
       - run: npm run build
@@ -213,6 +214,13 @@ jobs:
         working-directory: e2e
         env:
           E2E_COMPOSE_ENV: ../.local-backups/ci.env
+      # Keep the public rate limiter enabled: measure the sustained pilot before
+      # the short public bursts. Nine registrations keep the full run below 30/15m.
+      - name: Measure sustained pilot across three institutions
+        run: node ../scripts/load-tenant-pilot.mjs
+        working-directory: e2e
+        env:
+          E2E_COMPOSE_ENV: ../.local-backups/ci.env
       - run: npm test
         working-directory: e2e
       - name: Measure bounded audit baseline
@@ -266,6 +274,7 @@ jobs:
             e2e/test-results/artifacts
             e2e/test-results/load-summary.json
             e2e/test-results/load-ten-clients.json
+            e2e/test-results/load-tenant-pilot.json
             e2e/test-results/container-backend.json
             e2e/test-results/container-frontend.json
             e2e/test-results/container-ai.json

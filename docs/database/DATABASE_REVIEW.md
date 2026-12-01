@@ -45,11 +45,14 @@ no multiplicar réplicas sin medir saturación y reservar capacidad operativa.
 JDBC comercial exige TLS verify-full. La demo interna de Compose se distingue
 explícitamente de ese perfil.
 
-AWS de solo lectura confirmó que el rol de aplicación actual tiene rolsuper,
-rolcreaterole y rolcreatedb. Estado: **pendiente en servidor**. El nuevo guard
-production rechaza además CREATE sobre el schema y propiedad de tablas.
+La inspección inicial detectó privilegios administrativos. **Corregido en AWS
+el 01/12/2026**: el backend usa credentials_app sin privilegios administrativos,
+DDL, TEMP, propiedad o escritura en Flyway. Flyway usa credentials_migrator.
+El perfil database-least-privilege valida la conexión también en la demo.
+Ver PRIORITIES_DELIVERY_2026_12_01 y deploy/database/README.md.
+El siguiente procedimiento se conserva como guía de operación:
 
-Transición que debe preparar el operador, sin pegar contraseñas en Git/chat:
+Procedimiento de transición, sin contraseñas en Git/chat:
 
 1. Respaldar y probar restauración antes del cambio. Identificar propietario de
    tablas, secuencias, schema y rol efectivo; no asumir nombres en SQL destructivo.
