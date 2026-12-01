@@ -37,7 +37,7 @@ class MfaIntegrationTests {
   var setup=postJson("/api/security/mfa/setup",a.token(),Map.of("password",password),200);String seed=setup.get("secret").asText();
   String encrypted=jdbc.queryForObject("select encrypted_secret from user_mfa where user_id=?",String.class,a.id());assertNotEquals(seed,encrypted);
   String code=totp.code(MfaTotp.decode(seed),totp.counter(),6);var enabled=postJson("/api/security/mfa/confirm",a.token(),Map.of("code",code),200);
-  assertEquals(10,enabled.get("recoveryCodes").size());access(a.token(),403);access(enabled.get("session").get("token").asText(),200);
+  assertEquals(10,enabled.get("recoveryCodes").size());access(a.token(),401);access(enabled.get("session").get("token").asText(),200);
   var challenge=challenge(a);assertTrue(challenge.get("mfaRequired").asBoolean());assertFalse(challenge.has("token"));
   var verified=postJson("/api/auth/mfa/verify","",Map.of("challengeToken",challenge.get("challengeToken").asText(),"code",totp.code(MfaTotp.decode(seed),totp.counter()+1,6)),200);access(verified.get("token").asText(),200);
   postJson("/api/auth/mfa/verify","",Map.of("challengeToken",challenge.get("challengeToken").asText(),"code",enabled.get("recoveryCodes").get(0).asText()),401);
@@ -61,7 +61,7 @@ class MfaIntegrationTests {
  @Test void disablingNeedsPasswordAndSecondFactorAndRevokesAllSessions()throws Exception{
   Account a=root();var enabled=enable(a);String token=enabled.get("session").get("token").asText(),code=enabled.get("recoveryCodes").get(0).asText();
   mvc.perform(delete("/api/security/mfa").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("password",password,"code","wrong")))).andExpect(status().isUnauthorized());access(token,200);
-  mvc.perform(delete("/api/security/mfa").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("password",password,"code",code)))).andExpect(status().isNoContent());access(token,403);
+  mvc.perform(delete("/api/security/mfa").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("password",password,"code",code)))).andExpect(status().isNoContent());access(token,401);
   var login=challenge(a);assertTrue(login.has("token"));assertFalse(login.has("mfaRequired"));
  }
  @Test void studentsCannotEnrollAdministrativeMfa()throws Exception{

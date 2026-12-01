@@ -28,21 +28,21 @@ class SessionIntegrationTests {
   String foreign=register(UUID.randomUUID()+"@test.example").get("token").asText();
   mvc.perform(delete("/api/security/sessions/{id}",current).header("Authorization","Bearer "+foreign)).andExpect(status().isNotFound());
   mvc.perform(delete("/api/security/sessions/{id}",other).header("Authorization","Bearer "+b)).andExpect(status().isNoContent());
-  profile(a,403);profile(b,200);assertEquals(1,sessions(b).size());
+  profile(a,401);profile(b,200);assertEquals(1,sessions(b).size());
  }
  @Test void revokeOthersPreservesCurrentAndLogoutClosesItOnTheServer()throws Exception{
   String email=UUID.randomUUID()+"@test.example",first=register(email).get("token").asText();
   String current=postJson("/api/auth/student/login","",Map.of("email",email,"password",password),200).get("token").asText();
   mvc.perform(post("/api/security/sessions/revoke-others").header("Authorization","Bearer "+current)).andExpect(status().isNoContent());
-  profile(first,403);profile(current,200);
-  mvc.perform(delete("/api/security/sessions/current").header("Authorization","Bearer "+current)).andExpect(status().isNoContent());profile(current,403);
+  profile(first,401);profile(current,200);
+  mvc.perform(delete("/api/security/sessions/current").header("Authorization","Bearer "+current)).andExpect(status().isNoContent());profile(current,401);
  }
  @Test void expiredDatabaseSessionsAndLegacyTokensWithoutJtiCannotAuthenticate()throws Exception{
   String email=UUID.randomUUID()+"@test.example",token=register(email).get("token").asText();
-  var session=sessions(token).get(0);jdbc.update("update login_sessions set expires_at=? where id=?",java.sql.Timestamp.from(Instant.now().minusSeconds(1)),UUID.fromString(session.get("id").asText()));profile(token,403);
+  var session=sessions(token).get(0);jdbc.update("update login_sessions set expires_at=? where id=?",java.sql.Timestamp.from(Instant.now().minusSeconds(1)),UUID.fromString(session.get("id").asText()));profile(token,401);
   UUID student=jdbc.queryForObject("select id from student_accounts where email=?",UUID.class,email);
   String legacy=com.auth0.jwt.JWT.create().withIssuer("uagrm-credentials").withSubject(student.toString()).withClaim("accountType","STUDENT").withExpiresAt(Instant.now().plusSeconds(60)).sign(com.auth0.jwt.algorithms.Algorithm.HMAC256(env.getProperty("app.security.jwt-secret")));
-  profile(legacy,403);
+  profile(legacy,401);
  }
  @Test void pendingInstitutionCanManageOnlyItsOwnSessions()throws Exception{
   var owner=postJson("/api/auth/register","",Map.of("organizationName","Institución Sesiones","organizationSlug","sessions-"+UUID.randomUUID(),"institutionType","ACADEMIA","email","admin@test.example","password",password),201);

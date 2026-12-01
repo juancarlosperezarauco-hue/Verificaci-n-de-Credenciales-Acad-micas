@@ -102,10 +102,12 @@ class AcademicApi {
         },
         onError: (error, handler) {
           if (error.response?.statusCode == 401 &&
+              error.response?.data is Map &&
+              error.response?.data['code'] == 'AUTHENTICATION_REQUIRED' &&
               error.requestOptions.headers['Authorization'] ==
                   'Bearer ${session.token}' &&
               session.token != null) {
-            unawaited(session.clear().catchError((_) {}));
+            unawaited(session.clear(expired: true).catchError((_) {}));
           }
           handler.next(error);
         },

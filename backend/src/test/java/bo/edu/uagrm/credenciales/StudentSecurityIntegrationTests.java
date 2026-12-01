@@ -50,7 +50,9 @@ class StudentSecurityIntegrationTests {
         return response.isBlank()?json.nullNode():json.readTree(response);
     }
     private String mailToken(String email,String subject) throws Exception {
-        long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);
+        // The PostgreSQL suite shares an outbox with earlier fixtures; the bounded
+        // worker intentionally claims five items per batch and may drain that backlog.
+        long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(25);
         while(System.nanoTime()<until) {
             worker.dispatchDue();
             var message=messages.poll(100,TimeUnit.MILLISECONDS);
@@ -91,7 +93,7 @@ class StudentSecurityIntegrationTests {
         String raw=resetToken(account);
         profile(account.token(),200);
         postJson("/api/auth/student/password-reset/confirm","",Map.of("token",raw,"newPassword",NEW_PASSWORD),204);
-        profile(account.token(),403);
+        profile(account.token(),401);
         login(account.email(),PASSWORD,401);
         profile(login(account.email(),NEW_PASSWORD,200).get("token").asText(),200);
         postJson("/api/auth/student/password-reset/confirm","",Map.of("token",raw,"newPassword",PASSWORD),400);
@@ -113,7 +115,7 @@ class StudentSecurityIntegrationTests {
         postJson("/api/me/security/password",account.token(),Map.of("currentPassword",PASSWORD,"newPassword","á".repeat(40)),400);
         profile(account.token(),200);
         postJson("/api/me/security/password",account.token(),Map.of("currentPassword",PASSWORD,"newPassword",NEW_PASSWORD),204);
-        profile(account.token(),403);
+        profile(account.token(),401);
         postJson("/api/auth/student/password-reset/confirm","",Map.of("token",raw,"newPassword",PASSWORD),400);
         login(account.email(),NEW_PASSWORD,200);
     }
@@ -125,7 +127,7 @@ class StudentSecurityIntegrationTests {
         String raw=mailToken(newEmail,"Confirma tu nuevo correo");
         login(account.email(),PASSWORD,200);assertTrue(accounts.findByEmail(newEmail).isEmpty());
         postJson("/api/auth/student/email-change/confirm","",Map.of("token",raw),204);
-        profile(account.token(),403);login(account.email(),PASSWORD,401);
+        profile(account.token(),401);login(account.email(),PASSWORD,401);
         String token=login(newEmail,PASSWORD,200).get("token").asText();profile(token,200);
         assertEquals(id,accounts.findByEmail(newEmail).orElseThrow().getId());
         assertTrue(accounts.findByEmail(newEmail).orElseThrow().isEmailVerified());
@@ -151,7 +153,7 @@ class StudentSecurityIntegrationTests {
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("currentPassword",PASSWORD))))
                 .andExpect(status().isNoContent());
         assertFalse(accounts.findById(id).orElseThrow().isActive());
-        profile(first.token(),403);profile(second.token(),200);login(first.email(),PASSWORD,401);
+        profile(first.token(),401);profile(second.token(),200);login(first.email(),PASSWORD,401);
         postJson("/api/auth/student/password-reset/request","",Map.of("email",first.email()),204);
         postJson("/api/auth/student/password-reset/confirm","",Map.of("token",raw,"newPassword",NEW_PASSWORD),400);
     }
@@ -170,7 +172,7 @@ class StudentSecurityIntegrationTests {
             Future<Integer> first=pool.submit(action),second=pool.submit(action);start.countDown();
             var codes=new ArrayList<>(List.of(first.get(15,TimeUnit.SECONDS),second.get(15,TimeUnit.SECONDS)));
             Collections.sort(codes);assertEquals(List.of(204,400),codes);
-            profile(account.token(),403);
+            profile(account.token(),401);
         } finally {start.countDown();pool.shutdownNow();assertTrue(pool.awaitTermination(5,TimeUnit.SECONDS));}
     }
 

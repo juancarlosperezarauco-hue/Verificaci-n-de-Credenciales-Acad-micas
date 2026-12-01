@@ -1,0 +1,59 @@
+<section class="studio" aria-labelledby="branding-studio-title">
+  <div class="studio-heading">
+    <div><p class="eyebrow">Diseña tu espacio</p><h2 id="branding-studio-title">Una identidad con tus colores</h2>
+      <p>Escribe hasta tres colores o utiliza tu paleta actual. Elige una propuesta y revisa cómo se verá.</p></div>
+    <span class="preview-label">Vista previa · {{ styleLabel() }}</span>
+  </div>
+  @if (editable()) {
+    <form (submit)="$event.preventDefault(); generate()" class="suggestion-form">
+      <label for="branding-preference">¿Qué colores quieres para tu institución?</label>
+      <div class="request-row"><input id="branding-preference" [formControl]="request" maxlength="180"
+          placeholder="Ej. azul marino, blanco y dorado, estilo clásico" aria-describedby="branding-help">
+        <button class="generate" type="submit">Sugerir estilos</button></div>
+      <p id="branding-help" class="help">Acepta nombres de colores y códigos HEX. Si dejas el campo vacío, usa los colores del esquema visual.</p>
+      <div class="examples" aria-label="Ejemplos de paletas">@for (exampleText of examples; track exampleText) {
+        <button type="button" (click)="example(exampleText)">{{ exampleText }}</button>
+      }</div>
+    </form>
+  }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (suggestions().length) {
+    <div class="suggestions" aria-label="Propuestas de estilo">@for (suggestion of suggestions(); track suggestion.brandingStyle) {
+      <button class="suggestion" type="button" [class.selected]="selected(suggestion)"
+          [attr.aria-pressed]="selected(suggestion)" [disabled]="!editable()" (click)="apply(suggestion)">
+        <span class="swatches" aria-hidden="true"><span [style.background]="suggestion.primaryColor"></span><span [style.background]="suggestion.secondaryColor"></span><span [style.background]="suggestion.accentColor"></span></span>
+        <strong>{{ suggestion.title }}</strong><span>{{ suggestion.description }}</span>
+        <small>{{ selected(suggestion) ? 'Seleccionado' : 'Probar este estilo' }}</small>
+      </button>
+    }</div>
+  }
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  <div class="preview-toolbar"><div class="preview-switch" aria-label="Tipo de vista previa">
+    <button type="button" [attr.aria-pressed]="tab() === 'portal'" (click)="tab.set('portal')">Portal institucional</button>
+    <button type="button" [attr.aria-pressed]="tab() === 'certificate'" (click)="tab.set('certificate')">Certificado</button>
+  </div><span class="help">Los cambios se publican al guardar.</span></div>
+  <div class="preview" [attr.data-style]="brandingStyle()" [style.--preview-primary]="palette().primaryColor"
+      [style.--preview-secondary]="palette().secondaryColor" [style.--preview-accent]="palette().accentColor"
+      [style.--preview-on]="foreground()" [style.--preview-ink]="ink()" [style.--preview-soft]="soft()"
+      [style.--preview-muted-accent]="mutedAccent()">
+    @if (tab() === 'portal') {
+      <div class="portal-header">@if (logoUrl()) {<img [src]="logoUrl()" alt="Logo institucional en la vista previa">}
+        @else {<span class="preview-logo" aria-hidden="true">VC</span>}
+        <strong>{{ institutionName() }}</strong><span class="portal-header-note">Portal académico</span></div>
+      <div class="portal-body"><aside class="portal-sidebar" aria-hidden="true"><span class="nav-active">Mi institución</span><span>Estudiantes</span><span>Credenciales</span><span>Mi equipo</span></aside>
+        <div class="portal-content"><p class="eyebrow">Espacio académico</p><h3>Reconoce cada logro.</h3>
+          <p>Una identidad propia para conectar a tu institución con sus estudiantes.</p>
+          <div class="sample-stats"><div><strong>128</strong><span>Estudiantes</span></div><div><strong>36</strong><span>Credenciales</span></div><div><strong>12</strong><span>Programas</span></div></div>
+          <div class="sample-card"><span class="sample-badge">Certificado</span><h4>Un nuevo logro académico</h4><p>Consulta tu expediente y verifica tus documentos.</p><span class="sample-action">Ver credenciales <span aria-hidden="true">↗</span></span></div>
+        </div></div>
+    } @else {
+      <div class="certificate"><div class="certificate-inner">
+        @if (logoUrl()) {<img [src]="logoUrl()" alt="Logo institucional en el certificado de ejemplo">}
+        <p>{{ institutionName() }}</p><h3>Certificado de reconocimiento</h3><span>Otorgado a</span><strong class="sample-student">Nombre del estudiante</strong>
+        <p>Por sus logros y participación en la comunidad académica.</p><div class="sample-signature">Firma institucional</div>
+        <small>Ejemplo visual · Sin validez académica</small>
+      </div></div>
+    }
+  </div>
+  <p class="help preview-footnote">Datos de ejemplo. La vista del certificado orienta los colores; el documento final respeta su plantilla.</p>
+</section>

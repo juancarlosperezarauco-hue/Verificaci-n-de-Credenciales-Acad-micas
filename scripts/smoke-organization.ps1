@@ -61,7 +61,7 @@ if($SuperEmail -and $SuperPassword){
  $root=Invoke-Api POST '/api/auth/platform/login' @{email=$SuperEmail;password=$SuperPassword}
  Invoke-Api PATCH ('/api/platform/organizations/'+$admin.tenantId+'/status') @{status='SUSPENDED';reason='Prueba de suspensión'} $root.token | Out-Null
  $blocked=$false
- try {Invoke-Api GET '/api/credentials' $null $staff.token | Out-Null}catch{if([int]$_.Exception.Response.StatusCode -eq 403){$blocked=$true}else{throw}}
+ try {Invoke-Api GET '/api/credentials' $null $staff.token | Out-Null}catch{if([int]$_.Exception.Response.StatusCode -eq 401){$blocked=$true}else{throw}}
  Assert-Value $blocked 'Un token existente continuó operando tras suspender la organización'
  Invoke-Api PATCH ('/api/platform/organizations/'+$admin.tenantId+'/status') @{status='ACTIVE';reason='Restauración después de prueba'} $root.token | Out-Null
  Invoke-Api GET '/api/credentials' $null $staff.token | Out-Null

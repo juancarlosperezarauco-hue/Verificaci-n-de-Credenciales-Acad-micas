@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { BrandingService } from './branding.service';
 import { InstitutionProfile } from './models';
+import { contrastRatio } from './brand-colors';
 
 describe('Institutional branding boundaries', () => {
   let service: BrandingService;
@@ -32,13 +33,13 @@ describe('Institutional branding boundaries', () => {
   it('uses dark foregrounds on pale institution colors and readable links on white', () => {
     service.apply(profile);
     const style = TestBed.inject(DOCUMENT).documentElement.style;
-    expect(style.getPropertyValue('--brand-on-primary')).toBe('#0f172a');
-    expect(style.getPropertyValue('--brand-ink')).toBe('#1d4ed8');
+    expect(style.getPropertyValue('--brand-on-primary')).toBe('#0F172A');
+    expect(contrastRatio(style.getPropertyValue('--brand-ink'), '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
   });
   it('uses light foregrounds on dark colors and resets all tenant variables on exit', () => {
     service.apply({ ...profile, primaryColor: '#15345c' });
     const root = TestBed.inject(DOCUMENT).documentElement;
-    expect(root.style.getPropertyValue('--brand-on-primary')).toBe('#ffffff');
+    expect(root.style.getPropertyValue('--brand-on-primary')).toBe('#FFFFFF');
     service.clear();
     expect(root.style.getPropertyValue('--brand-on-primary')).toBe('');
     expect(root.style.getPropertyValue('--brand-ink')).toBe('');

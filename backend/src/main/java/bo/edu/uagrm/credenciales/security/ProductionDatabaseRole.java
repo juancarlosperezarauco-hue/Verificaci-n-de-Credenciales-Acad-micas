@@ -7,7 +7,7 @@ import org.springframework.context.annotation.*;
 
 /** Runtime connections must never use a PostgreSQL administration role in production. */
 @Configuration
-@Profile("production")
+@Profile({"production", "database-least-privilege"})
 public class ProductionDatabaseRole {
     @Bean static BeanPostProcessor checkRuntimeDatabaseRole(){
         return new BeanPostProcessor(){
@@ -19,7 +19,12 @@ public class ProductionDatabaseRole {
     }
     static void verify(DataSource source){
         try(var connection=source.getConnection();var statement=connection.prepareStatement(
-                "select rolsuper,rolcreaterole,rolcreatedb,has_schema_privilege(current_user,current_schema(),'CREATE'),exists(select 1 from pg_tables where schemaname=current_schema() and tableowner=current_user) from pg_roles where rolname=current_user")){
+                "select rolsuper or rolreplication or rolbypassrls or exists(select 1 from pg_auth_members where member=pg_roles.oid),"
+                + "rolcreaterole,rolcreatedb,"
+                + "has_schema_privilege(current_user,current_schema(),'CREATE') or has_database_privilege(current_user,current_database(),'CREATE') "
+                + "or has_database_privilege(current_user,current_database(),'TEMPORARY'),"
+                + "exists(select 1 from pg_tables where schemaname=current_schema() and tableowner=current_user) "
+                + "from pg_roles where rolname=current_user")){
             statement.setQueryTimeout(3);
             try(var result=statement.executeQuery()){
                 if(!result.next()||result.getBoolean(1)||result.getBoolean(2)||result.getBoolean(3)||result.getBoolean(4)||result.getBoolean(5))

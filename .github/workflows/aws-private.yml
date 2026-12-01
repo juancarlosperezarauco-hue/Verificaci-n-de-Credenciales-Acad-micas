@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check shell syntax
-        run: bash -n deploy/aws/bootstrap-host.sh deploy/aws/init-private.sh deploy/aws/start-private.sh deploy/aws/start-university-demo.sh deploy/aws/stop-university-demo.sh
+        run: bash -n deploy/aws/bootstrap-host.sh deploy/aws/init-private.sh deploy/aws/start-private.sh deploy/aws/start-university-demo.sh deploy/aws/stop-university-demo.sh deploy/aws/database-role-options.sh
       - name: Check PowerShell syntax
         shell: pwsh
         run: |

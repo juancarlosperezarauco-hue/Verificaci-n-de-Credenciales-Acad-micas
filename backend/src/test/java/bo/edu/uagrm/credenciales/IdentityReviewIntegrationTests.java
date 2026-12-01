@@ -82,7 +82,7 @@ class IdentityReviewIntegrationTests {
         post(path(row)+"/decision",b.token,Map.of("status","VERIFIED"),404);
         mvc.perform(get("/api/me/identity-verifications/"+id+"/files/FRONT").header("Authorization","Bearer "+other.token)).andExpect(status().isNotFound());
         post("/api/me/identity-verifications/"+id+"/withdraw",other.token,Map.of(),404);
-        mvc.perform(get(path(row)+"/files/FRONT")).andExpect(status().isForbidden());
+        mvc.perform(get(path(row)+"/files/FRONT")).andExpect(status().isUnauthorized());
         mvc.perform(get(path(row)+"/files/FRONT").header("Authorization","Bearer "+s.token)).andExpect(status().isForbidden());
         mvc.perform(get(path(row)+"/files/UNKNOWN").header("Authorization","Bearer "+a.token)).andExpect(status().isNotFound());
         String key=jdbc.queryForObject("select front_key from identity_review_submissions where id=?",String.class,UUID.fromString(id));objects.put(key,"tampered".getBytes());
@@ -183,7 +183,7 @@ class IdentityReviewIntegrationTests {
         var a=org();var s=student(true,true);link(s,a);var row=submit(s,a);
         jdbc.update("update tenants set active=false where id=?",UUID.fromString(a.id));jdbc.update("update organization_governance set status='SUSPENDED' where tenant_id=?",UUID.fromString(a.id));
         assertEquals(0,json.readTree(own(s)).get("institutions").size());
-        mvc.perform(get(path(row)+"/files/FRONT").header("Authorization","Bearer "+a.token)).andExpect(status().isForbidden());
+        mvc.perform(get(path(row)+"/files/FRONT").header("Authorization","Bearer "+a.token)).andExpect(status().isUnauthorized());
         jdbc.update("update tenants set active=true where id=?",UUID.fromString(a.id));jdbc.update("update organization_governance set status='ACTIVE' where tenant_id=?",UUID.fromString(a.id));
         jdbc.update("update student_accounts set active=false where id=?",UUID.fromString(s.id));
         mvc.perform(get(path(row)+"/files/FRONT").header("Authorization","Bearer "+a.token)).andExpect(status().isNotFound());

@@ -33,6 +33,7 @@ class AcademicSession extends ChangeNotifier {
   String? institutionName;
   Set<String> permissions = {};
   bool onboarding = false;
+  bool sessionExpired = false;
   String? get token => _token;
   bool get signedIn => _token != null;
   bool get isStudent => role == 'STUDENT';
@@ -74,6 +75,7 @@ class AcademicSession extends ChangeNotifier {
 
   void _apply(Map<String, dynamic> value) {
     _validate(value);
+    sessionExpired = false;
     _token = value['token'] as String;
     role = value['role'] as String;
     tenantId = value['tenantId'] as String?;
@@ -124,8 +126,9 @@ class AcademicSession extends ChangeNotifier {
     }
   }
 
-  Future<void> clear() async {
+  Future<void> clear({bool expired = false}) async {
     _token = null;
+    sessionExpired = expired;
     permissions = {};
     tenantId = null;
     userId = null;

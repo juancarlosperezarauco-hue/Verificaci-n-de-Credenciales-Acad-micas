@@ -95,7 +95,7 @@ try{
  $current=Cycle-Call GET '/api/me/profile' $null $student.token
  $corrected=@{fullName=$current.fullName;country='BO';documentType='CI';documentNumber=$number;dateOfBirth=$current.dateOfBirth;department=$current.department}
  $null=Cycle-Call POST ('/api/platform/identity-disputes/'+$case.id+'/resolution') @{action='CORRECT_PROFILE';reason='Se comprobó el caso ficticio mediante revisión humana de prueba.';profile=$corrected} $root.token
- $null=Cycle-Call GET '/api/me/profile' $null $student.token 403
+ $null=Cycle-Call GET '/api/me/profile' $null $student.token 401
  $student=Cycle-Call POST '/api/auth/student/login' @{email=$student.email;password=$password} ''
  $status=Cycle-Call GET '/api/platform/storage/maintenance' $null $root.token
  if(!$status.encryptionConfigured){throw 'No está configurado el cifrado de archivos'}

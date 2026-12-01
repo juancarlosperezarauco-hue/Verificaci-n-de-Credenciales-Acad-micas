@@ -90,13 +90,13 @@ h2 {
   background: #f1f5f9;
 }
 .drawer-active {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: color-mix(in srgb, var(--brand-primary, #2563eb) 7%, white);
+  color: var(--brand-ink, #1d4ed8);
   font-weight: 650;
 }
 .drawer-active .item-marker {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: var(--brand-primary, #2563eb);
+  border-color: var(--brand-primary, #2563eb);
 }
 .divider {
   height: 1px;

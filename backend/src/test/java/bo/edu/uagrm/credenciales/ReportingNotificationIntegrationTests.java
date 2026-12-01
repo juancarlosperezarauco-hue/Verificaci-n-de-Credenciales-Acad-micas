@@ -113,6 +113,7 @@ class ReportingNotificationIntegrationTests {
     @Test void changingTheEmailCancelsAcademicDeliveryToThePreviousAddress()throws Exception{
         var o=org();var s=student(true);publish(s,o,"email");
         UUID id=jdbc.queryForObject("select id from mail_outbox where student_id=? and kind='ACADEMIC'",UUID.class,s.id);
+        jdbc.update("update mail_outbox set next_attempt_at=? where id=?",java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(1)),id);
         var delivery=outbox.claim(id).orElseThrow();assertTrue(outbox.valid(delivery));
         jdbc.update("update student_accounts set email=? where id=?",UUID.randomUUID()+"@example.test",s.id);
         assertFalse(outbox.valid(delivery));

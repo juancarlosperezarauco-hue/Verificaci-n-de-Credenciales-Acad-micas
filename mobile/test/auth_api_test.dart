@@ -144,7 +144,9 @@ void main() {
       final expectation = expectLater(request, throwsA(isA<DioException>()));
       await started.future;
       await s.save('new');
-      pending.complete(jsonResponse({}, status: 401));
+      pending.complete(
+        jsonResponse({'code': 'AUTHENTICATION_REQUIRED'}, status: 401),
+      );
       await expectation;
       expect(s.token, 'new');
     },
