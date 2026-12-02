@@ -5,6 +5,8 @@ import org.springframework.data.jpa.repository.*;
 import org.springframework.data.repository.query.Param;
 
 interface UserMfaRepository extends JpaRepository<UserMfa,UUID> {
+    @Query("select count(m) from UserMfa m, AppUser u where m.userId=u.id and m.enabled=true and u.active=true and u.tenant is null and u.role=bo.edu.uagrm.credenciales.user.UserRole.SUPER_ADMIN")
+    long activePlatformReviewers();
     @Lock(LockModeType.PESSIMISTIC_WRITE) @Query("select m from UserMfa m where m.userId=:id")
     Optional<UserMfa> locked(@Param("id") UUID id);
 }

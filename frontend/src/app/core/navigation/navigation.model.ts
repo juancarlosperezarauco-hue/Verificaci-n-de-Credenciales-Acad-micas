@@ -66,6 +66,8 @@ export function navigationFor(
       ],
       organizationLabel: 'Administración',
       organization: [
+        link('Superadministradores', '/superadmin/administrators'),
+        link('Preparación del sistema', '/superadmin/readiness'),
         link('Auditoría', '/superadmin/audit'),
         link('Correos', '/superadmin/mail'),
         link('Mantenimiento', '/superadmin/security'),

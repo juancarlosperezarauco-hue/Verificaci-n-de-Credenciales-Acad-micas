@@ -1,0 +1,16 @@
+# Overlay after the private/demo or production files. Supply a separate protected env file.
+# This does not publish SMTP or Mailpit and does not activate without private credentials.
+services:
+  backend:
+    environment:
+      SMTP_DELIVERY_MODE: authenticated
+      SPRING_MAIL_HOST: ${SMTP_HOST:?Configure the real SMTP host}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:?Configure the SMTP user}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:?Configure the private application credential outside Git}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_CHECKSERVERIDENTITY: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_SSL_ENABLE: "false"
+      APP_MAIL_FROM: ${SMTP_FROM:?Configure the verified sender address}

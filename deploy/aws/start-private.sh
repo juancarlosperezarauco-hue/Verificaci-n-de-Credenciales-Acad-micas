@@ -9,6 +9,9 @@ compose=(docker compose --env-file "$env_file" -f compose.aws-private.yml)
 source deploy/aws/database-role-options.sh
 configure_database_role_options
 compose+=("${DATABASE_ROLE_OPTIONS[@]}")
+source deploy/aws/smtp-options.sh
+configure_smtp_options
+compose+=("${SMTP_OPTIONS[@]}")
 "${compose[@]}" config --quiet
 # Sequential builds keep the 4 GiB evaluation host within a predictable workload.
 for service in backend frontend ai-service; do

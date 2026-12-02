@@ -2,12 +2,12 @@
   "name": "frontend",
   "version": "0.0.0",
   "scripts": {
-    "ng": "ng",
-    "start": "ng serve --proxy-config proxy.conf.json",
-    "build": "ng build && node scripts/compress-static.mjs",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test",
-    "audit:security": "node scripts/audit-dependencies.mjs"
+    "start": "architect frontend:serve --proxy-config proxy.conf.json",
+    "build": "architect frontend:build && node scripts/compress-static.mjs",
+    "watch": "architect frontend:build:development --watch",
+    "test": "architect frontend:test",
+    "audit:security": "node scripts/audit-dependencies.mjs",
+    "architect": "architect"
   },
   "prettier": {
     "printWidth": 100,
@@ -41,8 +41,8 @@
     "zone.js": "~0.15.0"
   },
   "devDependencies": {
+    "@angular-devkit/architect-cli": "0.2003.42",
     "@angular/build": "^20.3.11",
-    "@angular/cli": "^20.3.11",
     "@angular/compiler-cli": "^20.3.0",
     "@tailwindcss/postcss": "^4.3.4",
     "@types/jasmine": "~5.1.0",
@@ -56,5 +56,8 @@
     "postcss": "^8.5.32",
     "tailwindcss": "^4.3.4",
     "typescript": "~5.8.3"
+  },
+  "engines": {
+    "node": ">=24 <25"
   }
 }

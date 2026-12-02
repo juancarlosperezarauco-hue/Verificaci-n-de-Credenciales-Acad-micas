@@ -2,6 +2,9 @@ import { Routes } from '@angular/router';
 import { studentGuard, permissionGuard } from './core/auth.guard';
 
 export const routes: Routes = [
+  {path:'superadmin/readiness',canActivate:[permissionGuard],data:{roles:['SUPER_ADMIN']},loadComponent:()=>import('./features/account-security/platform-readiness.page').then(m=>m.PlatformReadinessPage)},
+  {path:'superadmin/activate',loadComponent:()=>import('./features/account-security/platform-activation.page').then(m=>m.PlatformActivationPage)},
+  {path:'superadmin/administrators',canActivate:[permissionGuard],data:{roles:['SUPER_ADMIN']},loadComponent:()=>import('./features/account-security/platform-administrators.page').then(m=>m.PlatformAdministratorsPage)},
   {path:'mfa/recovery',loadComponent:()=>import('./features/account-security/mfa-recovery.page').then(m=>m.MfaRecoveryPage)},
   {path:'superadmin/mfa-recovery',canActivate:[permissionGuard],data:{roles:['SUPER_ADMIN']},loadComponent:()=>import('./features/account-security/mfa-recovery-review.page').then(m=>m.MfaRecoveryReviewPage)},
   {path:'organization/imports',canActivate:[permissionGuard],data:{permission:'ACADEMIC_MANAGE'},loadComponent:()=>import('./features/academic/academic-import.page').then(m=>m.AcademicImportPage)},

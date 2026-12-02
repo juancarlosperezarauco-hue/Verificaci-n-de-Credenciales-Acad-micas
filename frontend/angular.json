@@ -1,5 +1,5 @@
 {
-  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "$schema": "https://raw.githubusercontent.com/angular/angular-cli/20.3.42/packages/angular/cli/lib/config/schema.json",
   "version": 1,
   "cli": {
     "packageManager": "npm"
