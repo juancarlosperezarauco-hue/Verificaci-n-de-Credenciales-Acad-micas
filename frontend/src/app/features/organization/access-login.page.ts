@@ -25,7 +25,7 @@ import { MfaRecoveryApi } from '../../core/mfa-recovery.api';
  @if(error()){<p class="org-error mt-5" role="alert">{{error()}}</p>}
  <button class="org-primary mt-6 w-full" [disabled]="form.invalid||loading()">{{loading()?'Ingresando…':'Ingresar'}}</button>
  @if(!platform){<p class="mt-6 text-sm text-slate-600">¿Primera vez? <a routerLink="/register" class="org-link">Registra tu institución</a></p><a routerLink="/superadmin/login" class="org-link mt-5 inline-block text-xs">Acceso de superadministración</a>}
- @else{<a routerLink="/login" class="org-link mt-5 inline-block">Volver al acceso institucional</a>}
+ @else{<a routerLink="/superadmin/activate" class="org-link mt-5 block">Activar una invitación de superadministración</a><a routerLink="/login" class="org-link mt-5 inline-block">Volver al acceso institucional</a>}
  </form>}@else{
  <form [formGroup]="codeForm" (ngSubmit)="verifyMfa()" class="org-card"><p class="org-eyebrow">Segundo factor</p><h2 class="mt-3 text-2xl font-bold">Confirma tu acceso</h2><p class="mt-4 text-slate-600">Introduce un código nuevo de tu aplicación autenticadora o uno de tus códigos de recuperación.</p>
  <label class="org-label mt-5">Código de autenticación o recuperación<input class="org-input" formControlName="code" autocomplete="one-time-code" maxlength="64"></label>
