@@ -32,6 +32,9 @@ app=(docker compose --env-file "$private_env" --env-file "$demo_env" -f compose.
 source deploy/aws/database-role-options.sh
 configure_database_role_options
 app+=("${DATABASE_ROLE_OPTIONS[@]}")
+source deploy/aws/smtp-options.sh
+configure_smtp_options
+app+=("${SMTP_OPTIONS[@]}")
 "${app[@]}" config --quiet
 "${app[@]}" build backend
 "${app[@]}" up -d --no-deps --wait --wait-timeout 240 backend

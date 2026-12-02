@@ -11,6 +11,9 @@ app=(docker compose --env-file /etc/credenciales/private.env -f compose.aws-priv
 source deploy/aws/database-role-options.sh
 configure_database_role_options
 app+=("${DATABASE_ROLE_OPTIONS[@]}")
+source deploy/aws/smtp-options.sh
+configure_smtp_options
+app+=("${SMTP_OPTIONS[@]}")
 "${app[@]}" up -d --no-deps --wait --wait-timeout 240 backend
 "${app[@]}" restart frontend
 "${app[@]}" up -d --no-deps --wait --wait-timeout 120 frontend
