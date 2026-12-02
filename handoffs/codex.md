@@ -1,4 +1,9 @@
-# Entrega más reciente — 01/12/2026
+# Entrega más reciente — 02/12/2026
+
+[Invitaciones de superadministración, preparación SMTP y cierre de dependencia vulnerable](codex-platform-completion-2026-12-02.md).
+Contiene resumen, archivos, V25, endpoints, pruebas ejecutadas, riesgos, commits y referencia al estado de integración/despliegue.
+
+# Entrega anterior — 01/12/2026
 
 [Recuperación MFA con dos revisores, APK 0.3.0 y validación del piloto](codex-mfa-recovery-2026-12-01.md).
 Incluye el resumen, archivos, migración V24, endpoints, pruebas, riesgos y commit
