@@ -5,10 +5,10 @@ import {assessAudit} from '../audit-dependencies.mjs';
 const entry={severity:'high',via:[{url:'https://github.com/advisories/GHSA-25mm-r35j-6hgm'}]};
 const report={metadata:{vulnerabilities:{high:1,critical:0}},vulnerabilities:{tar:entry}};
 const now=new Date('2026-12-01T12:00:00Z');
-test('retains the raw high finding and applies only the reviewed build-only condition',()=>{
-  const result=assessAudit(report,true,now);assert.equal(result.rawCounts.high,1);assert.equal(result.conditional.length,1);assert.equal(result.unresolved.length,0);
+test('retains the raw high finding and rejects the former build-only exception',()=>{
+  const result=assessAudit(report,true,now);assert.equal(result.rawCounts.high,1);assert.equal(result.conditional,undefined);assert.equal(result.unresolved.length,1);
 });
-test('changed or unverified consumers and expired exceptions fail closed',()=>{
+test('legacy guard arguments cannot enable a security exception',()=>{
   assert.equal(assessAudit(report,false,now).unresolved.length,1);
   assert.equal(assessAudit(report,true,new Date('2026-12-16T00:00:00Z')).unresolved.length,1);
 });

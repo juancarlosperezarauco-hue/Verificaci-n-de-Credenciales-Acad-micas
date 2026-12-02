@@ -1,59 +1,17 @@
-# Frontend
+# Frontend de credenciales académicas
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.11.
+Angular 20 y TypeScript 5.8. Node 24, requerido por la dependencia de lectura QR instalada. Se usan los builders oficiales `@angular/build` con el lanzador oficial `@angular-devkit/architect-cli` 0.2003.42. Las opciones y configuraciones permanecen en `angular.json`.
 
-## Development server
-
-To start a local development server, run:
-
-```bash
-ng serve
+```sh
+npm ci
+npm start
+npm test -- --no-watch --browsers=ChromeHeadless
+npm run build
+npm run audit:security
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Para desactivar opciones booleanas con Architect, usar `--no-watch` en lugar de `--watch=false`. `npm start` sirve la aplicación y utiliza `proxy.conf.json`. La compilación de producción y sus archivos gzip se guardan en `dist/frontend`. Para recompilar automáticamente en desarrollo: `npm run watch`.
 
-## Code scaffolding
+Para una configuración de Architect específica: `npm run architect -- frontend:build:development`. Las opciones se validan con los esquemas oficiales de cada builder. Los comandos de generación y de instalación de paquetes de Angular CLI no forman parte de las herramientas de este repositorio.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+El lanzador completo `@angular/cli` se retiró el 02/12/2026 porque incorporaba `pacote`, `node-gyp` y una versión de `tar` con avisos de seguridad sin una actualización compatible. No se reemplazó `tar` por una versión con API incompatible. La aplicación conserva Angular 20 y los mismos builders de compilación, pruebas y servidor. La auditoría bloquea todos los avisos altos/críticos, también los de desarrollo; ya no existe excepción temporal para `tar`.

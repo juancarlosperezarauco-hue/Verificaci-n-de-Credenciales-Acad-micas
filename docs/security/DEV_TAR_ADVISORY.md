@@ -1,5 +1,7 @@
 # Condición temporal del extractor de archivos de las herramientas web
 
+**Cerrada el 02/12/2026.** Se retiró Angular CLI completo y su cadena `pacote`/`node-gyp`/`tar`; compilación, pruebas y servidor utilizan el lanzador oficial `@angular-devkit/architect-cli` 0.2003.42 y conservan los builders de Angular 20. La auditoría actual informa cero hallazgos y bloquea todos los altos/críticos, sin la excepción descrita abajo. Node 24 se utiliza en el equipo, la imagen de compilación y CI, conforme a los requisitos de la biblioteca QR instalada. El texto siguiente documenta la decisión histórica del 01/12/2026 y ya no describe la política vigente.
+
 El 01/12/2026 npm comenzó a clasificar GHSA-25mm-r35j-6hgm como alta en tar 7.5.22,
 usado solo por las herramientas de desarrollo. La biblioteca sigue sin parche en
 esta rama. No se afirma que un audit bruto esté limpio ni se oculta el hallazgo.
