@@ -51,3 +51,11 @@ ficticias ni secretos al despliegue, y no se contratan servicios externos.
   La aceptación de una institución, un teléfono físico, credenciales de proveedores,
   certificado institucional y elección de red blockchain son requisitos externos.
   No se sustituirán por resultados simulados presentados como reales.
+# Ajuste de herramientas de compilación (2026-12-02)
+
+La auditoría detectó nuevos avisos altos de `tar` en la cadena de instalación y generación de Angular CLI. `tar` 8 modifica la API de streams y no es compatible con los consumidores instalados; no se impondrá mediante un override.
+
+El frontend conservará Angular 20, los builders oficiales `@angular/build`, `angular.json` y los comandos `npm start`, `npm test` y `npm run build`. Se sustituirá únicamente el lanzador completo de Angular CLI por el lanzador oficial `@angular-devkit/architect-cli` de la misma versión 20.3.42. El proyecto no necesita las funciones de instalación de paquetes ni de generación de proyectos de Angular CLI para compilar, servir o probar esta aplicación existente.
+
+El control de dependencias retirará la excepción temporal de `tar`: todo hallazgo alto o crítico será bloqueante, también en dependencias de desarrollo. La sustitución debe superar compilación de producción, 152 pruebas Angular, arranque del servidor de desarrollo y auditoría sin altos/críticos. No se cambiarán las APIs de la aplicación ni la versión principal de Angular.
+
