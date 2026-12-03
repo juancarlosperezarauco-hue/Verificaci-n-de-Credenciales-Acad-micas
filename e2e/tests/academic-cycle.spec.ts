@@ -7,7 +7,7 @@ import { call, organizationProfile, verifyEmail, base } from '../support/audit-a
 const fixture = JSON.parse(readFileSync(
   resolve(import.meta.dirname, '../test-results/fixture.json'), 'utf8'));
 test.use({ trace: 'off', screenshot: 'off' });
-test('two institutions share one student identity while review, signed replacement and consent stay isolated',
+test('piloto UAGRM ficticio: identidad global, revisión, reemplazo firmado y aislamiento',
   async ({ request }, info) => {
     test.skip(info.project.name !== 'desktop', 'Service acceptance is exercised once.');
     test.setTimeout(120_000);
@@ -15,11 +15,11 @@ test('two institutions share one student identity while review, signed replaceme
     const platform = await call('/api/auth/platform/login', {
       email: fixture.superEmail, password: fixture.superPassword,
     });
-    async function institution() {
+    async function institution(name='Institución ficticia de aceptación') {
       const suffix = randomUUID(), email = 'admin-' + suffix + '@example.test', slug = 'accept-' + suffix;
       const registered = await call('/api/auth/organizations/register', {
         organizationSlug: slug, password,
-        profile: organizationProfile('Institución ficticia de aceptación', email, suffix),
+        profile: organizationProfile(name, email, suffix),
       }, null, 'POST', 201);
       await call('/api/students', null, registered.token, 'GET', 403);
       await call('/api/platform/organizations/' + registered.tenantId + '/status', {
@@ -27,7 +27,7 @@ test('two institutions share one student identity while review, signed replaceme
       }, platform.token, 'PATCH');
       return { ...(await call('/api/auth/login', { organizationSlug: slug, email, password })), slug };
     }
-    const admin = await institution(), other = await institution();
+    const admin = await institution('UAGRM — ENSAYO FICTICIO'), other = await institution();
     const email = 'student-' + randomUUID() + '@example.test';
     const student = await call('/api/auth/student/register', { email, password }, null, 'POST', 201);
     expect((await call('/api/me/profile', null, student.token, 'GET')).profileComplete).toBe(false);
@@ -121,4 +121,5 @@ test('two institutions share one student identity while review, signed replaceme
     await call('/api/institution/academic/records/' + record.id, { status: 'WITHDRAWN' }, admin.token, 'PATCH', 404);
     const own = await call('/api/me/credentials/page', null, student.token, 'GET');
     expect(own.total).toBe(2);
+    await info.attach('piloto-uagrm-resultado-automatico',{body:Buffer.from(JSON.stringify({fixture:'FICTIONAL',institutionAcceptance:'PENDING',passedChecks:['organization-onboarding-and-approval','one-global-student-two-institutions','cross-tenant-denials','academic-record-completion','independent-review-and-approval','observation-and-resubmission','test-signature-and-idempotent-issuance','private-pdf-download','original-file-verified','altered-file-rejected','replacement-revokes-original','historical-pdf-preserved','consent-withdrawal-denies-institutional-access']},null,2)),contentType:'application/json'});
   });

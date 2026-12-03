@@ -18,6 +18,10 @@ public final class OperationalRateLimitFilter extends OncePerRequestFilter {
             return new Budget("identity-analysis","IDENTITY_REVIEW",10,30);
         if(method.equals("POST")&&path.matches("/api/credentials/[0-9a-fA-F-]{36}/generate-document"))
             return new Budget("pdf-generation","CREDENTIAL_CREATE",15,60);
+        if(method.equals("POST")&&path.equals("/api/institution/templates/preview"))
+            return new Budget("template-preview","TEMPLATE_MANAGE",15,45);
+        if(method.equals("GET")&&path.matches("/api/institution/templates/[0-9a-fA-F-]{36}/preview"))
+            return new Budget("template-preview","TEMPLATE_VIEW",15,45);
         if(method.equals("POST")&&path.matches("/api/credentials/[0-9a-fA-F-]{36}/sign"))
             return new Budget("pdf-signing","CREDENTIAL_SIGN",15,60);
         return null;

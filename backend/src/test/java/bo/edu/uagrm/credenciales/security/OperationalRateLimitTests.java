@@ -37,4 +37,13 @@ class OperationalRateLimitTests {
         filter.doFilter(new MockHttpServletRequest("GET","/api/institution/reports/credentials"),new MockHttpServletResponse(),new MockFilterChain());
         verify(limiter,never()).take(anyString(),anyString(),anyInt(),anyInt());
     }
+    @Test void savedAndDraftPreviewsShareTheSameUserBudget()throws Exception{
+        authenticate(Set.of("TEMPLATE_MANAGE","TEMPLATE_VIEW"));when(limiter.enabled()).thenReturn(true);
+        when(limiter.take(eq("template-preview:user"),anyString(),eq(15),eq(60))).thenReturn(new AuthRateLimiter.Decision(false,21));
+        for(var request:List.of(new MockHttpServletRequest("POST","/api/institution/templates/preview"),new MockHttpServletRequest("GET","/api/institution/templates/"+UUID.randomUUID()+"/preview"))){
+            var response=new MockHttpServletResponse();var chain=new MockFilterChain();filter.doFilter(request,response,chain);
+            assertEquals(429,response.getStatus());assertEquals("21",response.getHeader("Retry-After"));assertNull(chain.getRequest());
+        }
+        verify(limiter,times(2)).take(eq("template-preview:user"),anyString(),eq(15),eq(60));
+    }
 }

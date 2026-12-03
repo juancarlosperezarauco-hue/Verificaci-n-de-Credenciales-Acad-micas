@@ -1,0 +1,9 @@
+export interface TemplatePreset {id:string;label:string;name:string;credentialType:string;heading:string;bodyText:string;orientation:string;}
+/** Editable starting text; an institution must review it before using a version. */
+export const TEMPLATE_PRESETS:readonly TemplatePreset[]=[
+  {id:'participation',label:'Certificado',name:'Certificado de participación',credentialType:'CERTIFICADO',heading:'Certificado de participación',bodyText:'Por su participación en {{programName}}, en el marco de {{documentTitle}}. Se extiende el presente certificado conforme a los registros de {{institutionName}}.',orientation:'LANDSCAPE'},
+  {id:'diploma',label:'Diploma',name:'Diploma de aprobación',credentialType:'DIPLOMA',heading:'Diploma de aprobación',bodyText:'Por haber completado satisfactoriamente {{programName}}, correspondiente a {{documentTitle}}, de acuerdo con los requisitos y registros de {{institutionName}}.',orientation:'LANDSCAPE'},
+  {id:'title',label:'Título',name:'Título académico',credentialType:'TITULO',heading:'Título académico',bodyText:'Por haber cumplido los requisitos académicos de {{programName}}, correspondientes a {{documentTitle}}, según los registros y la aprobación de {{institutionName}}.',orientation:'PORTRAIT'},
+  {id:'recognition',label:'Reconocimiento',name:'Reconocimiento institucional',credentialType:'RECONOCIMIENTO',heading:'Reconocimiento',bodyText:'En reconocimiento a su contribución en {{programName}}, por {{documentTitle}}. {{institutionName}} deja constancia de este reconocimiento en sus registros.',orientation:'LANDSCAPE'},
+  {id:'record',label:'Constancia',name:'Constancia académica',credentialType:'CONSTANCIA',heading:'Constancia académica',bodyText:'{{institutionName}} hace constar su participación en {{programName}}, correspondiente a {{documentTitle}}, de acuerdo con la información registrada en el expediente académico.',orientation:'PORTRAIT'},
+];

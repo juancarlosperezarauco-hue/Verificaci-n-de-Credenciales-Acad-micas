@@ -43,6 +43,7 @@ public class CredentialPdfService {
         Tenant t = c.getTenant();
         Color primary = Color.decode(t.getPrimaryColor()),
                 accent = Color.decode(t.getAccentColor());
+        Color primaryInk = readableInk(primary), accentInk = readableInk(accent);
         var page =
                 template != null && template.getOrientation().equals("PORTRAIT")
                         ? PageSize.A4
@@ -72,6 +73,8 @@ public class CredentialPdfService {
         body.setPadding(20);
         body.setBorderWidth(2);
         body.setBorderColor(primary);
+        body.setMinimumHeight(page.getHeight() - 60);
+        body.setVerticalAlignment(Element.ALIGN_MIDDLE);
         if (t.getLogoObjectKey() != null)
             try {
                 var logo = Image.getInstance(storage.load(t.getLogoObjectKey()));
@@ -80,7 +83,7 @@ public class CredentialPdfService {
                 body.addElement(logo);
             } catch (Exception ignored) {
             }
-        body.addElement(center(t.getName(), 18, Font.BOLD, primary, 4));
+        body.addElement(center(t.getName(), 18, Font.BOLD, primaryInk, 4));
         body.addElement(
                 center(
                         template == null
@@ -88,11 +91,11 @@ public class CredentialPdfService {
                                 : TemplateService.render(template.getHeading(), values),
                         24,
                         Font.BOLD,
-                        primary,
+                        primaryInk,
                         8));
         body.addElement(
                 center("Se otorga el presente documento a", 12, Font.NORMAL, Color.DARK_GRAY, 8));
-        body.addElement(center(c.getHolderName(), 22, Font.BOLD, accent, 7));
+        body.addElement(center(c.getHolderName(), 22, Font.BOLD, accentInk, 7));
         body.addElement(
                 center(
                         template == null
@@ -161,6 +164,21 @@ public class CredentialPdfService {
         document.add(frame);
         document.close();
         return output.toByteArray();
+    }
+
+    /** Keep the brand hue while ensuring readable text against white paper. */
+    static Color readableInk(Color brand) {
+        Color ink = brand;
+        for (int i = 0; i < 32; i++) {
+            double luminance = 0.2126 * linear(ink.getRed()) + 0.7152 * linear(ink.getGreen()) + 0.0722 * linear(ink.getBlue());
+            if (1.05 / (luminance + 0.05) >= 4.5) return ink;
+            ink = new Color((int)(ink.getRed() * 0.82), (int)(ink.getGreen() * 0.82), (int)(ink.getBlue() * 0.82));
+        }
+        return Color.BLACK;
+    }
+    private static double linear(int channel) {
+        double value = channel / 255.0;
+        return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
     }
 
     private Paragraph center(String text, float size, int style, Color color, float before) {

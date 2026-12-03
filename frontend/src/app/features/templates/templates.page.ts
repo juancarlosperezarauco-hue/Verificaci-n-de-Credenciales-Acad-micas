@@ -1,21 +1,119 @@
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize } from 'rxjs';
-import { TemplatesApi, DocumentTemplate } from './templates.api';
-import { OrganizationApi } from '../organization/organization.api';
-import { cycleError, downloadBlob } from '../academic/academic.api';
-@Component({imports:[ReactiveFormsModule],template:`
- <section class="org-page"><p class="org-eyebrow">Documentos institucionales</p><h1 class="org-title">Plantillas versionadas</h1><p class="org-description">Configura texto y orientación. Cada nueva versión conserva las anteriores y los documentos ya emitidos.</p>@if(error()){<p role="alert" class="org-error mt-5">{{error()}}</p>}@if(notice()){<p role="status" class="org-success mt-5">{{notice()}}</p>}
- <div class="mt-7 grid gap-6 lg:grid-cols-2">@if(access.can('TEMPLATE_MANAGE')){<form class="org-card h-fit" [formGroup]="form" (ngSubmit)="save()"><h2 class="text-xl font-bold">{{previous()?'Nueva versión de plantilla':'Crear plantilla'}}</h2><label class="org-label mt-5">Nombre de la plantilla<input class="org-input" formControlName="name" maxlength="140"></label><div class="mt-4 grid gap-4 sm:grid-cols-2"><label class="org-label">Tipo<select class="org-input" formControlName="credentialType"><option value="CERTIFICADO">Certificado</option><option value="DIPLOMA">Diploma</option><option value="TITULO">Título</option><option value="RECONOCIMIENTO">Reconocimiento</option><option value="CONSTANCIA">Constancia</option></select></label><label class="org-label">Orientación<select class="org-input" formControlName="orientation"><option value="LANDSCAPE">Horizontal</option><option value="PORTRAIT">Vertical</option></select></label></div><label class="org-label mt-4">Encabezado<input class="org-input" formControlName="heading" maxlength="180"></label><label class="org-label mt-4">Texto del documento<textarea class="org-input min-h-40" formControlName="bodyText" maxlength="3000"></textarea></label><div class="mt-4 rounded-xl bg-slate-50 p-4"><p class="text-xs font-semibold text-slate-600">Variables permitidas (texto plano)</p><div class="mt-3 flex flex-wrap gap-2">@for(v of variables;track v){<code class="rounded bg-white p-1 text-xs">{{'{{'+v+'}}'}}</code>}</div><p class="org-hint">La vista previa comprueba que el texto cabe en una página. No se admite HTML ni código ejecutable.</p></div><div class="mt-5 flex flex-wrap gap-3"><button class="org-primary" [disabled]="busy()||form.invalid">Guardar versión</button><button type="button" class="org-secondary" [disabled]="busy()" (click)="reset()">Limpiar</button></div></form>}
- <section><h2 class="text-2xl font-bold">Versiones disponibles</h2>@if(loading()){<p class="mt-5" role="status">Cargando…</p>}@for(t of templates();track t.id){<article class="org-card mt-4"><div class="flex flex-wrap justify-between gap-3"><h3 class="font-bold">{{t.name}} · v{{t.version}}</h3><span class="org-badge">{{t.active?'Disponible':'Archivada'}}</span></div><p class="mt-3 text-sm text-slate-500">{{t.credentialType}} · {{t.orientation==='LANDSCAPE'?'Horizontal':'Vertical'}}</p><p class="mt-3 font-semibold">{{t.heading}}</p><p class="mt-3 whitespace-pre-wrap text-sm text-slate-600">{{t.bodyText}}</p><div class="mt-5 flex flex-wrap gap-3"><button class="org-secondary" [disabled]="busy()" (click)="preview(t)">Vista previa PDF</button>@if(access.can('TEMPLATE_MANAGE')){<button class="org-secondary" [disabled]="busy()" (click)="copy(t)">Crear nueva versión</button><button class="org-link" [disabled]="busy()" (click)="toggle(t)">{{t.active?'Archivar versión':'Habilitar versión'}}</button>}</div></article>}@empty{<p class="org-card mt-4 text-slate-500">No hay plantillas. El generador predeterminado sigue disponible.</p>}</section></div></section>`})
-export class TemplatesPage {
- private readonly api=inject(TemplatesApi);readonly access=inject(OrganizationApi);readonly templates=signal<DocumentTemplate[]>([]);readonly previous=signal<string|null>(null);readonly loading=signal(true);readonly busy=signal(false);readonly error=signal('');readonly notice=signal('');readonly variables=['studentName','institutionName','programName','documentTitle','issueDate','verificationCode'];
- readonly form=inject(FormBuilder).nonNullable.group({name:['',Validators.required],credentialType:['CERTIFICADO',Validators.required],heading:['Certificado',Validators.required],bodyText:['Por {{documentTitle}}, correspondiente a {{programName}}.',Validators.required],orientation:['LANDSCAPE',Validators.required]});
- constructor(){this.load();}
- load(){this.loading.set(true);this.api.list().pipe(finalize(()=>this.loading.set(false))).subscribe({next:t=>this.templates.set(t),error:e=>this.error.set(cycleError(e))});}
- reset(){this.previous.set(null);this.form.reset({credentialType:'CERTIFICADO',heading:'Certificado',bodyText:'Por {{documentTitle}}, correspondiente a {{programName}}.',orientation:'LANDSCAPE'});}
- copy(t:DocumentTemplate){this.previous.set(t.id);this.form.setValue({name:t.name,credentialType:t.credentialType,heading:t.heading,bodyText:t.bodyText,orientation:t.orientation});this.notice.set('Se creará una versión nueva. La versión anterior se conserva.');}
- save(){if(this.form.invalid||this.busy())return;this.busy.set(true);this.error.set('');this.api.create({...this.form.getRawValue(),previousVersionId:this.previous()}).pipe(finalize(()=>this.busy.set(false))).subscribe({next:()=>{this.reset();this.notice.set('Versión guardada. Previsualiza el PDF antes de usarla.');this.load();},error:e=>this.error.set(cycleError(e))});}
- preview(t:DocumentTemplate){this.busy.set(true);this.error.set('');this.api.preview(t.id).pipe(finalize(()=>this.busy.set(false))).subscribe({next:pdf=>downloadBlob(pdf,'muestra-sin-validez.pdf'),error:()=>this.error.set('No se pudo generar la muestra. Comprueba el tamaño del texto o ajusta la orientación.')});}
- toggle(t:DocumentTemplate){if(this.busy())return;this.busy.set(true);this.api.activate(t.id,!t.active).pipe(finalize(()=>this.busy.set(false))).subscribe({next:()=>this.load(),error:e=>this.error.set(cycleError(e))});}
+import {Component, DestroyRef, ElementRef, OnDestroy, inject, signal, viewChild} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
+import {FormBuilder, ReactiveFormsModule, Validators} from '@angular/forms';
+import {Observable, finalize} from 'rxjs';
+import {TemplatesApi, DocumentTemplate} from './templates.api';
+import {OrganizationApi} from '../organization/organization.api';
+import {cycleError, downloadBlob} from '../academic/academic.api';
+import {TEMPLATE_PRESETS, TemplatePreset} from './template-presets';
+
+@Component({imports:[ReactiveFormsModule],templateUrl:'./templates.page.html'})
+export class TemplatesPage implements OnDestroy {
+  private readonly api=inject(TemplatesApi);
+  private readonly fb=inject(FormBuilder);
+  private readonly destroyRef=inject(DestroyRef);
+  private readonly sanitizer=inject(DomSanitizer);
+  private readonly dialog=viewChild<ElementRef<HTMLDialogElement>>('previewDialog');
+  private previewUrl:string|null=null;
+  private previewBlob:Blob|null=null;
+  readonly access=inject(OrganizationApi);
+  readonly templates=signal<DocumentTemplate[]>([]);
+  readonly previous=signal<string|null>(null);
+  readonly loading=signal(true);
+  readonly busy=signal(false);
+  readonly error=signal('');
+  readonly notice=signal('');
+  readonly previewSource=signal<SafeResourceUrl|null>(null);
+  readonly previewTitle=signal('Vista previa PDF');
+  readonly presets=TEMPLATE_PRESETS;
+  readonly variables=['studentName','institutionName','programName','documentTitle','issueDate','verificationCode'];
+  readonly form=this.fb.nonNullable.group({
+    name:['',[Validators.required,Validators.maxLength(140)]],
+    credentialType:['CERTIFICADO',Validators.required],
+    heading:['Certificado',[Validators.required,Validators.maxLength(180)]],
+    bodyText:['Por {{documentTitle}}, correspondiente a {{programName}}.',[Validators.required,Validators.maxLength(3000)]],
+    orientation:['LANDSCAPE',Validators.required],
+  });
+  readonly sample=this.fb.nonNullable.group({
+    studentName:['Estudiante de muestra Álvarez',[Validators.required,Validators.maxLength(180)]],
+    programName:['Programa académico de muestra',[Validators.required,Validators.maxLength(180)]],
+    documentTitle:['Actividad formativa de muestra',[Validators.required,Validators.maxLength(220)]],
+  });
+  constructor(){this.load();}
+  load(){
+    this.loading.set(true);
+    this.api.list().pipe(takeUntilDestroyed(this.destroyRef),finalize(()=>this.loading.set(false)))
+      .subscribe({next:t=>this.templates.set(t),error:e=>this.error.set(cycleError(e))});
+  }
+  reset(){
+    this.previous.set(null);
+    this.form.reset({credentialType:'CERTIFICADO',heading:'Certificado',bodyText:'Por {{documentTitle}}, correspondiente a {{programName}}.',orientation:'LANDSCAPE'});
+  }
+  choosePreset(preset:TemplatePreset){
+    if(this.busy()||!this.access.can('TEMPLATE_MANAGE'))return;
+    if(this.form.dirty&&!window.confirm('Se reemplazará el borrador actual por el modelo elegido. ¿Continuar?'))return;
+    this.previous.set(null);
+    const {name,credentialType,heading,bodyText,orientation}=preset;
+    this.form.reset({name,credentialType,heading,bodyText,orientation});
+    this.error.set('');
+    this.notice.set('Modelo cargado como borrador editable. Revisa el texto y la muestra PDF antes de guardar.');
+  }
+  copy(template:DocumentTemplate){
+    this.previous.set(template.id);
+    this.form.setValue({name:template.name,credentialType:template.credentialType,heading:template.heading,bodyText:template.bodyText,orientation:template.orientation});
+    this.form.markAsDirty();
+    this.notice.set('Se creará una versión nueva. La versión anterior se conserva.');
+  }
+  save(){
+    if(this.form.invalid||this.busy()||!this.access.can('TEMPLATE_MANAGE'))return;
+    this.run(this.api.create({...this.form.getRawValue(),previousVersionId:this.previous()}),()=>{
+      this.reset();this.notice.set('Versión guardada. Revisa la muestra y solicita la conformidad institucional antes de utilizarla.');this.load();
+    });
+  }
+  previewDraft(){
+    if(this.form.invalid||this.sample.invalid||this.busy()||!this.access.can('TEMPLATE_MANAGE')){this.form.markAllAsTouched();this.sample.markAllAsTouched();return;}
+    this.run(this.api.previewDraft({template:{...this.form.getRawValue(),previousVersionId:this.previous()},...this.sample.getRawValue()}),pdf=>{
+      void this.showPreview(pdf,'Muestra del borrador — sin guardar');
+    });
+  }
+  preview(template:DocumentTemplate){
+    if(this.busy())return;
+    this.run(this.api.preview(template.id),pdf=>{void this.showPreview(pdf,template.name+' · v'+template.version);});
+  }
+  private async showPreview(pdf:Blob,title:string){
+    try{
+      if(pdf.type.split(';')[0]!=='application/pdf'||await pdf.slice(0,5).text()!=='%PDF-')throw new Error('Invalid preview');
+      if(this.destroyRef.destroyed)return;
+      this.closePreview();
+      this.previewBlob=pdf;
+      this.previewUrl=URL.createObjectURL(pdf);
+      // Only a verified PDF Blob generated by our authenticated preview endpoint is embedded.
+      this.previewSource.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.previewUrl));
+      this.previewTitle.set(title);
+      this.dialog()?.nativeElement.showModal();
+    }catch{this.error.set('No se pudo abrir la muestra PDF. Intenta generar la vista previa nuevamente.');}
+  }
+  downloadPreview(){if(this.previewBlob)downloadBlob(this.previewBlob,'muestra-sin-validez.pdf');}
+  closePreview(){
+    if(this.dialog()?.nativeElement.open)this.dialog()?.nativeElement.close();
+    this.previewSource.set(null);this.previewBlob=null;
+    if(this.previewUrl){URL.revokeObjectURL(this.previewUrl);this.previewUrl=null;}
+  }
+  previewClosed(){if(!this.dialog()?.nativeElement.open)this.closePreview();}
+  toggle(template:DocumentTemplate){
+    if(this.busy()||!this.access.can('TEMPLATE_MANAGE'))return;
+    this.run(this.api.activate(template.id,!template.active),()=>this.load());
+  }
+  private run<T>(request:Observable<T>,done:(result:T)=>void){
+    if(this.busy())return;this.busy.set(true);this.error.set('');
+    request.pipe(takeUntilDestroyed(this.destroyRef),finalize(()=>this.busy.set(false))).subscribe({next:done,error:e=>{
+      if(e.error instanceof Blob&&e.status===400){void (e.error as Blob).text().then((text:string)=>{
+        if(this.destroyRef.destroyed)return;
+        try{this.error.set(JSON.parse(text).message||'Revisa los datos y reduce el texto si no cabe en una página.');}
+        catch{this.error.set('Revisa los datos y reduce el texto si no cabe en una página.');}
+      }).catch(()=>{if(!this.destroyRef.destroyed)this.error.set('No se pudo leer la respuesta. Revisa el texto e inténtalo nuevamente.');});}else this.error.set(e.status===429?'Generaste varias muestras seguidas. Espera un momento antes de volver a intentarlo.':cycleError(e));
+    }});
+  }
+  ngOnDestroy(){this.closePreview();this.form.reset();this.sample.reset();}
 }
