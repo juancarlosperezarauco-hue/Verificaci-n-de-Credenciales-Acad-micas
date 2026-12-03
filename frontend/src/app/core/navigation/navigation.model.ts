@@ -45,6 +45,7 @@ export function navigationFor(
     return {
       primary: [
         link('Mi perfil', '/student/account'),
+        link('Compartir credenciales', '/student/share'),
         link('Expediente académico', '/student/academic'),
         link('Mis solicitudes', '/student/requests'),
         link('Notificaciones', '/student/notifications'),

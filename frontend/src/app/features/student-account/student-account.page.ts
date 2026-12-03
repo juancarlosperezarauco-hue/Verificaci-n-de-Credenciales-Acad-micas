@@ -97,6 +97,7 @@ import { StudentDocumentsComponent } from './student-documents.component';
  }@empty{<p class="mt-4 text-slate-500">Todavía no has compartido tus datos.</p>}
  </div>
  </div>
+ <a routerLink="/student/share" class="org-primary mt-7 inline-flex">Compartir mis credenciales por QR</a>
  <app-student-documents />
  }
  </section>`

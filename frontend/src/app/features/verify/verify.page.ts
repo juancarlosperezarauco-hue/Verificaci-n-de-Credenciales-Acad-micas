@@ -9,6 +9,7 @@ import { PublicCredential } from '../../core/models';
 import { cycleError } from '../academic/academic.api';
 @Component({imports:[ReactiveFormsModule,RouterLink,DatePipe],template:`
 <section class="org-page max-w-4xl"><p class="org-eyebrow">Consulta pública</p><h1 class="org-title">Verifica una credencial</h1><p class="org-description">Busca el código del documento o abre su QR. Para comparar el archivo y comprobar su firma, selecciona también el PDF que recibiste.</p>
+<p class="mt-4"><a routerLink="/shared-credentials" class="org-link underline">Verificar una selección de certificados compartida por un estudiante</a></p>
 <form (ngSubmit)="verify()" class="org-card mt-7 flex flex-wrap items-end gap-3"><label class="org-label min-w-0 flex-1">Código de verificación<input [formControl]="code" class="org-input" placeholder="CRED-…" autocomplete="off" maxlength="40"></label><button class="org-primary" [disabled]="code.invalid||loading()">Consultar</button></form>
 @if(loading()){<p role="status" class="mt-5">Consultando…</p>}@if(error()){<p role="alert" class="org-error mt-5">{{error()}}</p>}
 @if(result();as c){<article class="org-card mt-6"><div class="flex flex-wrap items-center gap-4">@if(c.institutionLogoUrl){<img [src]="c.institutionLogoUrl" alt="Logo de la institución emisora" class="size-16 object-contain">}<div><p class="text-sm text-slate-500">Institución emisora</p><h2 class="text-xl font-bold">{{c.organization}}</h2></div></div>

@@ -1,0 +1,27 @@
+<section class="org-page max-w-5xl">
+  <p class="org-eyebrow">Consulta pública · Solo lectura</p><h1 class="org-title">Credenciales compartidas</h1>
+  <p class="org-description">Esta selección reúne únicamente los documentos que su titular decidió mostrar. No da acceso a su cuenta ni a su perfil personal.</p>
+  @if(!result()&&!loading()){
+    <form (ngSubmit)="open()" class="org-card mt-6 flex flex-wrap items-end gap-3"><label class="org-label min-w-0 flex-1">Enlace compartido por el estudiante<input name="share" class="org-input" [(ngModel)]="input" maxlength="2000" autocomplete="off" placeholder="Pega aquí el enlace del QR"></label><button class="org-primary" [disabled]="!input.trim()">Consultar selección</button></form>
+  }
+  @if(loading()){<p role="status" class="mt-6">Consultando documentos seleccionados…</p>}
+  @if(error()){<p role="alert" class="org-error mt-5">{{error()}}</p>}
+  @if(operationError()){<p role="alert" class="org-error mt-5">{{operationError()}}</p>}
+  @if(result();as result){
+    <div class="mt-6 flex flex-wrap items-center justify-between gap-3"><p class="font-semibold">{{result.items.length}} documentos compartidos</p><button type="button" class="org-secondary" [disabled]="loading()||!!working()" (click)="refresh()">Actualizar estados</button></div>
+    @if(result.expiresAt){<p class="org-hint mt-3">Este acceso vence el {{result.expiresAt|date:'dd/MM/yyyy HH:mm'}}.</p>}
+    @for(c of result.items;track c.credentialId){
+      <article class="org-card mt-6" [attr.aria-label]="c.title"><div class="flex items-center gap-4">@if(c.institutionLogoUrl){<img [src]="c.institutionLogoUrl" alt="Logo de la institución emisora" class="size-14 object-contain">}<div class="min-w-0"><p class="text-sm text-slate-500">{{c.organization}}</p><h2 class="mt-1 text-xl font-bold">{{c.title}}</h2></div></div>
+        <dl class="mt-5 grid gap-4 sm:grid-cols-2"><div><dt class="org-hint">Titular que figura en el documento</dt><dd class="font-semibold">{{c.holderName}}</dd></div><div><dt class="org-hint">Tipo y fecha de emisión</dt><dd>{{c.credentialType}} · {{c.issuedAt|date:'dd/MM/yyyy'}}</dd></div><div><dt class="org-hint">Estado del registro</dt><dd class="font-semibold" [class.text-red-700]="c.status==='REVOKED'">{{c.status==='REVOKED'?'Credencial revocada':'Credencial emitida'}}@if(c.revokedAt){ · {{c.revokedAt|date:'dd/MM/yyyy'}}}</dd></div><div><dt class="org-hint">Estado de la institución en la plataforma</dt><dd>{{issuer(c.issuerStatus)}}</dd></div></dl>
+        <p class="mt-4 break-all font-mono text-xs text-slate-500">{{c.verificationCode}}</p>
+        @if(c.testSignature){<p class="mt-4 text-sm font-semibold text-amber-800">Firma con certificado de prueba.</p>}
+        <div class="mt-5 flex flex-wrap items-end gap-4"><button type="button" class="org-primary" [disabled]="!!working()" (click)="download(c)">Descargar PDF original</button><label class="org-label min-w-0 flex-1">Comprobar el PDF que recibiste<input type="file" class="org-input" accept="application/pdf,.pdf" [disabled]="!!working()" (change)="compare($event,c)"></label></div>
+        @if(working()===c.credentialId){<p role="status" class="mt-4">Procesando documento…</p>}
+        @if(checks()[c.credentialId];as check){<div class="org-info mt-4"><p class="font-semibold">{{check.hashMatches?'El archivo coincide exactamente con el PDF registrado.':'El archivo NO coincide con el PDF registrado.'}}</p><p class="mt-2">{{signature(check)}}</p><p class="mt-2 text-sm">Estado al comprobar: {{check.registryStatus==='REVOKED'?'Revocada':'Emitida'}} · Institución {{issuer(check.issuerStatus)}}</p>@if(check.testSignature){<p class="mt-2 text-amber-800">Certificado de firma de prueba.</p>}</div>}
+        @else{<p class="org-hint mt-4">{{c.signatureRecorded?'Firma registrada; falta comprobar el PDF.':'Sin firma criptográfica registrada.'}} Comparación de archivo: pendiente.</p>}
+      </article>
+    }
+    <p class="org-hint mt-6">Comparar un PDF comprueba su integridad y la firma frente al firmante registrado. El estado administrativo de una institución y una firma de prueba no acreditan por sí solos validez legal ni acreditación educativa. PDF de hasta 10 MiB.</p>
+  }
+  <a routerLink="/verify" class="org-link mt-7 inline-block">Verificar un certificado individual</a>
+</section>
