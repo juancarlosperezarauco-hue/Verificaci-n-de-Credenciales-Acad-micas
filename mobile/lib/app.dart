@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/api.dart';
+import 'core/credential_sharing.dart';
 import 'core/navigation.dart';
 import 'features/auth/login_page.dart';
 import 'features/auth/register_page.dart';
@@ -27,6 +28,8 @@ import 'features/history/history_page.dart';
 import 'features/profile/profile_page.dart';
 import 'features/verify/verify_page.dart';
 import 'features/verify/scanner_page.dart';
+import 'features/sharing/student_sharing_page.dart';
+import 'features/sharing/public_sharing_page.dart';
 
 class CredentialApp extends StatefulWidget {
   final AcademicApi api;
@@ -44,6 +47,21 @@ class _AppState extends State<CredentialApp> {
       return accessRedirect(widget.api.session, state.uri.path);
     },
     routes: [
+      GoRoute(
+        path: '/share',
+        builder: (context, state) => StudentSharingPage(api: widget.api),
+      ),
+      GoRoute(
+        path: '/shared-credentials',
+        builder: (context, state) => PublicSharingPage(
+          api: widget.api,
+          initialToken: state.extra is String
+              ? state.extra as String
+              : credentialShareToken(
+                  'https://localhost/shared-credentials#${state.uri.fragment}',
+                ),
+        ),
+      ),
       GoRoute(
         path: '/recover-mfa',
         builder: (context, state) => MfaRecoveryPage(

@@ -18,6 +18,26 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bo.edu.uagrm.credentials/documents")
             .setMethodCallHandler { call, result ->
+                if (call.method == "shareCredentialLink") {
+                    val link = call.argument<String>("url") ?: ""
+                    val uri = android.net.Uri.parse(link)
+                    val token = uri.fragment?.removePrefix("token=") ?: ""
+                    if (link.length > 2000 || uri.scheme != "https" || uri.host.isNullOrEmpty() ||
+                        uri.path != "/shared-credentials" || !token.matches(Regex("[A-Za-z0-9_-]{43}"))) {
+                        result.error("INVALID_LINK", "El enlace no es válido.", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, link)
+                        }, "Compartir mis credenciales"))
+                        result.success(null)
+                    } catch (_: Exception) {
+                        result.error("SHARE_UNAVAILABLE", "No se pudo abrir el menú de compartir.", null)
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method == "pickFile") {
                     if (pending != null) {
                         result.error("BUSY", "Ya hay una selección pendiente.", null)
@@ -39,25 +59,29 @@ class MainActivity : FlutterActivity() {
                     }
                     return@setMethodCallHandler
                 }
-                if (call.method != "savePdf") {
+                if (call.method != "savePdf" && call.method != "saveQr") {
                     result.notImplemented()
                 } else if (pending != null) {
                     result.error("BUSY", "Ya hay un guardado pendiente.", null)
                 } else {
                     val bytes = call.argument<ByteArray>("bytes")
-                    if (bytes == null || bytes.size < 5 || bytes.size > 11 * 1024 * 1024 ||
-                        String(bytes.copyOfRange(0, 4), Charsets.US_ASCII) != "%PDF") {
-                        result.error("INVALID_PDF", "El archivo no es un PDF válido.", null)
+                    val qr = call.method == "saveQr"
+                    val pngHeader = byteArrayOf(137.toByte(), 80, 78, 71, 13, 10, 26, 10)
+                    val valid = bytes != null && if (qr)
+                        bytes.size in 8..(2 * 1024 * 1024) && bytes.copyOfRange(0,8).contentEquals(pngHeader)
+                    else bytes.size in 5..(11 * 1024 * 1024) && String(bytes.copyOfRange(0,4), Charsets.US_ASCII) == "%PDF"
+                    if (!valid) {
+                        result.error("INVALID_FILE", "El archivo recibido no es válido.", null)
                         return@setMethodCallHandler
                     }
-                    val name = (call.argument<String>("name") ?: "credencial.pdf")
+                    val name = (call.argument<String>("name") ?: if(qr) "mis-credenciales-qr.png" else "credencial.pdf")
                         .replace("/", "_").replace("\\", "_").take(120)
                     pending = result
                     pendingBytes = bytes
                     try {
                         startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "application/pdf"
+                            type = if(qr) "image/png" else "application/pdf"
                             putExtra(Intent.EXTRA_TITLE, name)
                         }, saveRequest)
                     } catch (_: Exception) {
@@ -126,7 +150,7 @@ class MainActivity : FlutterActivity() {
             stream.use { it.write(bytes) }
             reply?.success(true)
         } catch (_: Exception) {
-            reply?.error("SAVE_FAILED", "No se pudo guardar el PDF.", null)
+            reply?.error("SAVE_FAILED", "No se pudo guardar el archivo.", null)
         }
     }
 }

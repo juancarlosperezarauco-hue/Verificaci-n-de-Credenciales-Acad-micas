@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/api.dart';
+import '../../core/credential_sharing.dart';
 
 class ScannerPage extends StatefulWidget {
   const ScannerPage({super.key});
@@ -38,7 +39,11 @@ class _ScannerState extends State<ScannerPage> {
           onDetect: (capture) {
             if (done) return;
             for (final barcode in capture.barcodes) {
-              final code = verificationCode(barcode.rawValue ?? '');
+              final raw = barcode.rawValue ?? '';
+              final proof = credentialShareToken(raw);
+              final code = proof == null
+                  ? verificationCode(raw)
+                  : 'SHARE-$proof';
               if (code != null) {
                 done = true;
                 controller.stop();
@@ -47,8 +52,7 @@ class _ScannerState extends State<ScannerPage> {
               }
             }
             setState(
-              () => error =
-                  'Este QR no contiene un código de credencial CRED válido.',
+              () => error = 'Este QR no contiene una credencial o selección compartida válida.',
             );
           },
         ),

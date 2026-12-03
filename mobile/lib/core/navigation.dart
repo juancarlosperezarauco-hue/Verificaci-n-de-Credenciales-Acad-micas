@@ -9,6 +9,7 @@ String? accessRedirect(AcademicSession session, String path) {
     '/recover-mfa',
     '/server',
     '/verify',
+    '/shared-credentials',
     '/scan',
   };
   if (!session.signedIn) return public.contains(path) ? null : '/login';
@@ -23,6 +24,7 @@ String? accessRedirect(AcademicSession session, String path) {
   if (session.isStudent) {
     return {
           '/history',
+          '/share',
           '/profile',
           '/consents',
           '/requests',
