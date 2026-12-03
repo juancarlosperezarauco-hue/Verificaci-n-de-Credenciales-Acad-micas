@@ -231,11 +231,11 @@ jobs:
           E2E_COMPOSE_ENV: ../.local-backups/ci.env
       - run: npm test
         working-directory: e2e
-      # Browser verification and the two load scenarios share one socket source.
-      # Start a fresh public 60/min window instead of weakening the real limiter.
-      # The following workloads use 20 + 30 public requests, below that budget.
-      - name: Separate browser and public load rate-limit windows
-        run: sleep 60
+      # Independent scenarios share one socket source and registration budget.
+      # Reset only attempt fixtures in the verified disposable database. The
+      # server's real rate limiter remains enabled with its normal limits.
+      - name: Isolate load scenario counters without changing business data
+        run: python3 scripts/reset-audit-rate-limits.py --isolated-ci
       - name: Measure bounded audit baseline
         run: node ../scripts/load-audit.mjs
         working-directory: e2e
