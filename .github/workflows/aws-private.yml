@@ -25,6 +25,8 @@ jobs:
           }
       - name: Check private network boundaries and key lifecycle
         run: python3 -m unittest discover -s deploy/aws/tests -v
+      - name: Check private Gmail probe without connecting or sending messages
+        run: python3 -m unittest discover -s scripts/tests -p test_gmail.py -v
       - name: Check AWS CLI object and single-item array serialization
         shell: pwsh
         run: ./deploy/aws/tests/check-json-arguments.ps1
