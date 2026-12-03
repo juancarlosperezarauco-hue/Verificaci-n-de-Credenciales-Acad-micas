@@ -231,6 +231,11 @@ jobs:
           E2E_COMPOSE_ENV: ../.local-backups/ci.env
       - run: npm test
         working-directory: e2e
+      # Independent scenarios share one socket source and registration budget.
+      # Reset only attempt fixtures in the verified disposable database. The
+      # server's real rate limiter remains enabled with its normal limits.
+      - name: Isolate load scenario counters without changing business data
+        run: python3 scripts/reset-audit-rate-limits.py --isolated-ci
       - name: Measure bounded audit baseline
         run: node ../scripts/load-audit.mjs
         working-directory: e2e

@@ -1,4 +1,8 @@
-# Entrega más reciente — 02/12/2026
+# Entrega más reciente — 03/12/2026
+
+[Selección de credenciales compartidas por QR, web/Android y cierre del piloto](codex-selected-sharing-2026-12-03.md). Incluye V26, endpoints, archivos, pruebas, riesgos y commits.
+
+# Entrega anterior — 02/12/2026
 
 [Invitaciones de superadministración, preparación SMTP y cierre de dependencia vulnerable](codex-platform-completion-2026-12-02.md).
 Contiene resumen, archivos, V25, endpoints, pruebas ejecutadas, riesgos, commits y referencia al estado de integración/despliegue.

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api.dart';
+import '../../core/credential_sharing.dart';
 import '../../shared/workspace.dart';
 import '../../shared/documents.dart';
 
@@ -77,6 +78,11 @@ class _VerifyState extends State<VerifyPage> {
 
   Future<void> lookup() async {
     if (busy) return;
+    final shared = credentialShareToken(code.text);
+    if (shared != null) {
+      context.go('/shared-credentials', extra: shared);
+      return;
+    }
     final value = verificationCode(code.text);
     if (value == null) {
       setState(() => error = 'Escribe un código CRED válido o escanea su QR.');

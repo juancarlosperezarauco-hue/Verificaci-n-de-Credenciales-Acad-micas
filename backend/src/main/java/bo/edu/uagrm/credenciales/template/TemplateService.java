@@ -65,15 +65,9 @@ public class TemplateService {
     }
 
     public View create(UserPrincipal p, Input input) {
-        UUID tenant = access.require(p, "TEMPLATE_MANAGE");
-        validateText(input.heading());
-        validateText(input.bodyText());
+        var row = draft(p, input);
+        UUID tenant = row.tenantId;
         tenants.findLockedById(tenant).orElseThrow(TenantAccess::missing);
-        var row = new DocumentTemplate();
-        row.id = UUID.randomUUID();
-        row.tenantId = tenant;
-        row.familyId = UUID.randomUUID();
-        row.versionNumber = 1;
         if (input.previousVersionId() != null) {
             var previous = require(tenant, input.previousVersionId(), null, false);
             row.familyId = previous.familyId;
@@ -84,6 +78,23 @@ public class TemplateService {
                                     .versionNumber
                             + 1;
         }
+        templates.saveAndFlush(row);
+        audit.record(AuditAction.TEMPLATE_CREATED, tenant, AuditTrail.Resource.TEMPLATE, row.id);
+        return view(row);
+    }
+
+    /** A transient value for preview; never issues or stores a document. */
+    @Transactional(readOnly = true)
+    public DocumentTemplate draft(UserPrincipal p, Input input) {
+        UUID tenant = access.require(p, "TEMPLATE_MANAGE");
+        validateText(input.heading());
+        validateText(input.bodyText());
+        if (input.previousVersionId() != null) require(tenant, input.previousVersionId(), null, false);
+        var row = new DocumentTemplate();
+        row.id = UUID.randomUUID();
+        row.tenantId = tenant;
+        row.familyId = UUID.randomUUID();
+        row.versionNumber = 1;
         row.name = input.name().strip();
         row.credentialType = input.credentialType();
         row.heading = input.heading().strip();
@@ -91,9 +102,7 @@ public class TemplateService {
         row.orientation = input.orientation();
         row.active = true;
         row.createdAt = clock.instant();
-        templates.saveAndFlush(row);
-        audit.record(AuditAction.TEMPLATE_CREATED, tenant, AuditTrail.Resource.TEMPLATE, row.id);
-        return view(row);
+        return row;
     }
 
     public View activate(UserPrincipal p, UUID id, boolean active) {

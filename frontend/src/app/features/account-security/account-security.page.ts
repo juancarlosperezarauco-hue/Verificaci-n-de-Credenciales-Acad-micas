@@ -12,7 +12,8 @@ import { AccountSecurityApi, DeviceSession, MfaSetup, MfaStatus } from '../../co
  @if(error()){<p class="org-error mt-6" role="alert">{{error()}}</p>}
  @if(notice()){<p class="org-success mt-6" role="status">{{notice()}}</p>}
  @if(isAdministrator()){
- <section class="org-card mt-7"><div class="flex flex-wrap items-center justify-between gap-4"><div><h2 class="text-xl font-bold">Autenticación en dos pasos</h2><p class="mt-2 text-slate-600">Protege tu acceso con una aplicación autenticadora.</p></div><span class="org-badge">{{mfa()?.enabled?'MFA habilitado':'MFA sin habilitar'}}</span></div>
+ <section id="multifactor" class="org-card mt-7 scroll-mt-28"><div class="flex flex-wrap items-center justify-between gap-4"><div><h2 class="text-xl font-bold">Autenticación en dos pasos</h2><p class="mt-2 text-slate-600">Protege tu acceso con una aplicación autenticadora.</p></div><span class="org-badge">{{mfa()?.enabled?'MFA habilitado':'MFA sin habilitar'}}</span></div>
+ @if(auth.current()?.role==='SUPER_ADMIN'){<p class="org-info mt-5">Cada persona debe vincular su propio autenticador y guardar sus códigos de respaldo. Para recuperar a un superadministrador se requieren otros dos revisores distintos. Después de activar MFA, puedes <a class="org-link" routerLink="/superadmin/administrators">invitar a los revisores</a>.</p>}
  @if(mfaLoading()){<p role="status" class="mt-5">Consultando configuración…</p>}
  @else if(mfa();as status){
  @if(recoveryCodes().length){<div class="org-info mt-6"><h3 class="font-bold">Guarda tus códigos de recuperación</h3><p class="mt-2 text-sm">Cada código funciona una vez. Solo se muestran ahora: guárdalos en un lugar privado antes de continuar.</p><ul class="mt-4 grid gap-2 font-mono text-sm sm:grid-cols-2">@for(code of recoveryCodes();track code){<li class="break-all rounded bg-white p-2">{{code}}</li>}</ul><button type="button" class="org-primary mt-5" (click)="recoveryCodes.set([])">Ya guardé mis códigos</button></div>}

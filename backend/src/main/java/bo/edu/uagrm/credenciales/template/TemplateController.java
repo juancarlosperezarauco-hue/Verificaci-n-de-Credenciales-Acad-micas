@@ -21,11 +21,21 @@ public class TemplateController {
     private final TemplateService service;
     private final TenantAccess access;
     private final CredentialPdfService pdf;
+    private final TemplatePreviewService previews;
 
-    public TemplateController(TemplateService s, TenantAccess a, CredentialPdfService p) {
+    public TemplateController(TemplateService s, TenantAccess a, CredentialPdfService p, TemplatePreviewService previews) {
         service = s;
         access = a;
         pdf = p;
+        this.previews = previews;
+    }
+
+    @PostMapping("/preview")
+    @PreAuthorize("hasAuthority('TEMPLATE_MANAGE')")
+    ResponseEntity<byte[]> draftPreview(@AuthenticationPrincipal UserPrincipal actor,
+            @Valid @RequestBody TemplatePreviewService.Input input) {
+        return PrivateDownloads.of(new CredentialDtos.StoredDocument(previews.draft(actor,input),
+                "application/pdf","borrador-muestra-sin-validez.pdf"));
     }
 
     @GetMapping

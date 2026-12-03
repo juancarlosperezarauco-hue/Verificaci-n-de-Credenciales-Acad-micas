@@ -1,6 +1,6 @@
 # Credenciales académicas para Android
 
-Flutter 3.50.0 / Dart 3.14.0. Versión 0.3.0 para estudiantes, instituciones y sus
+Flutter 3.50.0 / Dart 3.14.0. Versión 0.4.0 para estudiantes, instituciones y sus
 equipos; también admite administración global con SUPER_ADMIN. STUDENT sigue
 siendo una identidad global y no un trabajador del tenant.
 
@@ -27,6 +27,12 @@ El alta de MFA de un revisor sigue disponible en Seguridad y sesiones de la web.
 La interfaz muestra acciones según `/api/access/me`; el backend impone siempre
 los permisos, el aislamiento y las transiciones. Las organizaciones pendientes
 solo pueden completar sus datos e imagen institucional.
+
+El estudiante puede elegir hasta 200 certificados, filtrarlos por institución/año/tipo y
+compartir una selección fija por QR. Los enlaces tienen vigencia opcional, renovación
+y revocación. El destinatario ve solo esa selección y puede guardar/comparar cada PDF,
+sin acceder al perfil personal. El menú nativo permite compartir el enlace y guardar el
+QR como PNG con margen blanco. Los documentos nuevos no se añaden automáticamente.
 
 La verificación pública incluye lectura QR y comparación del PDF con su hash y
 firma registrados. Los QR solo aportan el código: nunca abren su URL ni envían
@@ -114,3 +120,6 @@ certificados de firma de prueba. Aún se debe validar cámara y selector con un
 teléfono físico del usuario. La administración avanzada (plantillas, custodia de
 certificados reales, auditoría, reportes e importación masiva) permanece en la web.
 Ver el contrato y alcance en [MOBILE_V1](../docs/MOBILE_V1.md).
+
+El código nativo que conserva `setup-mobile.ps1` está en `platform/android/`.
+Los cambios en métodos nativos deben mantenerse también en el árbol Android preparado.

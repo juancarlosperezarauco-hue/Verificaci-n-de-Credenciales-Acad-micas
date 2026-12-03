@@ -21,7 +21,7 @@ export function organizationProfile(name, email, suffix) {
       position: 'Administrador', email, phone: '70000001' },
   };
 }
-export async function verifyEmail(email) {
+export async function verifyEmail(email, authenticatedStudent = null) {
   if (!/@[^@]+\.test$/.test(email)) throw new Error('Solo se permiten destinatarios ficticios .test.');
   const mailpit = 'http://127.0.0.1:18125';
   const deadline = Date.now() + 25_000;
@@ -35,7 +35,7 @@ export async function verifyEmail(email) {
         { signal: AbortSignal.timeout(5000), redirect: 'error' });
       if (!detail.ok) throw new Error('No se pudo leer el correo ficticio.');
       const token = (await detail.json()).Text?.match(/token=([A-Za-z0-9_-]+)/)?.[1];
-      if (token) return call('/api/auth/student/verify-email', { token }, null, 'POST', 204);
+      if (token) return call('/api/auth/student/verify-email', { token }, authenticatedStudent, 'POST', 204);
     }
     await new Promise(resolve => setTimeout(resolve, 500));
   }

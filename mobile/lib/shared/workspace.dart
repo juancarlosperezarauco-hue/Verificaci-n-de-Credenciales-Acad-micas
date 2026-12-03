@@ -22,6 +22,7 @@ class Workspace extends StatelessWidget {
       if (!session.signedIn) ('/login', 'Iniciar sesión', Icons.login),
       if (session.signedIn && session.isStudent) ...[
         ('/history', 'Mi expediente', Icons.folder_outlined),
+        ('/share', 'Compartir mis credenciales', Icons.qr_code_2),
         ('/profile', 'Mi perfil y código', Icons.badge_outlined),
         ('/consents', 'Mis instituciones', Icons.school_outlined),
         ('/requests', 'Solicitudes', Icons.assignment_outlined),
@@ -57,6 +58,7 @@ class Workspace extends StatelessWidget {
           ('/branding', 'Imagen y firma institucional', Icons.palette_outlined),
       ],
       ('/verify', 'Verificar certificado', Icons.verified_outlined),
+      ('/shared-credentials', 'Verificar selección compartida', Icons.qr_code),
       ('/server', 'Servidor de la plataforma', Icons.cloud_outlined),
     ];
     return Scaffold(

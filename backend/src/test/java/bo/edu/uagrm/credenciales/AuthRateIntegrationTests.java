@@ -51,4 +51,17 @@ class AuthRateIntegrationTests {
  @Test void oversizedAuthenticationPayloadIsRejectedBeforeParsing()throws Exception{
   mvc.perform(post("/api/auth/student/login").contentType(MediaType.APPLICATION_JSON).content("x".repeat(8193))).andExpect(status().is(413));
  }
+ @Test void sharedDocumentBudgetCannotBeBypassedByChangingCredentialIds()throws Exception{
+  String token="a".repeat(43);
+  for(int i=0;i<15;i++)mvc.perform(post("/api/public/credential-shares/documents/"+UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("token",token)))).andExpect(status().isNotFound());
+  mvc.perform(post("/api/public/credential-shares/documents/"+UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("token",token)))).andExpect(status().is(429)).andExpect(header().exists("Retry-After"));
+ }
+ @Test void sharingAllowsTheDocumentedTwoHundredIdBodyButSharesOneManagementBudget()throws Exception{
+  var response=mvc.perform(post("/api/auth/student/register").contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(Map.of("email",UUID.randomUUID()+"@example.test","password","SharingRate123!")))).andExpect(status().isCreated()).andReturn().getResponse();
+  String token=json.readTree(response.getContentAsByteArray()).path("token").asText();
+  byte[] body=json.writeValueAsBytes(Map.of("label","漢".repeat(140),"credentialIds",java.util.stream.IntStream.range(0,200).mapToObj(i->UUID.randomUUID()).toList()));assertTrue(body.length>8192);assertTrue(body.length<16384);
+  mvc.perform(post("/api/me/credential-shares").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest());
+  for(int i=0;i<9;i++)mvc.perform(post("/api/me/credential-shares/"+UUID.randomUUID()+"/rotate").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isNotFound());
+  mvc.perform(delete("/api/me/credential-shares/"+UUID.randomUUID()).header("Authorization","Bearer "+token)).andExpect(status().is(429));
+ }
 }

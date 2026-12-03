@@ -12,6 +12,7 @@ import { StudentDocumentsComponent } from './student-documents.component';
  <section class="mx-auto max-w-6xl px-6 py-12">
  <p class="text-blue-700">Mi identidad académica</p><h1 class="mt-3 text-3xl font-bold">{{profile()?.fullName || 'Construye tu perfil estudiantil'}}</h1><a routerLink="/student/security" class="mt-4 inline-block text-blue-700 underline">Seguridad de mi cuenta</a>
  @if(profile(); as person){<p class="mt-3 text-slate-500">Administra tus datos personales y decide qué instituciones pueden vincularte.</p><p class="mt-2 break-all text-xs text-slate-500">Identificador permanente: {{person.id}}</p>}
+ <section class="mt-6 rounded-2xl border border-blue-200 bg-white p-6"><h2 class="text-lg font-bold">Comparte los certificados que elijas</h2><p class="mt-2 text-sm text-slate-600">Selecciona los documentos que deseas mostrar a una empresa u otra persona y genera un QR para verificarlos.</p><a routerLink="/student/share" class="org-primary mt-4 inline-flex">Compartir mis credenciales</a><p class="mt-3 text-xs text-slate-500">El código de búsqueda que aparece abajo sirve para vincularte con instituciones.</p></section>
  @if(error()){<p role="alert" class="mt-4 rounded-xl bg-red-500/10 p-4 text-red-700">{{error()}}</p>}
  @if(profile(); as person){
  @if(!person.profileComplete || editingProfile()){
@@ -97,6 +98,7 @@ import { StudentDocumentsComponent } from './student-documents.component';
  }@empty{<p class="mt-4 text-slate-500">Todavía no has compartido tus datos.</p>}
  </div>
  </div>
+ <a routerLink="/student/share" class="org-primary mt-7 inline-flex">Compartir mis credenciales por QR</a>
  <app-student-documents />
  }
  </section>`
