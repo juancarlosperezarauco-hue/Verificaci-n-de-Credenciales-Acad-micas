@@ -1,8 +1,15 @@
 # Credenciales académicas para Android
 
-Flutter 3.50.0 / Dart 3.14.0. Versión 0.4.0 para estudiantes, instituciones y sus
+Flutter 3.50.0 / Dart 3.14.0. Versión 0.4.1 para estudiantes, instituciones y sus
 equipos; también admite administración global con SUPER_ADMIN. STUDENT sigue
 siendo una identidad global y no un trabajador del tenant.
+
+Pruebas guiadas está disponible desde el acceso y el menú. Muestra versión instalada,
+fabricante/modelo y Android/API sin IMEI, serial ni identificadores. Permite comprobar
+conexión pública y registrar seis resultados manuales de instalación, QR, selección,
+PDF, permisos y red; el diagnóstico automático no los aprueba. El informe local se
+puede copiar o guardar como JSON y no contiene cuentas, tokens ni documentos. Se
+conserva mientras la pantalla permanezca abierta; expórtalo antes de salir.
 
 Estudiante: alta solo con correo y contraseña; perfil posterior con documento,
 fecha, país y región; fotografía; código propio y autorizaciones; CI frente y
