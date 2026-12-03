@@ -37,6 +37,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/actuator/health", "/actuator/health/readiness", "/actuator/health/liveness", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                         .requestMatchers(HttpMethod.POST,"/api/public/credentials/*/check-document").permitAll()
+                        .requestMatchers(HttpMethod.POST,"/api/public/credential-shares/view", "/api/public/credential-shares/documents/*", "/api/public/credential-shares/check-document/*").permitAll()
                         .requestMatchers("/actuator/**").hasRole("SUPER_ADMIN")
                         .requestMatchers("/api/me/**").hasRole("STUDENT")
                         .requestMatchers("/api/platform/**").hasRole("SUPER_ADMIN")

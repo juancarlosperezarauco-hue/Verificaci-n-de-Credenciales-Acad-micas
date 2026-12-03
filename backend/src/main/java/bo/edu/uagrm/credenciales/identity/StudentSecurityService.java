@@ -36,15 +36,18 @@ public class StudentSecurityService {
     private final String frontendUrl;
     private final bo.edu.uagrm.credenciales.security.SessionRegistry sessions;
     private final AuditTrail audit;
+    private final bo.edu.uagrm.credenciales.sharing.CredentialShareRepository credentialShares;
 
     public StudentSecurityService(StudentAccountRepository accounts, StudentAccountTokenRepository tokens,
                                   PasswordEncoder passwords, ApplicationEventPublisher events, ConsentRepository consents,
                                   @Value("${app.frontend-url:http://localhost:4200}") String frontendUrl,
-                                  bo.edu.uagrm.credenciales.security.SessionRegistry sessions,AuditTrail audit) {
+                                  bo.edu.uagrm.credenciales.security.SessionRegistry sessions,AuditTrail audit,
+                                  bo.edu.uagrm.credenciales.sharing.CredentialShareRepository credentialShares) {
         this.accounts=accounts; this.tokens=tokens; this.passwords=passwords;
         this.events=events; this.consents=consents; this.frontendUrl=frontendUrl.replaceAll("/+$", "");
         this.sessions=sessions;
         this.audit=audit;
+        this.credentialShares=credentialShares;
     }
 
     @Transactional(readOnly=true)
@@ -121,6 +124,7 @@ public class StudentSecurityService {
         events.publishEvent(new bo.edu.uagrm.credenciales.identityreview.EvidenceEvents.ProfileChanged(id,true));
         invalidateAll(id);
         consents.revokeAllByStudent(id, Instant.now());
+        credentialShares.revokeForAccount(id, Instant.now());
         audit.record(ACCOUNT_DEACTIVATED,null,ACCOUNT,id);
     }
 
