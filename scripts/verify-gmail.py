@@ -1,4 +1,4 @@
-"""Check Gmail SMTP TLS/authentication from a private file; never sends a message."""
+"""Check Gmail SMTP from a private file; sends only an explicitly requested owner test."""
 import argparse
 from datetime import datetime, timezone
 import json
@@ -8,6 +8,9 @@ import re
 import smtplib
 import ssl
 import stat
+from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
+import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 KEYS = {'SMTP_HOST', 'SMTP_PORT', 'SMTP_USERNAME', 'SMTP_PASSWORD', 'SMTP_FROM'}
@@ -50,7 +53,7 @@ def read_configuration(filename):
     return values
 
 
-def verify(configuration, factory=smtplib.SMTP):
+def verify(configuration, factory=smtplib.SMTP, *, send_test=False):
     report = {'kind': 'gmail-smtp-connection', 'checkedAt': datetime.now(timezone.utc).isoformat(),
               'tcpConnected': False, 'tlsVerified': False, 'authenticated': False,
               'messageSent': False, 'deliveryVerified': False, 'code': 'NOT_CHECKED'}
@@ -65,7 +68,24 @@ def verify(configuration, factory=smtplib.SMTP):
             client.ehlo()
             client.login(configuration['SMTP_USERNAME'], configuration['SMTP_PASSWORD'])
             report['authenticated'] = True
-        report['code'] = 'AUTHENTICATED'
+            report['code'] = 'AUTHENTICATED'
+            if send_test:
+                reference = 'PILOTO-' + uuid.uuid4().hex[:12].upper()
+                message = EmailMessage()
+                message['From'] = configuration['SMTP_FROM']
+                message['To'] = configuration['SMTP_FROM']
+                message['Subject'] = 'Prueba de correo de Credenciales Académicas · ' + reference
+                message['Date'] = formatdate(localtime=False)
+                message['Message-ID'] = make_msgid(domain='gmail.com')
+                message.set_content('Prueba solicitada por el titular para validar el correo de la plataforma.\n'
+                                    'Referencia: ' + reference + '\n'
+                                    'La aceptación SMTP no confirma la recepción. Comprueba la bandeja de entrada y spam.\n'
+                                    'Este mensaje no contiene contraseñas, códigos de acceso ni documentos.\n')
+                refused = client.send_message(message, from_addr=configuration['SMTP_FROM'],
+                                              to_addrs=[configuration['SMTP_FROM']])
+                report['messageSent'] = not bool(refused)
+                report['reference'] = reference
+                report['code'] = 'TEST_ACCEPTED' if report['messageSent'] else 'TEST_REJECTED'
     except smtplib.SMTPAuthenticationError:
         report['code'] = 'AUTHENTICATION_REJECTED'
     except (ssl.SSLError, smtplib.SMTPNotSupportedError):
@@ -81,10 +101,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--env-file', required=True, type=Path)
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--send-test', action='store_true', help='Enviar una prueba únicamente al propio Gmail configurado; no confirma recepción.')
     args = parser.parse_args(argv)
     try:
         configuration = read_configuration(args.env_file)
-        report = verify(configuration)
+        report = verify(configuration, send_test=args.send_test)
     except (ValueError, OSError, UnicodeError):
         report = {'kind': 'gmail-smtp-connection', 'code': 'PRIVATE_CONFIGURATION_REQUIRED',
                   'authenticated': False, 'messageSent': False, 'deliveryVerified': False}
@@ -99,7 +120,7 @@ def main(argv=None):
             print(json.dumps({'code': 'REPORT_NOT_WRITTEN', 'messageSent': False}))
             return 1
     print(json.dumps(report))
-    return 0 if report.get('code') == 'AUTHENTICATED' else 1
+    return 0 if report.get('code') in {'AUTHENTICATED', 'TEST_ACCEPTED'} else 1
 
 
 if __name__ == '__main__':

@@ -56,6 +56,35 @@ class GmailProbeTests(unittest.TestCase):
             self.assertFalse(report['authenticated'])
             self.assertNotIn('private-test-password', json.dumps(report))
 
+    def test_explicit_delivery_test_is_only_to_the_owner_and_does_not_claim_inbox_receipt(self):
+        client = Mock()
+        client.send_message.return_value = {}
+        peer = Mock()
+        peer.__enter__ = Mock(return_value=client)
+        peer.__exit__ = Mock(return_value=False)
+        report = probe.verify(self.configuration(), Mock(return_value=peer), send_test=True)
+        self.assertEqual('TEST_ACCEPTED', report['code'])
+        self.assertTrue(report['messageSent'])
+        self.assertFalse(report['deliveryVerified'])
+        message = client.send_message.call_args.args[0]
+        self.assertEqual('fixture@gmail.com', message['To'])
+        self.assertEqual('fixture@gmail.com', message['From'])
+        self.assertEqual(['fixture@gmail.com'], client.send_message.call_args.kwargs['to_addrs'])
+        self.assertIn(report['reference'], message.get_content())
+        self.assertNotIn('private-test-password', message.as_string())
+        self.assertEqual(['ehlo', 'starttls', 'ehlo', 'login', 'send_message'], [call[0] for call in client.method_calls])
+
+    def test_refused_test_is_not_reported_as_sent(self):
+        client = Mock()
+        client.send_message.return_value = {'fixture@gmail.com': (550, b'private-test-password')}
+        peer = Mock()
+        peer.__enter__ = Mock(return_value=client)
+        peer.__exit__ = Mock(return_value=False)
+        report = probe.verify(self.configuration(), Mock(return_value=peer), send_test=True)
+        self.assertEqual('TEST_REJECTED', report['code'])
+        self.assertFalse(report['messageSent'])
+        self.assertNotIn('private-test-password', json.dumps(report))
+
     def test_only_an_external_regular_private_configuration_is_read(self):
         with tempfile.TemporaryDirectory() as folder:
             filename = self.file(folder)
