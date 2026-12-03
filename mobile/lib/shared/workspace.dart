@@ -60,6 +60,7 @@ class Workspace extends StatelessWidget {
       ('/verify', 'Verificar certificado', Icons.verified_outlined),
       ('/shared-credentials', 'Verificar selección compartida', Icons.qr_code),
       ('/server', 'Servidor de la plataforma', Icons.cloud_outlined),
+      ('/validation', 'Pruebas guiadas', Icons.fact_check_outlined),
     ];
     return Scaffold(
       appBar: AppBar(

@@ -294,6 +294,10 @@ class _LoginState extends State<LoginPage> {
               onPressed: busy ? null : () => context.go('/server'),
               child: const Text('Configurar servidor'),
             ),
+            TextButton(
+              onPressed: busy ? null : () => context.go('/validation'),
+              child: const Text('Pruebas guiadas de esta APK'),
+            ),
           ],
         ),
       ),

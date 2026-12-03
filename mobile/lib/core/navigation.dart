@@ -8,6 +8,7 @@ String? accessRedirect(AcademicSession session, String path) {
     '/recover',
     '/recover-mfa',
     '/server',
+    '/validation',
     '/verify',
     '/shared-credentials',
     '/scan',
