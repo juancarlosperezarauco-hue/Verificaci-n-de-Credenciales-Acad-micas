@@ -69,6 +69,7 @@ export function navigationFor(
       organization: [
         link('Superadministradores', '/superadmin/administrators'),
         link('Preparación del sistema', '/superadmin/readiness'),
+        link('Validación del piloto', '/pilot/validation'),
         link('Auditoría', '/superadmin/audit'),
         link('Correos', '/superadmin/mail'),
         link('Mantenimiento', '/superadmin/security'),
