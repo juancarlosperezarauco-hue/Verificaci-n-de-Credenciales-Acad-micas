@@ -69,7 +69,7 @@ await call('/api/institution/credential-requests/' + request.id + '/actions', {
 }, admin.token);
 mkdirSync(resolve(import.meta.dirname, 'test-results'), { recursive: true });
 writeFileSync(resolve(import.meta.dirname, 'test-results/fixture.json'), JSON.stringify({
-  slug, adminEmail, studentEmail, password, verificationCode: issued.verificationCode,
+  slug, adminEmail, adminToken: admin.token, studentEmail, password, verificationCode: issued.verificationCode,
   tenantId: org.tenantId, superEmail, superPassword,
 }), { mode: 0o600 });
 console.log('Fixtures ficticios preparados por API y Mailpit; credenciales fuera de Git.');

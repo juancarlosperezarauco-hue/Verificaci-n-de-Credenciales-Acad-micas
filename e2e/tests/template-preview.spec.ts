@@ -1,12 +1,17 @@
 import {test,expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {call} from '../support/audit-api.mjs';
 
 const fixture=JSON.parse(readFileSync(resolve(import.meta.dirname,'../test-results/fixture.json'),'utf8'));
 test.use({trace:'off',screenshot:'off'});
 
 test('institution previews editable certificate models without storing a version',async({page},info)=>{
-  await page.goto('/login');await page.getByLabel('Identificador de la organización').fill(fixture.slug);await page.getByLabel('Correo electrónico',{exact:true}).fill(fixture.adminEmail);await page.getByLabel('Contraseña',{exact:true}).fill(fixture.password);await page.getByRole('button',{name:'Ingresar',exact:true}).click();await expect(page).toHaveURL(/\/dashboard$/);
+  const suffix=randomUUID(),email='preview-'+suffix+'@example.test';
+  const role=await call('/api/access/roles',{name:'Preview '+suffix,permissions:['ORGANIZATION_VIEW','TEMPLATE_VIEW','TEMPLATE_MANAGE']},fixture.adminToken,'POST',201);
+  await call('/api/access/users',{fullName:'Responsable ficticio de plantillas',email,password:fixture.password,roleIds:[role.id]},fixture.adminToken,'POST',201);
+  await page.goto('/login');await page.getByLabel('Identificador de la organización').fill(fixture.slug);await page.getByLabel('Correo electrónico',{exact:true}).fill(email);await page.getByLabel('Contraseña',{exact:true}).fill(fixture.password);await page.getByRole('button',{name:'Ingresar',exact:true}).click();await expect(page).toHaveURL(/\/dashboard$/);
   try{
     await page.goto('/organization/templates');await expect(page.getByRole('heading',{level:1,name:'Plantillas de certificados'})).toBeVisible();
     const before=await page.evaluate(async()=>{const session=JSON.parse(sessionStorage.getItem('credential_session')!);const response=await fetch('/api/institution/templates',{headers:{Authorization:'Bearer '+session.token}});if(!response.ok)throw new Error('Template list unavailable');return (await response.json()).length;});

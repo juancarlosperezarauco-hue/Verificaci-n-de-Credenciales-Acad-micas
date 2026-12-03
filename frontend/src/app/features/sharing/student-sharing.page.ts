@@ -36,7 +36,7 @@ export class StudentSharingPage {
   }
   async showQr(result:IssuedShare){
     const url=shareUrl(result.token);this.generated.set({id:result.id,url,qr:'',expiresAt:result.expiresAt,count:result.count});
-    try{const qr=await QRCode.toDataURL(url,{width:400,margin:3,errorCorrectionLevel:'M'});if(this.generated()?.url===url)this.generated.update(current=>current?{...current,qr}:null);}catch{this.message.set('El enlace se creó. Puedes copiarlo; no se pudo dibujar el QR.');}
+    try{const qr=await QRCode.toDataURL(url,{width:400,margin:4,errorCorrectionLevel:'M'});if(this.generated()?.url===url)this.generated.update(current=>current?{...current,qr}:null);}catch{this.message.set('El enlace se creó. Puedes copiarlo; no se pudo dibujar el QR.');}
     this.message.set('Guarda este QR o copia el enlace antes de salir. Para obtener otro después deberás renovar el QR, lo que desactiva el anterior.');
   }
   async copy(){try{const url=this.generated()?.url;if(url)await navigator.clipboard.writeText(url);this.message.set('Enlace copiado. Puedes compartirlo con la persona que verificará tus documentos.');}catch{this.message.set('Selecciona y copia el enlace que aparece debajo del QR.');}}
