@@ -1,4 +1,8 @@
-# Entrega más reciente — 03/12/2026
+# Entrega más reciente — 04/12/2026
+
+[Certificados PDF por estudiante y asistente Gemini para modelos institucionales](codex-certificates-2026-12-04.md). Incluye V29, contratos, archivos, pruebas, límites y commits. PR #21.
+
+# Entrega anterior — 03/12/2026
 
 [Guía de validación web/Android y preparación del cierre de los cinco puntos](codex-pilot-validation-2026-12-03.md). Incluye pruebas, archivos, versiones y acciones humanas pendientes.
 
