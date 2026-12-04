@@ -38,6 +38,18 @@ class WordCertificateModelTests {
             table.getRow(0).getCell(0).setText("{{verificationCode}}");
             doc.createParagraph().createRun().setText("{{qrCode}}");
             doc.createParagraph().createRun().setText("{{additionalFields}}");
+            var logoImage = new BufferedImage(20, 20, BufferedImage.TYPE_INT_RGB);
+            logoImage.setRGB(0, 0, 0xffff0000);
+            var logo = new ByteArrayOutputStream();
+            ImageIO.write(logoImage, "png", logo);
+            doc.createParagraph()
+                    .createRun()
+                    .addPicture(
+                            new ByteArrayInputStream(logo.toByteArray()),
+                            org.apache.poi.xwpf.usermodel.Document.PICTURE_TYPE_PNG,
+                            "logo.png",
+                            org.apache.poi.util.Units.toEMU(20),
+                            org.apache.poi.util.Units.toEMU(20));
             var header = doc.createHeader(org.apache.poi.wp.usermodel.HeaderFooterType.DEFAULT);
             header.createParagraph().createRun().setText("{{institutionName}}");
             byte[] result =
@@ -60,7 +72,11 @@ class WordCertificateModelTests {
                 assertEquals(
                         "CRED-123", rendered.getTables().get(0).getRow(0).getCell(0).getText());
                 assertTrue(rendered.getHeaderList().getFirst().getText().contains("UAGRM"));
-                assertEquals(1, rendered.getAllPictures().size());
+                assertEquals(2, rendered.getAllPictures().size());
+                assertTrue(
+                        rendered.getAllPictures().stream()
+                                .anyMatch(picture ->
+                                        Arrays.equals(logo.toByteArray(), picture.getData())));
                 assertTrue(
                         rendered.getParagraphs()
                                 .get(2)

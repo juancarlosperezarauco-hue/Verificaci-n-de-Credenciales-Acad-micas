@@ -1,6 +1,14 @@
 {
   "exceptions": [
     {
+      "ecosystem": "Maven", "name": "org.springframework:spring-web", "version": "6.2.19", "id": "GHSA-549f-4rpc-3rw9",
+      "aliases": ["CVE-2026-59281"],
+      "expires": "2027-01-15",
+      "reason": "Conditional EscapedErrors HTML-rendering advisory. This API returns JSON, not HTML error views, and does not reference EscapedErrors, Spring RequestContext/BindStatus or JSP tags. RestArchitectureTests enforce those exclusions and JSON validation responses. The dependency remains affected; reevaluate before adding HTML rendering or changing Spring. Spring 6.2.20 requires enterprise support; a Spring 7 migration is outside this feature.",
+      "evidence": "backend/src/test/java/bo/edu/uagrm/credenciales/RestArchitectureTests.java",
+      "reference": "https://spring.io/security/cve-2026-59281/"
+    },
+    {
       "ecosystem": "Maven", "name": "org.springframework:spring-webmvc", "version": "6.2.19", "id": "GHSA-j9f9-w8pj-32f8",
       "aliases": ["CVE-2026-47890"],
       "expires": "2027-01-15",

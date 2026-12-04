@@ -35,6 +35,8 @@ Un módulo institucional para crear actividades, elegir el documento y su modelo
 
 ## Límites y operación
 
+- La auditoría remota detectó CVE-2026-59281 en Spring Web 6.2.19. Se mantiene visible como excepción temporal y exacta por arquitectura: el backend no utiliza EscapedErrors ni vistas HTML, y las pruebas impiden introducir ese uso y comprueban errores JSON. No se declara reparada la biblioteca. La corrección 6.2.20 requiere soporte comercial; revisar la excepción antes de su vencimiento o de añadir vistas HTML. Fuente: https://spring.io/security/cve-2026-59281/.
+
 - Máximo 100 destinatarios por lote y ocho campos adicionales (1200 caracteres combinados por documento).
 - Modelo DOCX hasta 5 MiB; PDF estático de una página. No se admiten macros, vínculos externos, revisiones pendientes ni marcadores en cuadros de texto/controles.
 - Los datos adicionales no modifican el perfil global. Se conservan como instantáneas en cada documento.

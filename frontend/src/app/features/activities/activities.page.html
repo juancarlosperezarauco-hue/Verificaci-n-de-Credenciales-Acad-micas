@@ -74,7 +74,7 @@
         /></label>
         <div class="grid gap-5 sm:grid-cols-2">
           <label class="org-label"
-            >Tipo de actividad<select class="org-input" name="kind" [(ngModel)]="kind">
+            >Tipo de actividad<select aria-label="Tipo de actividad" class="org-input" name="kind" [(ngModel)]="kind">
               <option>Curso</option>
               <option>Taller</option>
               <option>Capacitación</option>
@@ -98,6 +98,7 @@
         <div class="grid gap-5 sm:grid-cols-2">
           <label class="org-label"
             >Tipo de documento<select
+              aria-label="Tipo de documento"
               class="org-input"
               [(ngModel)]="credentialType"
               (ngModelChange)="templateVersionId = ''"
@@ -115,7 +116,7 @@
           /></label>
         </div>
         <label class="org-label"
-          >Modelo del certificado<select class="org-input" [(ngModel)]="templateVersionId">
+          >Modelo del certificado<select aria-label="Modelo del certificado" class="org-input" [(ngModel)]="templateVersionId">
             <option value="">Diseño de la institución</option>
             @for (model of availableModels(); track model.id) {
               <option [value]="model.id">
