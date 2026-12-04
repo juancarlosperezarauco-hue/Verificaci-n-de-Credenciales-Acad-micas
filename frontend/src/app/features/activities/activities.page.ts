@@ -397,7 +397,7 @@ export class ActivitiesPage implements OnDestroy {
         this.deliveryMode() === 'ATTACHED'
           ? 'Destinatarios preparados. Adjunta el PDF terminado de cada estudiante.'
           : rows.length +
-              ' borradores preparados. En Documentos puedes generar los PDF, revisarlos, firmarlos y emitirlos.',
+              ' borradores preparados. Genera, revisa y emite los PDF en esta pantalla.',
       );
       this.step.set(5);
       this.furthestStep.set(5);
