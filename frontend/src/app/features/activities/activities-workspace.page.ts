@@ -31,9 +31,9 @@ export class ActivitiesWorkspacePage {
       path: '/activities',
       permissions: ['ACADEMIC_VIEW', 'ACADEMIC_MANAGE', 'CREDENTIAL_VIEW', 'CREDENTIAL_CREATE'],
     },
-    { label: 'Documentos', path: '/activities/documents', permissions: ['CREDENTIAL_VIEW'] },
+    { label: 'Certificados', path: '/activities/documents', permissions: ['CREDENTIAL_VIEW'] },
     { label: 'Participantes', path: '/activities/participants', permissions: ['STUDENT_VIEW'] },
-    { label: 'Modelos', path: '/activities/templates', permissions: ['TEMPLATE_VIEW'] },
+    { label: 'Diseños', path: '/activities/templates', permissions: ['TEMPLATE_VIEW'] },
     {
       label: 'Importar participantes',
       path: '/activities/imports',

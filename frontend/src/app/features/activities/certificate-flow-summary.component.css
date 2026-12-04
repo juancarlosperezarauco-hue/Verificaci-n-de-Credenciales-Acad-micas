@@ -1,0 +1,69 @@
+:host {
+  display: block;
+  position: sticky;
+  top: 8.5rem;
+}
+.flow-summary {
+  position: static !important;
+}
+@media (max-width: 1100px) {
+  :host {
+    display: none;
+  }
+}
+.flow-summary dt {
+  font-size: 0.72rem;
+  color: #718096;
+}
+.flow-summary {
+  position: sticky;
+  top: 8.5rem;
+  padding: 1.5rem;
+  background: white;
+  border: 1px solid #dfe6f0;
+  border-radius: 0.85rem;
+}
+.flow-summary h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0.5rem 0 1.2rem;
+}
+.summary-course {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.2rem;
+  background: #f4f7fc;
+  border-radius: 0.65rem;
+}
+.summary-course strong {
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.summary-course span {
+  font-size: 0.75rem;
+  color: #718096;
+}
+.flow-summary dl {
+  margin: 1.3rem 0;
+}
+.flow-summary dl > div {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #edf0f5;
+}
+.flow-summary dd {
+  font-size: 0.82rem;
+  font-weight: 550;
+  margin-top: 0.35rem;
+}
+.summary-tip {
+  display: flex;
+  gap: 0.6rem;
+  font-size: 0.76rem;
+  line-height: 1.6;
+  color: #536987;
+}
+@media (max-width: 1100px) {
+  .flow-summary {
+    display: none;
+  }
+}

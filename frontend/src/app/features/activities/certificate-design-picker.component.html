@@ -1,0 +1,70 @@
+<fieldset>
+  <legend class="block font-semibold">¿Cómo quieres prepararlo?</legend>
+  <p class="mb-4 mt-2 text-xs leading-6 text-slate-500">
+    Elige una sola opción. Se mostrarán únicamente los pasos que necesitas.
+  </p>
+  <div class="method-grid">
+    @for (method of choices(); track method.id) {
+      <label class="method-option" [class.selected]="value() === method.id"
+        ><input
+          type="radio"
+          name="certificate-method"
+          [value]="method.id"
+          [checked]="value() === method.id"
+          (change)="methodChanged.emit(method.id)"
+        /><span class="method-icon"><app-ui-icon [name]="method.icon" [size]="22" /></span
+        ><span
+          ><strong>{{ method.title }}</strong
+          ><small>{{ method.description }}</small></span
+        ></label
+      >
+    }
+  </div>
+</fieldset>
+@if (value() === 'SAVED') {
+  <div class="mt-6">
+    <div class="subsection-heading">
+      <h3>Elige tu diseño</h3>
+      @if (canManage()) {
+        <a class="org-link" routerLink="/activities/templates">Administrar diseños</a>
+      }
+    </div>
+    <div class="saved-designs" role="radiogroup" aria-label="Modelo del certificado">
+      <label class="design-option" [class.selected]="!selectedId()"
+        ><input
+          type="radio"
+          name="saved-design"
+          value=""
+          [checked]="!selectedId()"
+          (change)="modelChanged.emit('')"
+        /><span class="design-mini" aria-hidden="true"
+          ><span class="mini-seal"></span><b>{{ documentLabel() }}</b
+          ><i></i><i></i><i class="short"></i></span
+        ><strong>Diseño institucional</strong
+        ><small>Usa el logo, colores y firmantes de tu organización.</small></label
+      >
+      @for (model of models(); track model.id) {
+        <label class="design-option" [class.selected]="selectedId() === model.id"
+          ><input
+            type="radio"
+            name="saved-design"
+            [value]="model.id"
+            [checked]="selectedId() === model.id"
+            (change)="modelChanged.emit(model.id)"
+          /><span class="design-mini" aria-hidden="true"
+            ><span class="mini-seal"></span><b>{{ documentLabel() }}</b
+            ><i></i><i></i><i class="short"></i></span
+          ><strong>{{ model.name }}</strong
+          ><small
+            >{{ model.format === 'DOCX' ? 'Modelo Word' : 'Diseño editable' }} · versión
+            {{ model.version }}</small
+          ></label
+        >
+      }
+    </div>
+    <p class="mt-3 text-xs leading-6 text-slate-500">
+      Las miniaturas representan un certificado. La distribución final se comprueba en la muestra
+      PDF.
+    </p>
+  </div>
+}

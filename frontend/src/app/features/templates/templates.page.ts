@@ -15,12 +15,95 @@ import { TemplatesApi, DocumentTemplate } from './templates.api';
 import { OrganizationApi } from '../organization/organization.api';
 import { cycleError, downloadBlob } from '../academic/academic.api';
 import { TEMPLATE_PRESETS, TemplatePreset } from './template-presets';
-import {CertificateAssistantComponent} from './certificate-assistant.component';
+import { CertificateAssistantComponent } from './certificate-assistant.component';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { UiIconComponent } from '../../shared/ui-icon.component';
 
-@Component({ imports: [ReactiveFormsModule,CertificateAssistantComponent], templateUrl: './templates.page.html' })
+@Component({
+  imports: [
+    ReactiveFormsModule,
+    FormsModule,
+    RouterLink,
+    UiIconComponent,
+    CertificateAssistantComponent,
+  ],
+  templateUrl: './templates.page.html',
+  styleUrl: './templates.page.css',
+})
 export class TemplatesPage implements OnDestroy {
-  readonly assistantOpen=signal(false);
-  assistantSaved(model:DocumentTemplate){this.templates.update(rows=>[model,...rows]);}
+  readonly editorMode = signal<'LIBRARY' | 'TEXT' | 'WORD' | 'AI'>('LIBRARY');
+  search = '';
+  statusFilter = 'ACTIVE';
+  readonly bodyEditor = viewChild<ElementRef<HTMLTextAreaElement>>('bodyEditor');
+  readonly variableLabels: Record<string, string> = {
+    studentName: 'Nombre del estudiante',
+    institutionName: 'Institución',
+    programName: 'Curso o taller',
+    documentTitle: 'Título del documento',
+    issueDate: 'Fecha de emisión',
+    verificationCode: 'Código de verificación',
+  };
+  label(type: string) {
+    return (
+      (
+        {
+          CERTIFICADO: 'Certificado',
+          DIPLOMA: 'Diploma',
+          RECONOCIMIENTO: 'Reconocimiento',
+          CONSTANCIA: 'Constancia',
+          TITULO: 'Título',
+        } as Record<string, string>
+      )[type] ?? type
+    );
+  }
+  visibleModels() {
+    const term = this.search.trim().toLocaleLowerCase();
+    return this.templates().filter(
+      (t) =>
+        (this.statusFilter === 'ALL' || (this.statusFilter === 'ACTIVE' ? t.active : !t.active)) &&
+        (!term || (t.name + ' ' + this.label(t.credentialType)).toLocaleLowerCase().includes(term)),
+    );
+  }
+  start(mode: 'LIBRARY' | 'TEXT' | 'WORD' | 'AI') {
+    if (this.busy() || (mode !== 'LIBRARY' && !this.access.can('TEMPLATE_MANAGE'))) return;
+    if (
+      mode !== this.editorMode() &&
+      (this.form.dirty || !!this.wordFile()) &&
+      !window.confirm('Hay cambios sin guardar. ¿Quieres cambiar de opción y descartarlos?')
+    )
+      return;
+    if (mode !== this.editorMode()) {
+      this.reset();
+      this.editorMode.set(mode);
+      this.wordMode.set(mode === 'WORD');
+      this.assistantOpen.set(mode === 'AI');
+    }
+  }
+  insertVariable(variable: string) {
+    if (!this.variables.includes(variable) || !this.access.can('TEMPLATE_MANAGE') || this.busy())
+      return;
+    const field = this.bodyEditor()?.nativeElement;
+    const control = this.form.controls.bodyText;
+    const text = control.value;
+    const start = field?.selectionStart ?? text.length;
+    const end = field?.selectionEnd ?? start;
+    const token = '{{' + variable + '}}';
+    control.setValue(text.slice(0, start) + token + text.slice(end));
+    control.markAsDirty();
+    if (field) {
+      field.value = control.value;
+      field.focus();
+      field.setSelectionRange(start + token.length, start + token.length);
+    }
+  }
+  readonly assistantOpen = signal(false);
+  assistantSaved(model: DocumentTemplate) {
+    this.templates.update((rows) => [model, ...rows]);
+    this.editorMode.set('LIBRARY');
+    this.assistantOpen.set(false);
+    this.notice.set('Diseño guardado. Ya puedes usarlo en una actividad.');
+  }
   private readonly api = inject(TemplatesApi);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
@@ -133,6 +216,8 @@ export class TemplatesPage implements OnDestroy {
       });
   }
   reset() {
+    this.editorMode.set('LIBRARY');
+    this.assistantOpen.set(false);
     this.wordMode.set(false);
     this.wordFile.set(null);
     this.previous.set(null);
@@ -151,6 +236,7 @@ export class TemplatesPage implements OnDestroy {
     )
       return;
     this.wordMode.set(false);
+    this.editorMode.set('TEXT');
     this.wordFile.set(null);
     this.previous.set(null);
     const { name, credentialType, heading, bodyText, orientation } = preset;
@@ -161,6 +247,9 @@ export class TemplatesPage implements OnDestroy {
     );
   }
   copy(template: DocumentTemplate) {
+    if (this.busy() || !this.access.can('TEMPLATE_MANAGE')) return;
+    this.editorMode.set(template.format === 'DOCX' ? 'WORD' : 'TEXT');
+    this.wordFile.set(null);
     this.wordMode.set(template.format === 'DOCX');
     this.previous.set(template.id);
     this.form.setValue({
@@ -178,7 +267,7 @@ export class TemplatesPage implements OnDestroy {
     );
   }
   save() {
-    if(this.wordMode())return;
+    if (this.wordMode()) return;
     if (this.form.invalid || this.busy() || !this.access.can('TEMPLATE_MANAGE')) return;
     this.run(
       this.api.create({ ...this.form.getRawValue(), previousVersionId: this.previous() }),
