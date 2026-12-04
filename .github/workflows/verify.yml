@@ -9,6 +9,35 @@ concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  documents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: docker build -t credential-documents-ci document-service
+      - name: Start isolated document converter
+        run: |
+          # Loopback publishing is only for the host-side test runner. Deployment
+          # uses the internal documents network without any published ports.
+          docker run -d --name credential-documents-ci -p 127.0.0.1:18010:8010 --memory 512m --cpus 1 --pids-limit 96 --read-only --tmpfs /tmp:size=128m,mode=1777 --cap-drop ALL --security-opt no-new-privileges:true credential-documents-ci
+          for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:18010/health && exit 0; sleep 1; done
+          exit 1
+      - run: chmod +x mvnw && ./mvnw -B -Dtest=WordCertificateModelTests,WordConversionIntegrationTests,CertificateFieldsTests test
+        working-directory: backend
+        env:
+          DOCUMENT_CONVERTER_TEST_URL: http://127.0.0.1:18010
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: word-certificate-sample
+          path: |
+            backend/target/word-sample
+            backend/target/surefire-reports
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -168,7 +197,7 @@ jobs:
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    needs: [backend, frontend, ai, security]
+    needs: [backend, frontend, ai, security, documents]
     env:
       E2E_ALLOW_FIXTURES: isolated-audit
       E2E_COMPOSE_ENV: .local-backups/ci.env
@@ -209,7 +238,7 @@ jobs:
           writeFileSync('.local-backups/ci.env',Object.entries(env).map(([k,v])=>k+'='+v).join('\n')+'\n',{mode:0o600});
           JS
       - name: Start isolated audit services
-        run: docker compose -p credentials-v3-audit -f compose.audit.yml --env-file .local-backups/ci.env up -d --build --wait --wait-timeout 180
+        run: docker compose -p credentials-v3-audit -f compose.audit.yml -f compose.documents.yml --env-file .local-backups/ci.env up -d --build --wait --wait-timeout 180
       - name: Verify HTTP readiness and health reporting
         shell: pwsh
         run: ./scripts/check-health.ps1 -Api http://127.0.0.1:18081 -Web http://127.0.0.1:4301

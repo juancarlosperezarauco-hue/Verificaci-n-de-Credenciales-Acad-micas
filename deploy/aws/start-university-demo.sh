@@ -35,8 +35,11 @@ app+=("${DATABASE_ROLE_OPTIONS[@]}")
 source deploy/aws/smtp-options.sh
 configure_smtp_options
 app+=("${SMTP_OPTIONS[@]}")
+app+=(-f compose.documents.yml)
 "${app[@]}" config --quiet
 "${app[@]}" build backend
+"${app[@]}" build document-service
+"${app[@]}" up -d --no-deps --wait --wait-timeout 120 document-service
 "${app[@]}" up -d --no-deps --wait --wait-timeout 240 backend
 # nginx resolves backend when it starts; refresh that resolution after replacement.
 "${app[@]}" restart frontend
