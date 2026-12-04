@@ -399,6 +399,18 @@ class PlatformAdminIntegrationTests {
     }
 
     @Test
+    void threeMfaAccountsAreConfiguredButDoNotCertifyIndependentHumanReview() throws Exception {
+        var actor=root(true);root(true);root(true);
+        var response=mvc.perform(get("/api/platform/operations/readiness").header("Authorization","Bearer "+actor.token)).andExpect(status().isOk()).andReturn().getResponse();
+        var report=json.readTree(response.getContentAsByteArray());
+        assertTrue(report.path("eligibleReviewers").asLong()>=3);
+        JsonNode reviewers=null;
+        for(var check:report.path("checks"))if(check.path("id").asText().equals("reviewers"))reviewers=check;
+        assertNotNull(reviewers);assertEquals("CONFIGURED",reviewers.path("state").asText());
+        assertTrue(reviewers.path("detail").asText().contains("personas distintas"));
+    }
+
+    @Test
     void simultaneousActivationSucceedsOnlyOnce() throws Exception {
         var ticket = invite(root(true), UUID.randomUUID() + "@invite.test");
         var prepared = setup(ticket);

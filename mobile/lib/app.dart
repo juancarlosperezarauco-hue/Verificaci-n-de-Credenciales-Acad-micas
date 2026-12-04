@@ -30,6 +30,7 @@ import 'features/verify/verify_page.dart';
 import 'features/verify/scanner_page.dart';
 import 'features/sharing/student_sharing_page.dart';
 import 'features/sharing/public_sharing_page.dart';
+import 'features/validation/validation_page.dart';
 
 class CredentialApp extends StatefulWidget {
   final AcademicApi api;
@@ -47,6 +48,10 @@ class _AppState extends State<CredentialApp> {
       return accessRedirect(widget.api.session, state.uri.path);
     },
     routes: [
+      GoRoute(
+        path: '/validation',
+        builder: (context, state) => ValidationPage(api: widget.api),
+      ),
       GoRoute(
         path: '/share',
         builder: (context, state) => StudentSharingPage(api: widget.api),

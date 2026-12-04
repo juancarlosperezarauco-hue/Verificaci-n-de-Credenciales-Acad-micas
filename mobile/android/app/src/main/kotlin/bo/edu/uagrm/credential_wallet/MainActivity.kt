@@ -18,6 +18,22 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bo.edu.uagrm.credentials/documents")
             .setMethodCallHandler { call, result ->
+                if (call.method == "diagnostics") {
+                    try {
+                        @Suppress("DEPRECATION")
+                        val info = packageManager.getPackageInfo(packageName, 0)
+                        @Suppress("DEPRECATION")
+                        val code = if(android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode.toString() else info.versionCode.toString()
+                        result.success(mapOf("manufacturer" to android.os.Build.MANUFACTURER.take(80),
+                            "model" to android.os.Build.MODEL.take(80),
+                            "androidVersion" to android.os.Build.VERSION.RELEASE.take(30),
+                            "apiLevel" to android.os.Build.VERSION.SDK_INT,
+                            "appVersion" to (info.versionName ?: "desconocida"),"versionCode" to code))
+                    } catch (_: Exception) {
+                        result.error("DIAGNOSTICS_UNAVAILABLE", "No se pudieron leer los datos de la aplicación.", null)
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method == "shareCredentialLink") {
                     val link = call.argument<String>("url") ?: ""
                     val uri = android.net.Uri.parse(link)
@@ -59,15 +75,21 @@ class MainActivity : FlutterActivity() {
                     }
                     return@setMethodCallHandler
                 }
-                if (call.method != "savePdf" && call.method != "saveQr") {
+                if (call.method != "savePdf" && call.method != "saveQr" && call.method != "saveValidationReport") {
                     result.notImplemented()
                 } else if (pending != null) {
                     result.error("BUSY", "Ya hay un guardado pendiente.", null)
                 } else {
                     val bytes = call.argument<ByteArray>("bytes")
                     val qr = call.method == "saveQr"
+                    val report = call.method == "saveValidationReport"
                     val pngHeader = byteArrayOf(137.toByte(), 80, 78, 71, 13, 10, 26, 10)
-                    val valid = bytes != null && if (qr)
+                    val valid = bytes != null && if (report) {
+                        try {
+                            val data = if(bytes.size in 2..65536) org.json.JSONObject(String(bytes, Charsets.UTF_8)) else null
+                            data != null && data.optString("kind") == "android-handset-validation" && data.optString("source") == "USER_REPORTED"
+                        } catch (_: Exception) { false }
+                    } else if (qr)
                         bytes.size in 8..(2 * 1024 * 1024) && bytes.copyOfRange(0,8).contentEquals(pngHeader)
                     else bytes.size in 5..(11 * 1024 * 1024) && String(bytes.copyOfRange(0,4), Charsets.US_ASCII) == "%PDF"
                     if (!valid) {
@@ -81,7 +103,7 @@ class MainActivity : FlutterActivity() {
                     try {
                         startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
-                            type = if(qr) "image/png" else "application/pdf"
+                            type = if(report) "application/json" else if(qr) "image/png" else "application/pdf"
                             putExtra(Intent.EXTRA_TITLE, name)
                         }, saveRequest)
                     } catch (_: Exception) {

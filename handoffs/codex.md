@@ -1,5 +1,9 @@
 # Entrega más reciente — 03/12/2026
 
+[Guía de validación web/Android y preparación del cierre de los cinco puntos](codex-pilot-validation-2026-12-03.md). Incluye pruebas, archivos, versiones y acciones humanas pendientes.
+
+# Entrega anterior — 03/12/2026
+
 [Selección de credenciales compartidas por QR, web/Android y cierre del piloto](codex-selected-sharing-2026-12-03.md). Incluye V26, endpoints, archivos, pruebas, riesgos y commits.
 
 # Entrega anterior — 02/12/2026

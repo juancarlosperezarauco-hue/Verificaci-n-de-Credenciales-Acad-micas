@@ -75,9 +75,9 @@ public class PlatformReadinessController {
                         new Check(
                                 "reviewers",
                                 "Revisores de recuperación",
-                                reviewers >= 3 ? State.READY : State.ATTENTION,
+                                reviewers >= 3 ? State.CONFIGURED : State.ATTENTION,
                                 reviewers
-                                        + " cuentas activas con MFA. Se necesitan al menos tres para que siempre puedan intervenir dos revisores distintos.",
+                                        + " cuentas activas con MFA. Se necesitan al menos tres; falta comprobar que corresponden a personas distintas y ensayar la recuperación con dos revisores diferentes del titular.",
                                 "/superadmin/administrators"),
                         new Check(
                                 "mail",
@@ -134,7 +134,7 @@ public class PlatformReadinessController {
                                 "Piloto institucional y Android",
                                 State.EXTERNAL_PENDING,
                                 "Completa una emisión y revocación con una institución y prueba la APK instalada en un teléfono físico. Estas pruebas necesitan participantes.",
-                                null));
+                                "/pilot/validation"));
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(

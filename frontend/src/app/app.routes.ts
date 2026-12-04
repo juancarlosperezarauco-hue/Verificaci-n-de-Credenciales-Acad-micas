@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { studentGuard, permissionGuard } from './core/auth.guard';
 
 export const routes: Routes = [
+  {path:'pilot/validation',loadComponent:()=>import('./features/pilot/pilot-validation.page').then(m=>m.PilotValidationPage)},
   {path:'student/share',canActivate:[studentGuard],loadComponent:()=>import('./features/sharing/student-sharing.page').then(m=>m.StudentSharingPage)},
   {path:'shared-credentials',loadComponent:()=>import('./features/sharing/public-sharing.page').then(m=>m.PublicSharingPage)},
   {path:'superadmin/readiness',canActivate:[permissionGuard],data:{roles:['SUPER_ADMIN']},loadComponent:()=>import('./features/account-security/platform-readiness.page').then(m=>m.PlatformReadinessPage)},
