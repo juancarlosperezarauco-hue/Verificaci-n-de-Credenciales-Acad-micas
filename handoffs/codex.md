@@ -1,5 +1,9 @@
 # Entrega más reciente — 04/12/2026
 
+[Recorrido institucional y biblioteca visual de certificados](codex-institution-ux-2026-12-04.md). Incluye estructura, componentes, verificaciones y límites del rediseño web.
+
+# Entrega anterior — 04/12/2026
+
 [Certificados PDF por estudiante y asistente Gemini para modelos institucionales](codex-certificates-2026-12-04.md). Incluye V29, contratos, archivos, pruebas, límites y commits. PR #21.
 
 # Entrega anterior — 03/12/2026

@@ -59,6 +59,50 @@ describe('Unified activity preparation', () => {
     expect(p.step()).toBe(5);
     http.expectNone('/api/credentials/c1/issue');
   });
+  it('separates the design methods and does not continue with an unfinished Word model', () => {
+    const p = create().componentInstance;
+    p.title = 'Diploma';
+    p.templateVersionId = 'old';
+    p.common.set([{ label: 'Duración', value: '40 horas' }]);
+    p.changeDeliveryMode('ATTACHED');
+    expect(p.designMethod()).toBe('PDF');
+    expect(p.common()).toEqual([]);
+    expect(p.templateVersionId).toBe('');
+    // A role without model management cannot enter the Word or AI editor.
+    p.chooseDesign('WORD');
+    expect(p.designMethod()).toBe('PDF');
+    expect(p.availableMethods().map((m) => m.id)).toEqual(['SAVED', 'PDF']);
+    p.designMethod.set('WORD');
+    expect(p.canContinueDesign()).toBeFalse();
+    p.templateVersionId = 'owned';
+    expect(p.canContinueDesign()).toBeTrue();
+  });
+  it('starts a separate operation for a different activity with otherwise identical documents', () => {
+    const p = create().componentInstance;
+    p.current.set({ id: 'a1', name: 'Curso', kind: 'Curso', period: '2026', active: true });
+    p.title = 'Certificado';
+    p.selected.set(['s1']);
+    p.prepare();
+    const first = http.expectOne('/api/institution/activities/a1/drafts');
+    const key = first.request.body.operationKey;
+    first.flush([]);
+    p.current.set({ id: 'a2', name: 'Curso', kind: 'Curso', period: '2026', active: true });
+    p.prepare();
+    const second = http.expectOne('/api/institution/activities/a2/drafts');
+    expect(second.request.body.operationKey).not.toBe(key);
+    second.flush([]);
+  });
+  it('keeps earlier editable steps but locks the prepared batch against accidental reconfiguration', () => {
+    const p = create().componentInstance;
+    p.current.set({ id: 'a1', name: 'Curso', kind: 'Curso', period: '2026', active: true });
+    p.furthestStep.set(4);
+    p.step.set(4);
+    p.go(2);
+    expect(p.step()).toBe(2);
+    p.step.set(5);
+    p.go(2);
+    expect(p.step()).toBe(5);
+  });
   it('reuses the operation key after a failed preparation and changes it when content changes', () => {
     const p = create().componentInstance;
     p.current.set({ id: 'a1', name: 'Curso', kind: 'Curso', period: '2026', active: true });

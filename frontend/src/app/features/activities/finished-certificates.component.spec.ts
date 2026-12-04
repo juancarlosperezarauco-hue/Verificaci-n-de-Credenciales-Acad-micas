@@ -4,9 +4,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { FinishedCertificatesComponent } from './finished-certificates.component';
 import { OrganizationApi } from '../organization/organization.api';
 import { Credential } from '../../core/models';
+import { provideRouter } from '@angular/router';
 describe('Finished certificate upload per student', () => {
   let http: HttpTestingController;
   let writable: boolean;
+  let issuer: boolean;
   const documents: Credential[] = [
     {
       id: 'c1',
@@ -33,15 +35,19 @@ describe('Finished certificate upload per student', () => {
   ];
   beforeEach(() => {
     writable = true;
+    issuer = false;
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         {
           provide: OrganizationApi,
           useValue: {
             can: (permission: string) =>
-              permission === 'CREDENTIAL_VIEW' || (writable && permission === 'CREDENTIAL_CREATE'),
+              permission === 'CREDENTIAL_VIEW' ||
+              (writable && permission === 'CREDENTIAL_CREATE') ||
+              (issuer && ['CREDENTIAL_ISSUE', 'CREDENTIAL_SIGN'].includes(permission)),
           },
         },
       ],
@@ -58,6 +64,67 @@ describe('Finished certificate upload per student', () => {
   function event(file: File) {
     return { target: { files: [file], value: 'selected' } } as unknown as Event;
   }
+  it('generates a PDF without issuing, and never regenerates an attached certificate', () => {
+    const f = create(),
+      p = f.componentInstance;
+    f.componentRef.setInput('mode', 'GENERATED');
+    const c = { ...documents[0], deliveryMode: 'GENERATED' as const };
+    p.generate(c);
+    http
+      .expectOne('/api/credentials/c1/generate-document')
+      .flush({ ...c, documentHash: 'new-pdf' });
+    http.expectNone((r) => r.url.endsWith('/issue'));
+    p.generate(documents[1]);
+    http.expectNone('/api/credentials/c2/generate-document');
+  });
+  it('requires viewing and confirming the current PDF, and reuses the issue key on retry', async () => {
+    issuer = true;
+    const f = create(),
+      p = f.componentInstance,
+      c = { ...documents[0], documentHash: 'reviewed-hash', documentName: 'certificado.pdf' };
+    f.componentRef.setInput('documents', [c]);
+    f.detectChanges();
+    p.issue(c);
+    http.expectNone('/api/credentials/c1/issue');
+    p.confirmReview(c, { target: { checked: true } } as unknown as Event);
+    expect(p.isReviewed(c)).toBeFalse();
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:certificate-test');
+    spyOn(HTMLDialogElement.prototype, 'showModal');
+    spyOn(Blob.prototype, 'text').and.resolveTo('%PDF-');
+    p.preview(c);
+    http
+      .expectOne('/api/credentials/c1/document')
+      .flush(new Blob(['%PDF-1.7 fixture'], { type: 'application/pdf' }));
+    await f.whenStable();
+    expect(p.wasViewed(c)).toBeTrue();
+    p.confirmReview(c, { target: { checked: true } } as unknown as Event);
+    p.issue(c);
+    const first = http.expectOne('/api/credentials/c1/issue');
+    const key = first.request.headers.get('Idempotency-Key');
+    expect(key).toBeTruthy();
+    first.flush({ message: 'Respuesta interrumpida' }, { status: 503, statusText: 'Unavailable' });
+    p.issue(c);
+    const again = http.expectOne('/api/credentials/c1/issue');
+    expect(again.request.headers.get('Idempotency-Key')).toBe(key);
+    again.flush({ ...c, status: 'ISSUED' });
+    expect(p.isReviewed(c)).toBeFalse();
+  });
+  it('invalidates the review after signing changes the file and blocks file changes after issue', () => {
+    issuer = true;
+    const f = create(),
+      p = f.componentInstance,
+      c = { ...documents[0], documentHash: 'original', documentName: 'pdf.pdf' };
+    p.viewed.set({ c1: 'original' });
+    p.reviewed.set({ c1: 'original' });
+    spyOn(window, 'confirm').and.returnValue(true);
+    p.sign(c);
+    http
+      .expectOne('/api/credentials/c1/sign')
+      .flush({ ...c, documentHash: 'signed', signedAt: '2026-12-04T12:00:00Z' });
+    expect(p.isReviewed({ ...c, documentHash: 'signed' })).toBeFalse();
+    p.selectFile({ ...c, status: 'ISSUED' }, event(new File(['%PDF-1.7 fixture'], 'other.pdf')));
+    http.expectNone((r) => r.url === '/api/credentials/c1/document');
+  });
   it('uploads each selected PDF to its exact recipient and never generates or issues automatically', () => {
     const f = create(),
       p = f.componentInstance,

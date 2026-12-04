@@ -13,8 +13,9 @@ test('institution previews editable certificate models without storing a version
   await call('/api/access/users',{fullName:'Responsable ficticio de plantillas',email,password:fixture.password,roleIds:[role.id]},fixture.adminToken,'POST',201);
   await page.goto('/login');await page.getByLabel('Identificador de la organización').fill(fixture.slug);await page.getByLabel('Correo electrónico',{exact:true}).fill(email);await page.getByLabel('Contraseña',{exact:true}).fill(fixture.password);await page.getByRole('button',{name:'Ingresar',exact:true}).click();await expect(page).toHaveURL(/\/dashboard$/);
   try{
-    await page.goto('/organization/templates');await expect(page.getByRole('heading',{level:1,name:'Plantillas de certificados'})).toBeVisible();
+    await page.goto('/organization/templates');await expect(page.getByRole('heading',{level:1,name:'Diseños de certificados'})).toBeVisible();
     const before=await page.evaluate(async()=>{const session=JSON.parse(sessionStorage.getItem('credential_session')!);const response=await fetch('/api/institution/templates',{headers:{Authorization:'Bearer '+session.token}});if(!response.ok)throw new Error('Template list unavailable');return (await response.json()).length;});
+    await page.getByRole('button',{name:/^Crear diseño/}).click();
     const choices=info.project.name==='desktop'?['Certificado','Diploma','Título','Reconocimiento','Constancia']:['Certificado'];
     for(const choice of choices){
       await page.getByRole('group',{name:'Modelos de plantilla'}).getByRole('button',{name:choice,exact:true}).click();

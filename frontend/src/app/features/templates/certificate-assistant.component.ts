@@ -3,6 +3,8 @@ import {
   DestroyRef,
   ElementRef,
   OnDestroy,
+  OnChanges,
+  SimpleChanges,
   PendingTasks,
   inject,
   input,
@@ -34,8 +36,10 @@ export interface AssistantDraft {
   imports: [FormsModule],
   templateUrl: './certificate-assistant.component.html',
 })
-export class CertificateAssistantComponent implements OnDestroy {
+export class CertificateAssistantComponent implements OnDestroy, OnChanges {
   readonly templates = input.required<DocumentTemplate[]>();
+  readonly initialType = input('CERTIFICADO');
+  readonly typeLocked = input(false);
   readonly saved = output<DocumentTemplate>();
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
@@ -65,11 +69,22 @@ export class CertificateAssistantComponent implements OnDestroy {
         error: () => this.configured.set(false),
       });
   }
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['initialType']) {
+      this.credentialType = this.initialType();
+      this.sourceId = '';
+      this.contextChanged();
+    }
+  }
+  contextChanged() {
+    this.proposal.set(null);
+    this.reviewed = '';
+    this.notice.set('');
+  }
   sourceChanged() {
     const model = this.templates().find((t) => t.id === this.sourceId);
     if (model) this.credentialType = model.credentialType;
-    this.proposal.set(null);
-    this.reviewed = '';
+    this.contextChanged();
   }
   suggest() {
     if (this.busy() || !this.configured() || this.instructions.trim().length < 5) return;

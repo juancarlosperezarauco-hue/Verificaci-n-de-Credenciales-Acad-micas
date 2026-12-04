@@ -16,6 +16,12 @@ describe('Draft certificate preview',()=>{
     for(const preset of TEMPLATE_PRESETS){page.choosePreset(preset);expect(page.form.controls.credentialType.value).toBe(preset.credentialType);expect(page.previous()).toBeNull();expect(page.form.valid).toBeTrue();}
     http.expectNone(r=>r.method==='POST');
   });
+  it('starts in a visual library and only opens the chosen editor',()=>{
+    const {fixture,page}=create();expect(page.editorMode()).toBe('LIBRARY');expect(fixture.nativeElement.querySelector('textarea')).toBeNull();page.start('WORD');fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('Sube un modelo Word');expect(fixture.nativeElement.querySelector('textarea')).toBeNull();page.start('TEXT');fixture.detectChanges();expect(fixture.nativeElement.querySelector('textarea')).not.toBeNull();
+  });
+  it('inserts an automatic field at the cursor without changing existing text',()=>{
+    const {fixture,page}=create();page.choosePreset(TEMPLATE_PRESETS[0]);page.form.controls.bodyText.setValue('Texto antes y después');fixture.detectChanges();const editor=fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;editor.setSelectionRange(12,13);page.insertVariable('programName');expect(page.form.controls.bodyText.value).toBe('Texto antes {{programName}} después');http.expectNone(r=>r.method==='POST');
+  });
   it('preserves unsaved edits if replacement by a model is cancelled',()=>{
     const {page}=create();page.form.patchValue({name:'Mi borrador'});page.form.markAsDirty();spyOn(window,'confirm').and.returnValue(false);page.choosePreset(TEMPLATE_PRESETS[0]);expect(page.form.controls.name.value).toBe('Mi borrador');
   });

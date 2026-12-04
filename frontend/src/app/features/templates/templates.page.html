@@ -1,10 +1,16 @@
-<section class="org-page">
-  <p class="org-eyebrow">Documentos institucionales</p>
-  <h1 class="org-title">Plantillas de certificados</h1>
-  <p class="org-description">
-    Elige un modelo, adapta su contenido y comprueba el PDF. Cada versión conserva las anteriores y
-    los documentos ya emitidos.
-  </p>
+<section class="org-page certificate-workspace">
+  <header class="workspace-heading">
+    <div>
+      <p class="org-eyebrow">Biblioteca institucional</p>
+      <h1 class="org-title">Diseños de certificados</h1>
+      <p class="org-description">
+        Guarda tus diseños una vez y utilízalos en cursos, talleres y capacitaciones.
+      </p>
+    </div>
+    <a class="org-secondary" routerLink="/activities"
+      ><app-ui-icon name="arrow" [size]="17" />Ir a mis actividades</a
+    >
+  </header>
   @if (error()) {
     <p role="alert" class="org-error mt-5">{{ error() }}</p>
   }
@@ -12,223 +18,394 @@
     <p role="status" class="org-success mt-5">{{ notice() }}</p>
   }
   @if (access.can('TEMPLATE_MANAGE')) {
-    <div class="mt-5"><button type="button" class="org-secondary" (click)="assistantOpen.set(!assistantOpen())">{{assistantOpen()?'Cerrar asistente':'Diseñar o adaptar con IA'}}</button></div>
-    @if(assistantOpen()){<div class="mt-5"><app-certificate-assistant [templates]="templates()" (saved)="assistantSaved($event)"/></div>}
-    <section class="org-card mt-6" [formGroup]="form">
-      <h2 class="text-xl font-bold">Tu modelo Word editable</h2>
-      <p class="org-hint">
-        Carga un .docx de hasta 5 MiB con tu diseño. El sistema rellena sus marcadores y genera un
-        PDF por estudiante. Usa párrafos y tablas normales; el QR ocupa su propio párrafo. Revisa la
-        muestra: las fuentes pueden variar.
-      </p>
-      <div class="mt-4 grid gap-4 sm:grid-cols-2">
-        <label class="org-label"
-          >Nombre del modelo<input
-            class="org-input"
-            formControlName="name"
-            maxlength="140" /></label
-        ><label class="org-label"
-          >Tipo de documento<select class="org-input" formControlName="credentialType">
-            <option value="CERTIFICADO">Certificado</option>
-            <option value="DIPLOMA">Diploma</option>
-            <option value="RECONOCIMIENTO">Reconocimiento</option>
-            <option value="CONSTANCIA">Constancia</option>
-            <option value="TITULO">Título</option>
-          </select></label
+    <section class="creation-options" aria-label="Opciones para crear un diseño">
+      <button
+        type="button"
+        [class.active]="editorMode() === 'TEXT'"
+        [disabled]="busy()"
+        (click)="start('TEXT')"
+      >
+        <span class="creation-icon"><app-ui-icon name="palette" [size]="24" /></span
+        ><span
+          ><strong>Crear diseño</strong
+          ><small>Empieza con un ejemplo y edita su texto.</small></span
+        ></button
+      ><button
+        type="button"
+        [class.active]="editorMode() === 'WORD'"
+        [disabled]="busy()"
+        (click)="start('WORD')"
+      >
+        <span class="creation-icon"><app-ui-icon name="document" [size]="24" /></span
+        ><span
+          ><strong>Subir un Word</strong><small>Conserva tu diseño y sus elementos.</small></span
+        ></button
+      ><button
+        type="button"
+        [class.active]="editorMode() === 'AI'"
+        [disabled]="busy()"
+        (click)="start('AI')"
+      >
+        <span class="creation-icon"><app-ui-icon name="refresh" [size]="24" /></span
+        ><span
+          ><strong>Crear con IA</strong
+          ><small>Describe el estilo y revisa la propuesta.</small></span
         >
-      </div>
-      <div class="mt-4 flex flex-wrap gap-2">
-        @for (variable of wordVariables; track variable) {
-          <code class="rounded bg-slate-50 p-2 text-xs">{{'{{'+variable+'}}'}}</code>
-        }
-      </div>
-      <p class="org-hint">
-        Nombre del estudiante, código y QR son obligatorios. additionalFields inserta los datos
-        adicionales opcionales.
-      </p>
-      <div class="mt-5 flex flex-wrap items-center gap-3">
-        <button type="button" class="org-secondary" [disabled]="busy()" (click)="wordExample()">
-          Descargar Word de ejemplo</button
-        ><label class="org-secondary cursor-pointer"
-          >Seleccionar Word<input
-            type="file"
-            class="hidden"
-            accept=".docx"
-            [disabled]="busy()"
-            (change)="selectWord($event)" /></label
-        ><span class="text-sm">{{ wordFile()?.name }}</span
-        ><button
-          type="button"
-          class="org-primary"
-          [disabled]="busy() || !wordFile() || !form.controls.name.valid"
-          (click)="saveWord()"
-        >
-          Guardar modelo Word
-        </button>
-          @if(wordMode()){<button type="button" class="org-link" [disabled]="busy()" (click)="reset()">Cancelar modelo Word</button>}
-      </div>
+      </button>
     </section>
-  }
-  <div class="mt-7 grid gap-6 xl:grid-cols-2">
-    @if (access.can('TEMPLATE_MANAGE') && !wordMode()) {
-      <form class="org-card h-fit" [formGroup]="form" (ngSubmit)="save()">
-        <h2 class="text-xl font-bold">
-          {{ previous() ? 'Nueva versión de plantilla' : 'Prepara tu plantilla' }}
-        </h2>
-        <p class="mt-3 text-sm text-slate-600">
-          Los modelos son textos iniciales editables. Su uso requiere revisión de tu institución.
-        </p>
-        <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Modelos de plantilla">
-          @for (preset of presets; track preset.id) {
-            <button
-              type="button"
-              class="org-secondary text-sm"
-              [disabled]="busy()"
-              (click)="choosePreset(preset)"
+    @if (editorMode() !== 'LIBRARY') {
+      <div class="editor-breadcrumb">
+        <span
+          >{{ previous() ? 'Nueva versión de un diseño existente' : 'Nuevo diseño' }} ·
+          {{
+            editorMode() === 'WORD'
+              ? 'Archivo Word'
+              : editorMode() === 'AI'
+                ? 'Asistente de IA'
+                : 'Editor sencillo'
+          }}</span
+        ><button type="button" class="org-link" [disabled]="busy()" (click)="start('LIBRARY')">
+          Volver a mis diseños
+        </button>
+      </div>
+    }
+    @if (editorMode() === 'AI') {
+      <app-certificate-assistant [templates]="templates()" (saved)="assistantSaved($event)" />
+    }
+    @if (editorMode() === 'WORD') {
+      <section class="design-editor" [formGroup]="form">
+        <div class="editor-heading">
+          <p class="org-eyebrow">Tu archivo, preparado para cada estudiante</p>
+          <h2>Sube un modelo Word</h2>
+          <p>
+            El modelo es un diseño reutilizable. Si el archivo ya tiene todos los datos de una
+            persona, adjúntalo como PDF terminado desde la actividad.
+          </p>
+        </div>
+        <div class="editor-body">
+          <ol class="word-steps">
+            <li>
+              <b>1</b>
+              <div>
+                <h3>Descarga el ejemplo</h3>
+                <p>Incluye los campos necesarios para nombre, código y QR.</p>
+                <button type="button" class="org-link" [disabled]="busy()" (click)="wordExample()">
+                  Descargar Word de ejemplo
+                </button>
+              </div>
+            </li>
+            <li>
+              <b>2</b>
+              <div>
+                <h3>Personaliza el diseño</h3>
+                <p>
+                  Abre el archivo en Word, cambia el texto, añade tu logo y conserva los campos
+                  entre llaves.
+                </p>
+              </div>
+            </li>
+            <li>
+              <b>3</b>
+              <div>
+                <h3>Carga y revisa el archivo</h3>
+                <p>Lo completaremos con los datos de cada estudiante al generar el certificado.</p>
+              </div>
+            </li>
+          </ol>
+          <div class="mt-6 grid gap-5 sm:grid-cols-2">
+            <label class="org-label"
+              >Nombre del modelo<input
+                class="org-input"
+                formControlName="name"
+                maxlength="140"
+                placeholder="Ej. Diploma institucional" /></label
+            ><label class="org-label"
+              >Tipo de documento<select class="org-input" formControlName="credentialType">
+                <option value="CERTIFICADO">Certificado</option>
+                <option value="DIPLOMA">Diploma</option>
+                <option value="RECONOCIMIENTO">Reconocimiento</option>
+                <option value="CONSTANCIA">Constancia</option>
+                <option value="TITULO">Título</option>
+              </select></label
             >
-              {{ preset.label }}
-            </button>
-          }
-        </div>
-        <label class="org-label mt-5"
-          >Nombre de la plantilla<input class="org-input" formControlName="name" maxlength="140"
-        /></label>
-        <div class="mt-4 grid gap-4 sm:grid-cols-2">
-          <label class="org-label"
-            >Tipo<select class="org-input" formControlName="credentialType">
-              <option value="CERTIFICADO">Certificado</option>
-              <option value="DIPLOMA">Diploma</option>
-              <option value="TITULO">Título</option>
-              <option value="RECONOCIMIENTO">Reconocimiento</option>
-              <option value="CONSTANCIA">Constancia</option>
-            </select></label
-          >
-          <label class="org-label"
-            >Orientación<select class="org-input" formControlName="orientation">
-              <option value="LANDSCAPE">Horizontal</option>
-              <option value="PORTRAIT">Vertical</option>
-            </select></label
-          >
-        </div>
-        <label class="org-label mt-4"
-          >Encabezado<input class="org-input" formControlName="heading" maxlength="180"
-        /></label>
-        <label class="org-label mt-4"
-          >Texto del documento<textarea
-            class="org-input min-h-40"
-            formControlName="bodyText"
-            maxlength="3000"
-          ></textarea>
-        </label>
-        <div class="mt-4 rounded-xl bg-slate-50 p-4">
-          <p class="text-xs font-semibold text-slate-600">Variables permitidas</p>
-          <div class="mt-3 flex flex-wrap gap-2">
-            @for (variable of variables; track variable) {
-              <code class="rounded bg-white p-1 text-xs">{{'{{'+variable+'}}'}}</code>
-            }
           </div>
-          <p class="org-hint">
-            Se utiliza texto plano. La muestra comprueba que el contenido cabe en una página.
-          </p>
+          <label class="file-drop"
+            ><app-ui-icon name="folder" [size]="30" /><strong>{{
+              wordFile()?.name || 'Seleccionar Word'
+            }}</strong
+            ><small>.docx · máximo 5 MiB</small
+            ><input
+              type="file"
+              class="sr-only"
+              aria-label="Seleccionar Word"
+              accept=".docx"
+              [disabled]="busy()"
+              (change)="selectWord($event)"
+          /></label>
+          <details class="advanced-help">
+            <summary>Ver los campos automáticos del modelo</summary>
+            <div class="mt-4 flex flex-wrap gap-2">
+              @for (variable of wordVariables; track variable) {
+                <code class="rounded bg-slate-100 p-2 text-xs">{{'{{'+variable+'}}'}}</code>
+              }
+            </div>
+            <p class="org-hint mt-3">
+              Nombre del estudiante, código y QR son obligatorios. El QR ocupa un párrafo propio.
+              additionalFields inserta los datos adicionales opcionales.
+            </p>
+          </details>
         </div>
-        <fieldset class="mt-5 rounded-xl border border-slate-200 p-4" [formGroup]="sample">
-          <legend class="px-2 text-sm font-semibold">Datos para la muestra</legend>
-          <p class="mb-4 text-xs text-slate-500">
-            Utiliza ejemplos. Estos datos no registran estudiantes ni generan una credencial.
-          </p>
-          <label class="org-label"
-            >Nombre de muestra<input
-              class="org-input"
-              formControlName="studentName"
-              maxlength="180"
-          /></label>
-          <label class="org-label mt-3"
-            >Programa de muestra<input
-              class="org-input"
-              formControlName="programName"
-              maxlength="180"
-          /></label>
-          <label class="org-label mt-3"
-            >Actividad o título de muestra<input
-              class="org-input"
-              formControlName="documentTitle"
-              maxlength="220"
-          /></label>
-        </fieldset>
-        <div class="mt-5 flex flex-wrap gap-3">
+        <footer class="editor-footer">
+          <p>Se guardará una nueva versión. La anterior se conserva.</p>
           <button
             type="button"
-            class="org-secondary"
-            [disabled]="busy() || form.invalid || sample.invalid"
-            (click)="previewDraft()"
+            class="org-primary"
+            [disabled]="
+              busy() || !wordFile() || !form.controls.name.valid || !form.controls.name.value.trim()
+            "
+            (click)="saveWord()"
           >
-            Vista previa del borrador</button
-          ><button class="org-primary" [disabled]="busy() || form.invalid">Guardar versión</button
-          ><button type="button" class="org-link" [disabled]="busy()" (click)="reset()">
-            Limpiar
+            Guardar modelo Word
           </button>
+        </footer>
+      </section>
+    }
+    @if (editorMode() === 'TEXT') {
+      <form class="design-editor" [formGroup]="form" (ngSubmit)="save()">
+        <div class="editor-heading">
+          <p class="org-eyebrow">Editor sencillo</p>
+          <h2>{{ previous() ? 'Edita una nueva versión' : 'Prepara tu diseño' }}</h2>
+          <p>
+            Elige un ejemplo, ajusta sus textos y abre la muestra PDF para comprobar cómo quedará.
+          </p>
         </div>
+        <div class="editor-body">
+          <h3 class="mb-3 text-sm font-semibold">1. Elige un punto de partida</h3>
+          <div class="preset-gallery" role="group" aria-label="Modelos de plantilla">
+            @for (preset of presets; track preset.id) {
+              <button type="button" [disabled]="busy()" (click)="choosePreset(preset)">
+                <span class="preset-paper" aria-hidden="true"
+                  ><span class="paper-seal"></span><b>{{ preset.label }}</b
+                  ><i></i><i></i></span
+                ><span>{{ preset.label }}</span>
+              </button>
+            }
+          </div>
+          <h3 class="mb-4 mt-8 text-sm font-semibold">2. Ajusta el contenido</h3>
+          <div class="grid gap-5 sm:grid-cols-2">
+            <label class="org-label"
+              >Nombre del diseño<input
+                class="org-input"
+                formControlName="name"
+                maxlength="140"
+                placeholder="Ej. Certificado de participación" /></label
+            ><label class="org-label"
+              >Tipo<select class="org-input" formControlName="credentialType">
+                <option value="CERTIFICADO">Certificado</option>
+                <option value="DIPLOMA">Diploma</option>
+                <option value="RECONOCIMIENTO">Reconocimiento</option>
+                <option value="CONSTANCIA">Constancia</option>
+                <option value="TITULO">Título</option>
+              </select></label
+            >
+          </div>
+          <div class="mt-5 grid gap-5 sm:grid-cols-[1fr_12rem]">
+            <label class="org-label"
+              >Encabezado<input
+                class="org-input"
+                formControlName="heading"
+                maxlength="180"
+                placeholder="Ej. Reconocimiento" /></label
+            ><label class="org-label"
+              >Orientación<select class="org-input" formControlName="orientation">
+                <option value="LANDSCAPE">Horizontal</option>
+                <option value="PORTRAIT">Vertical</option>
+              </select></label
+            >
+          </div>
+          <label class="org-label mt-5"
+            >Texto del documento<textarea
+              #bodyEditor
+              class="org-input min-h-40"
+              formControlName="bodyText"
+              maxlength="3000"
+            ></textarea>
+          </label>
+          <div class="automatic-fields">
+            <p>Insertar un dato automático</p>
+            <div>
+              @for (variable of variables; track variable) {
+                <button type="button" [disabled]="busy()" (click)="insertVariable(variable)">
+                  + {{ variableLabels[variable] }}
+                </button>
+              }
+            </div>
+            <small
+              >Se sustituirán por los datos reales al generar cada certificado. Puedes insertar un
+              campo en la posición del cursor.</small
+            >
+          </div>
+          <details class="advanced-help" [formGroup]="sample">
+            <summary>Cambiar los datos ficticios de la muestra</summary>
+            <p class="org-hint mt-3">
+              Sirven para comprobar el diseño. No crean estudiantes ni emiten documentos.
+            </p>
+            <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              <label class="org-label"
+                >Nombre de muestra<input
+                  class="org-input"
+                  formControlName="studentName"
+                  maxlength="180" /></label
+              ><label class="org-label"
+                >Programa de muestra<input
+                  class="org-input"
+                  formControlName="programName"
+                  maxlength="180" /></label
+              ><label class="org-label sm:col-span-2"
+                >Actividad o título de muestra<input
+                  class="org-input"
+                  formControlName="documentTitle"
+                  maxlength="220"
+              /></label>
+            </div>
+          </details>
+        </div>
+        <footer class="editor-footer">
+          <p>Revisa la muestra antes de usar el diseño en una actividad.</p>
+          <div class="flex flex-wrap gap-3">
+            <button
+              type="button"
+              class="org-secondary"
+              [disabled]="busy() || form.invalid || sample.invalid"
+              (click)="previewDraft()"
+            >
+              <app-ui-icon name="search" [size]="17" />Vista previa del borrador</button
+            ><button class="org-primary" [disabled]="busy() || form.invalid">
+              Guardar versión
+            </button>
+          </div>
+        </footer>
       </form>
     }
-    <section>
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-2xl font-bold">Versiones disponibles</h2>
-        <button class="org-link" [disabled]="loading() || busy()" (click)="load()">
-          Actualizar
-        </button>
-      </div>
-      @if (loading()) {
-        <p class="mt-5" role="status">Cargando…</p>
-      }
-      @for (template of templates(); track template.id) {
-        <article class="org-card mt-4">
-          <div class="flex flex-wrap justify-between gap-3">
-            <h3 class="font-bold">{{ template.name }} · v{{ template.version }}</h3>
-            <span class="org-badge">{{ template.active ? 'Disponible' : 'Archivada' }}</span>
-          </div>
-          <p class="mt-3 text-sm text-slate-500">
-            {{ template.credentialType }} ·
-            {{
-              template.format === 'DOCX'
-                ? 'Modelo Word'
-                : template.orientation === 'LANDSCAPE'
-                  ? 'Horizontal'
-                  : 'Vertical'
-            }}
-          </p>
-          @if (template.format === 'DOCX') {
-            <p class="mt-3 text-sm">{{ template.wordFileName }}</p>
-          } @else {
-            <p class="mt-3 font-semibold">{{ template.heading }}</p>
-            <p class="mt-3 whitespace-pre-wrap break-words text-sm text-slate-600">
-              {{ template.bodyText }}
-            </p>
-          }
-          <div class="mt-5 flex flex-wrap gap-3">
-            <button class="org-secondary" [disabled]="busy()" (click)="preview(template)">
-              Vista previa PDF
-            </button>
-            @if (template.format === 'DOCX') {
-              <button class="org-secondary" [disabled]="busy()" (click)="downloadWord(template)">
-                Descargar Word
-              </button>
-            }
-            @if (access.can('TEMPLATE_MANAGE')) {
-              <button class="org-secondary" [disabled]="busy()" (click)="copy(template)">
-                Crear nueva versión</button
-              ><button class="org-link" [disabled]="busy()" (click)="toggle(template)">
-                {{ template.active ? 'Archivar versión' : 'Habilitar versión' }}
-              </button>
-            }
-          </div>
-        </article>
-      } @empty {
-        <p class="org-card mt-4 text-slate-500">
-          No hay plantillas guardadas. Puedes empezar con un modelo y revisar su muestra.
+  }
+  @if (editorMode() === 'LIBRARY') {
+    <div class="models-heading">
+      <div>
+        <h2>Mis diseños</h2>
+        <p>
+          {{ templates().length }} versiones guardadas. Los documentos emitidos conservan su diseño
+          original.
         </p>
-      }
-    </section>
-  </div>
+      </div>
+      <button type="button" class="org-secondary" [disabled]="loading() || busy()" (click)="load()">
+        <app-ui-icon name="refresh" [size]="16" />Actualizar
+      </button>
+    </div>
+    <div class="models-toolbar">
+      <label class="org-label flex-1"
+        >Buscar diseño<input
+          class="org-input"
+          [(ngModel)]="search"
+          placeholder="Nombre o tipo de documento" /></label
+      ><label class="org-label"
+        >Mostrar<select class="org-input" [(ngModel)]="statusFilter">
+          <option value="ACTIVE">Disponibles</option>
+          <option value="ARCHIVED">Archivados</option>
+          <option value="ALL">Todos</option>
+        </select></label
+      >
+    </div>
+    @if (loading()) {
+      <p class="org-card mt-5" role="status">Cargando tus diseños…</p>
+    } @else {
+      <div class="models-grid">
+        @for (template of visibleModels(); track template.id) {
+          <article class="model-card">
+            <div class="model-cover" aria-hidden="true">
+              <div
+                class="model-paper"
+                [class.portrait]="template.format !== 'DOCX' && template.orientation === 'PORTRAIT'"
+              >
+                <span class="paper-seal"></span><span class="paper-institution">Tu institución</span
+                ><b>{{ label(template.credentialType) }}</b
+                ><i></i><i></i><i class="short"></i><span class="paper-signature"></span>
+              </div>
+              <span class="cover-label">Esquema orientativo</span>
+            </div>
+            <div class="model-content">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="model-type">{{ label(template.credentialType) }}</span
+                ><span class="version-badge">Versión {{ template.version }}</span>
+              </div>
+              <h3>{{ template.name }}</h3>
+              <p>
+                {{
+                  template.format === 'DOCX'
+                    ? 'Modelo Word'
+                    : template.orientation === 'LANDSCAPE'
+                      ? 'Diseño horizontal'
+                      : 'Diseño vertical'
+                }}
+                · {{ template.active ? 'Disponible' : 'Archivado' }}
+              </p>
+              <button
+                type="button"
+                class="org-primary w-full mt-5"
+                [disabled]="busy()"
+                [attr.aria-label]="'Vista previa PDF de ' + template.name"
+                (click)="preview(template)"
+              >
+                <app-ui-icon name="search" [size]="17" />Vista previa PDF
+              </button>
+              <div class="model-actions">
+                @if (template.format === 'DOCX') {
+                  <button
+                    type="button"
+                    class="org-link"
+                    [disabled]="busy()"
+                    (click)="downloadWord(template)"
+                  >
+                    Descargar Word
+                  </button>
+                }
+                @if (access.can('TEMPLATE_MANAGE')) {
+                  <button
+                    type="button"
+                    class="org-link"
+                    [disabled]="busy()"
+                    (click)="copy(template)"
+                  >
+                    Crear nueva versión</button
+                  ><button
+                    type="button"
+                    class="org-link"
+                    [disabled]="busy()"
+                    (click)="toggle(template)"
+                  >
+                    {{ template.active ? 'Archivar' : 'Habilitar' }}
+                  </button>
+                }
+              </div>
+            </div>
+          </article>
+        } @empty {
+          <div class="empty-models">
+            <app-ui-icon name="palette" [size]="36" />
+            <h3>
+              {{ search ? 'No hay diseños que coincidan' : 'Todavía no hay diseños en esta vista' }}
+            </h3>
+            <p>
+              @if (access.can('TEMPLATE_MANAGE')) {
+                Usa «Crear diseño», «Subir un Word» o «Crear con IA» para comenzar.
+              } @else {
+                Tu institución puede crear y compartir sus diseños aquí.
+              }
+            </p>
+          </div>
+        }
+      </div>
+    }
+  }
   <dialog
     #previewDialog
     class="m-auto w-[96vw] max-w-5xl rounded-2xl border border-slate-200 p-0 shadow-xl backdrop:bg-slate-950/40"
