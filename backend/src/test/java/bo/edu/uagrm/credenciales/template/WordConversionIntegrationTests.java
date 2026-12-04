@@ -46,6 +46,8 @@ class WordConversionIntegrationTests {
                                 "programName",
                                 "Taller de programación",
                                 "documentTitle",
+                                "Participación destacada",
+                                "documentType",
                                 "Reconocimiento",
                                 "issueDate",
                                 "04/12/2026",
@@ -62,6 +64,9 @@ class WordConversionIntegrationTests {
             String text = new PdfTextExtractor(reader).getTextFromPage(1);
             assertTrue(text.contains("María Pérez Álvarez"));
             assertTrue(text.contains("40 horas"));
+            assertTrue(text.contains("Reconocimiento"));
+            assertTrue(text.contains("Participación destacada"));
+            assertTrue(text.contains("Taller de programación"));
             assertTrue(text.contains("CRED-ENSAYO-123"));
             assertFalse(text.contains("{{"));
         }

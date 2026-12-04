@@ -43,7 +43,7 @@ export class TemplatesPage implements OnDestroy {
     'issueDate',
     'verificationCode',
   ];
-  readonly wordVariables = [...this.variables, 'additionalFields', 'qrCode'];
+  readonly wordVariables = [...this.variables, 'documentType', 'additionalFields', 'qrCode'];
   readonly wordFile = signal<File | null>(null);
   readonly wordMode = signal(false);
   selectWord(event: Event) {

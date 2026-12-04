@@ -194,6 +194,15 @@ public class CredentialPdfService {
                 Map.of(
                         "studentName",
                         c.getHolderName(),
+                        "documentType",
+                        switch (c.getCredentialType()) {
+                            case "CERTIFICADO" -> "Certificado";
+                            case "DIPLOMA" -> "Diploma";
+                            case "RECONOCIMIENTO" -> "Reconocimiento";
+                            case "CONSTANCIA" -> "Constancia";
+                            case "TITULO" -> "Título";
+                            default -> c.getCredentialType();
+                        },
                         "institutionName",
                         c.getTenant().getName(),
                         "programName",

@@ -23,6 +23,7 @@ public final class WordCertificateModel {
                     "institutionName",
                     "programName",
                     "documentTitle",
+                    "documentType",
                     "issueDate",
                     "verificationCode",
                     "additionalFields",
@@ -296,6 +297,7 @@ public final class WordCertificateModel {
             }
             String[] lines = {
                 "{{institutionName}}",
+                "{{documentType}}",
                 "{{documentTitle}}",
                 "Se otorga a",
                 "{{studentName}}",
@@ -311,8 +313,10 @@ public final class WordCertificateModel {
                 p.setSpacingAfter(80);
                 var run = p.createRun();
                 run.setFontFamily("Liberation Serif");
-                run.setFontSize(i == 1 || i == 3 ? 24 : 12);
-                run.setBold(i == 1 || i == 3);
+                boolean emphasized =
+                        lines[i].equals("{{documentType}}") || lines[i].equals("{{studentName}}");
+                run.setFontSize(emphasized ? 24 : 12);
+                run.setBold(emphasized);
                 run.setColor(i == 1 ? "1E40AF" : "1E293B");
                 run.setText(lines[i]);
             }
