@@ -26,12 +26,24 @@ public class CredentialPdfService {
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneId.of("America/La_Paz"));
     private final DocumentStoragePort storage;
+    private final bo.edu.uagrm.credenciales.storage.ManagedStorage models;
+    private final WordPdfConverter converter;
 
     @Value("${app.frontend-url:http://localhost:4200}")
     private String frontendUrl;
 
     public CredentialPdfService(DocumentStoragePort storage) {
+        this(storage, null, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public CredentialPdfService(
+            DocumentStoragePort storage,
+            bo.edu.uagrm.credenciales.storage.ManagedStorage models,
+            WordPdfConverter converter) {
         this.storage = storage;
+        this.models = models;
+        this.converter = converter;
     }
 
     public byte[] generate(Credential credential) {
@@ -41,6 +53,8 @@ public class CredentialPdfService {
     public byte[] generate(
             Credential c, DocumentTemplate template, String program, boolean preview) {
         Tenant t = c.getTenant();
+        if (template != null && template.getWordObjectKey() != null)
+            return word(c, template, program, preview);
         Color primary = Color.decode(t.getPrimaryColor()),
                 accent = Color.decode(t.getAccentColor());
         Color primaryInk = readableInk(primary), accentInk = readableInk(accent);
@@ -59,7 +73,7 @@ public class CredentialPdfService {
                         "institutionName",
                         t.getName(),
                         "programName",
-                        program,
+                        c.getActivityName() == null ? program : c.getActivityName(),
                         "documentTitle",
                         c.getTitle(),
                         "issueDate",
@@ -105,6 +119,14 @@ public class CredentialPdfService {
                         Font.NORMAL,
                         Color.DARK_GRAY,
                         8));
+        for (var field : c.getAdditionalFields())
+            body.addElement(
+                    center(
+                            field.label() + ": " + field.value(),
+                            10,
+                            Font.NORMAL,
+                            Color.DARK_GRAY,
+                            3));
         var footer = new PdfPTable(new float[] {1, 2, 1});
         footer.setWidthPercentage(100);
         footer.setSpacingBefore(16);
@@ -167,15 +189,98 @@ public class CredentialPdfService {
     }
 
     /** Keep the brand hue while ensuring readable text against white paper. */
+    private byte[] word(Credential c, DocumentTemplate template, String program, boolean preview) {
+        var values =
+                Map.of(
+                        "studentName",
+                        c.getHolderName(),
+                        "institutionName",
+                        c.getTenant().getName(),
+                        "programName",
+                        c.getActivityName() == null ? program : c.getActivityName(),
+                        "documentTitle",
+                        c.getTitle(),
+                        "issueDate",
+                        DATE.format(c.getCreatedAt()),
+                        "verificationCode",
+                        c.getVerificationCode(),
+                        "additionalFields",
+                        c.getAdditionalFields().stream()
+                                .map(f -> f.label() + ": " + f.value())
+                                .collect(java.util.stream.Collectors.joining("\n")));
+        byte[] pdf =
+                converter.convert(
+                        WordCertificateModel.personalize(
+                                models.load(template.getWordObjectKey()),
+                                values,
+                                qr(c.getVerificationCode())));
+        if (!preview) return pdf;
+        try (var reader = new PdfReader(pdf);
+                var output = new ByteArrayOutputStream()) {
+            var stamp = new PdfStamper(reader, output);
+            var size = reader.getPageSize(1);
+            var canvas = stamp.getOverContent(1);
+            canvas.saveState();
+            var state = new PdfGState();
+            state.setFillOpacity(.65f);
+            canvas.setGState(state);
+            ColumnText.showTextAligned(
+                    canvas,
+                    Element.ALIGN_CENTER,
+                    new Phrase(
+                            "MUESTRA - SIN VALIDEZ",
+                            FontFactory.getFont(FontFactory.HELVETICA, 20, Font.BOLD, Color.RED)),
+                    size.getWidth() / 2,
+                    size.getHeight() / 2,
+                    30);
+            canvas.restoreState();
+            stamp.close();
+            return output.toByteArray();
+        } catch (Exception e) {
+            throw new IllegalStateException("No se pudo preparar la vista previa del Word.");
+        }
+    }
+
+    private byte[] qr(String code) {
+        try {
+            var matrix =
+                    new QRCodeWriter()
+                            .encode(
+                                    frontendUrl.replaceAll("/$", "") + "/verify/" + code,
+                                    BarcodeFormat.QR_CODE,
+                                    240,
+                                    240,
+                                    Map.of(EncodeHintType.MARGIN, 2));
+            var image = new BufferedImage(240, 240, BufferedImage.TYPE_INT_RGB);
+            for (int x = 0; x < 240; x++)
+                for (int y = 0; y < 240; y++)
+                    image.setRGB(x, y, matrix.get(x, y) ? 0xff000000 : 0xffffffff);
+            var out = new ByteArrayOutputStream();
+            ImageIO.write(image, "png", out);
+            image.flush();
+            return out.toByteArray();
+        } catch (Exception e) {
+            throw new IllegalStateException("No se pudo generar el QR del certificado.");
+        }
+    }
+
     static Color readableInk(Color brand) {
         Color ink = brand;
         for (int i = 0; i < 32; i++) {
-            double luminance = 0.2126 * linear(ink.getRed()) + 0.7152 * linear(ink.getGreen()) + 0.0722 * linear(ink.getBlue());
+            double luminance =
+                    0.2126 * linear(ink.getRed())
+                            + 0.7152 * linear(ink.getGreen())
+                            + 0.0722 * linear(ink.getBlue());
             if (1.05 / (luminance + 0.05) >= 4.5) return ink;
-            ink = new Color((int)(ink.getRed() * 0.82), (int)(ink.getGreen() * 0.82), (int)(ink.getBlue() * 0.82));
+            ink =
+                    new Color(
+                            (int) (ink.getRed() * 0.82),
+                            (int) (ink.getGreen() * 0.82),
+                            (int) (ink.getBlue() * 0.82));
         }
         return Color.BLACK;
     }
+
     private static double linear(int channel) {
         double value = channel / 255.0;
         return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);

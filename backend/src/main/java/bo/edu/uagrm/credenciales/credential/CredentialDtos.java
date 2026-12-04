@@ -21,7 +21,8 @@ public final class CredentialDtos {
 
     public record CreateRequest(
             @NotNull UUID studentId,
-            @NotBlank @Pattern(regexp = "DIPLOMA|CERTIFICADO|TITULO") String credentialType,
+            @NotBlank @Pattern(regexp = "DIPLOMA|CERTIFICADO|TITULO|RECONOCIMIENTO|CONSTANCIA")
+                    String credentialType,
             @NotBlank @Size(max = 220) String title) {}
 
     public record CreateBatchRequest(
@@ -50,7 +51,10 @@ public final class CredentialDtos {
             Instant signedAt,
             boolean testSignature,
             UUID replacesId,
-            UUID replacedById) {
+            UUID replacedById,
+            UUID activityId,
+            String activityName,
+            List<CertificateFields.Field> additionalFields) {
         public static Response from(Credential c) {
             return new Response(
                     c.getId(),
@@ -72,7 +76,10 @@ public final class CredentialDtos {
                     c.getSignedAt(),
                     c.isSignatureTestOnly(),
                     c.getReplacesId(),
-                    c.getReplacedById());
+                    c.getReplacedById(),
+                    c.getActivityId(),
+                    c.getActivityName(),
+                    c.getAdditionalFields());
         }
     }
 

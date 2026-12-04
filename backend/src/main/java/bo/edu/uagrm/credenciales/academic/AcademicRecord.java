@@ -44,6 +44,9 @@ public class AcademicRecord {
     @Column(length = 2000)
     String notes;
 
+    @Column(name = "additional_fields", nullable = false, columnDefinition = "text")
+    String additionalFields = "[]";
+
     @Column(name = "created_at", nullable = false)
     Instant createdAt;
 
