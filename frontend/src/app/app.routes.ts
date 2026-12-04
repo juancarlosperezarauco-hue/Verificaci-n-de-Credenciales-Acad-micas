@@ -2,6 +2,14 @@ import { Routes } from '@angular/router';
 import { studentGuard, permissionGuard } from './core/auth.guard';
 
 export const routes: Routes = [
+  {path:'activities',canActivate:[permissionGuard],data:{anyPermissions:['ACADEMIC_VIEW','ACADEMIC_MANAGE','CREDENTIAL_VIEW','CREDENTIAL_CREATE','STUDENT_VIEW','TEMPLATE_VIEW']},loadComponent:()=>import('./features/activities/activities-workspace.page').then(m=>m.ActivitiesWorkspacePage),children:[
+    {path:'',pathMatch:'full',canActivate:[permissionGuard],data:{anyPermissions:['ACADEMIC_VIEW','ACADEMIC_MANAGE','CREDENTIAL_VIEW','CREDENTIAL_CREATE']},loadComponent:()=>import('./features/activities/activities.page').then(m=>m.ActivitiesPage)},
+    {path:'documents',canActivate:[permissionGuard],data:{permission:'CREDENTIAL_VIEW'},loadComponent:()=>import('./features/credentials/credentials.page').then(m=>m.CredentialsPage)},
+    {path:'participants',canActivate:[permissionGuard],data:{permission:'STUDENT_VIEW'},loadComponent:()=>import('./features/students/students.page').then(m=>m.StudentsPage)},
+    {path:'templates',canActivate:[permissionGuard],data:{permission:'TEMPLATE_VIEW'},loadComponent:()=>import('./features/templates/templates.page').then(m=>m.TemplatesPage)},
+    {path:'imports',canActivate:[permissionGuard],data:{permission:'ACADEMIC_MANAGE'},loadComponent:()=>import('./features/academic/academic-import.page').then(m=>m.AcademicImportPage)},
+    {path:'records',canActivate:[permissionGuard],data:{permission:'ACADEMIC_VIEW'},loadComponent:()=>import('./features/academic/academic.page').then(m=>m.AcademicPage)}
+  ]},
   {path:'pilot/validation',loadComponent:()=>import('./features/pilot/pilot-validation.page').then(m=>m.PilotValidationPage)},
   {path:'student/share',canActivate:[studentGuard],loadComponent:()=>import('./features/sharing/student-sharing.page').then(m=>m.StudentSharingPage)},
   {path:'shared-credentials',loadComponent:()=>import('./features/sharing/public-sharing.page').then(m=>m.PublicSharingPage)},

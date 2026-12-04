@@ -3,7 +3,7 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, provideRouter } fr
 import { AuthService } from './auth.service';
 import { authGuard, studentGuard, permissionGuard } from './auth.guard';
 import { HttpErrorResponse } from '@angular/common/http';
-import { firstValueFrom, Observable, throwError } from 'rxjs';
+import { firstValueFrom, Observable, throwError, of } from 'rxjs';
 import { OrganizationApi } from '../features/organization/organization.api';
 
 describe('Access separated by account type', () => {
@@ -39,6 +39,16 @@ describe('Access separated by account type', () => {
       expect(String(studentGuard(route,state))).toBe('/dashboard');
     });
   });
+});
+
+describe('Module access with alternative permissions',()=>{
+ it('allows one matching permission and rejects an unrelated permission',async()=>{
+   let permissions=['TEMPLATE_VIEW'];
+   TestBed.configureTestingModule({providers:[provideRouter([]),{provide:AuthService,useValue:{isAuthenticated:()=>true,current:()=>({token:'test'})}},{provide:OrganizationApi,useValue:{me:()=>of({permissions,role:'CUSTOM',onboarding:false})}}]});
+   const route={data:{anyPermissions:['CREDENTIAL_VIEW','TEMPLATE_VIEW']}} as unknown as ActivatedRouteSnapshot;
+   const result=()=>TestBed.runInInjectionContext(()=>permissionGuard(route,{url:'/activities/templates'} as RouterStateSnapshot)) as Observable<unknown>;
+   expect(await firstValueFrom(result())).toBeTrue();permissions=['AUDIT_VIEW'];expect(String(await firstValueFrom(result()))).toBe('/access-denied');
+ });
 });
 
 describe('Access lookup failures',()=>{

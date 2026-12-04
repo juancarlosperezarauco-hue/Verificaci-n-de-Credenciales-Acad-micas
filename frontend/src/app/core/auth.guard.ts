@@ -21,8 +21,9 @@ export const permissionGuard: CanActivateFn = (route,state) => {
   return api.me().pipe(map(p=>{
     if(p.onboarding && !route.data['allowOnboarding'])return router.createUrlTree(['/organization']);
     const permission=route.data['permission'] as string | undefined;
+    const anyPermissions=route.data['anyPermissions'] as string[] | undefined;
     const roles=route.data['roles'] as string[] | undefined;
-    return (!permission||p.permissions.includes(permission))&&(!roles||roles.includes(p.role))
+    return (!permission||p.permissions.includes(permission))&&(!anyPermissions||anyPermissions.some(value=>p.permissions.includes(value)))&&(!roles||roles.includes(p.role))
       ? true : router.createUrlTree(['/access-denied']);
   }),catchError((error:unknown)=>{
     if((auth.current()?.token??null)!==token)return of(false);
