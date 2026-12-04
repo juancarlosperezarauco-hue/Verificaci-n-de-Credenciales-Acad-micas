@@ -12,6 +12,7 @@ Descarga **Word de ejemplo**, adapta su diseño en Microsoft Word y guárdalo co
 | `{{institutionName}}` | Nombre de la institución |
 | `{{programName}}` | Nombre de la actividad |
 | `{{documentTitle}}` | Título del documento |
+| `{{documentType}}` | Tipo seleccionado: Certificado, Diploma, Reconocimiento, Constancia o Título |
 | `{{issueDate}}` | Fecha de preparación del documento |
 | `{{verificationCode}}` | Código de verificación; obligatorio |
 | `{{qrCode}}` | QR; obligatorio y en un párrafo propio |
