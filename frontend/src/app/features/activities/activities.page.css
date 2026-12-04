@@ -173,6 +173,9 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.5rem;
 }
+.mobile-step-heading {
+  display: none;
+}
 .workflow-steps button {
   width: 100%;
   display: flex;
@@ -489,6 +492,17 @@ summary span {
     gap: 0.45rem;
     font-size: 0.66rem;
     padding: 0.25rem;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .workflow-steps .step-label {
+    display: none;
+  }
+  .mobile-step-heading {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
   }
   .card-heading,
   .card-body {
