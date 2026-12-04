@@ -12,9 +12,10 @@ compose+=("${DATABASE_ROLE_OPTIONS[@]}")
 source deploy/aws/smtp-options.sh
 configure_smtp_options
 compose+=("${SMTP_OPTIONS[@]}")
+compose+=(-f compose.documents.yml)
 "${compose[@]}" config --quiet
 # Sequential builds keep the 4 GiB evaluation host within a predictable workload.
-for service in backend frontend ai-service; do
+for service in backend frontend ai-service document-service; do
   "${compose[@]}" build "$service"
 done
 "${compose[@]}" up -d --wait --wait-timeout 600

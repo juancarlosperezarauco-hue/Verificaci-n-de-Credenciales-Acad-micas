@@ -109,6 +109,21 @@ public class Credential {
     @Column(name = "replaced_by_id")
     private UUID replacedById;
 
+    @Column(name = "activity_id")
+    private UUID activityId;
+
+    @Column(name = "activity_record_id")
+    private UUID activityRecordId;
+
+    @Column(name = "activity_batch_id")
+    private UUID activityBatchId;
+
+    @Column(name = "activity_name_snapshot", length = 180)
+    private String activityName;
+
+    @Column(name = "additional_fields", nullable = false, columnDefinition = "text")
+    private String additionalFields = "[]";
+
     protected Credential() {}
 
     public Credential(
@@ -291,6 +306,8 @@ public class Credential {
 
     public void configureRequest(UUID request, UUID template) {
         if (status != CredentialStatus.DRAFT) throw new IllegalStateException("Solo borradores.");
+        if (activityId != null)
+            throw new IllegalArgumentException("El documento ya pertenece a una actividad.");
         sourceRequestId = request;
         templateVersionId = template;
     }
@@ -320,5 +337,42 @@ public class Credential {
 
     public void replacedBy(UUID newId) {
         replacedById = newId;
+    }
+
+    public UUID getActivityId() {
+        return activityId;
+    }
+
+    public UUID getActivityRecordId() {
+        return activityRecordId;
+    }
+
+    public UUID getActivityBatchId() {
+        return activityBatchId;
+    }
+
+    public String getActivityName() {
+        return activityName;
+    }
+
+    public java.util.List<CertificateFields.Field> getAdditionalFields() {
+        return CertificateFields.decode(additionalFields);
+    }
+
+    public void configureActivity(
+            UUID activity,
+            UUID record,
+            UUID batch,
+            String name,
+            java.util.List<CertificateFields.Field> fields,
+            UUID template) {
+        if (status != CredentialStatus.DRAFT || sourceRequestId != null || activityId != null)
+            throw new IllegalStateException("El contexto del documento ya está definido.");
+        activityId = java.util.Objects.requireNonNull(activity);
+        activityRecordId = java.util.Objects.requireNonNull(record);
+        activityBatchId = java.util.Objects.requireNonNull(batch);
+        activityName = java.util.Objects.requireNonNull(name);
+        additionalFields = CertificateFields.encode(fields);
+        templateVersionId = template;
     }
 }

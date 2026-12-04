@@ -25,7 +25,7 @@ class ComposeBoundaryTests(unittest.TestCase):
             raise unittest.SkipTest('Docker Compose CLI required; engine not required')
         cls.docker = executable
 
-    def compose(self, missing=None):
+    def compose(self, missing=None, documents=False):
         env = os.environ.copy()
         # Disposable fixture values; never read the developer's real .env.
         env.update({key: 'fixture-only-' + key for key in REQUIRED})
@@ -36,7 +36,10 @@ class ComposeBoundaryTests(unittest.TestCase):
         with tempfile.NamedTemporaryFile(mode='w', suffix='.env', delete=False) as f:
             env_path = f.name
         try:
-            return subprocess.run([self.docker, 'compose', '--env-file', env_path, '-f', str(ROOT / 'compose.aws-private.yml'), 'config', '--format', 'json'], cwd=ROOT, env=env, text=True, capture_output=True)
+            command=[self.docker, 'compose', '--env-file', env_path, '-f', str(ROOT / 'compose.aws-private.yml')]
+            if documents:
+                command.extend(['-f', str(ROOT / 'compose.documents.yml')])
+            return subprocess.run([*command, 'config', '--format', 'json'], cwd=ROOT, env=env, text=True, capture_output=True)
         finally:
             Path(env_path).unlink()
 
@@ -68,6 +71,20 @@ class ComposeBoundaryTests(unittest.TestCase):
         for name in ('backend', 'ai-service'):
             self.assertTrue(services[name]['read_only'])
             self.assertIn('ALL', services[name]['cap_drop'])
+
+    def test_word_converter_has_no_public_port_or_outbound_network(self):
+        result=self.compose(documents=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+        config=json.loads(result.stdout)
+        service=config['services']['document-service']
+        self.assertFalse(service.get('ports'))
+        self.assertEqual(set(service['networks']),{'documents'})
+        self.assertTrue(config['networks']['documents']['internal'])
+        self.assertTrue(service['read_only'])
+        self.assertIn('ALL',service['cap_drop'])
+        self.assertEqual(service['pids_limit'],96)
+        self.assertEqual(int(service['mem_limit']),512*1024*1024)
+        self.assertEqual(config['services']['backend']['environment']['DOCUMENT_CONVERTER_URL'],'http://document-service:8010')
 
 
 @unittest.skipIf(os.name == 'nt', 'POSIX permissions require Linux; exercised in CI')

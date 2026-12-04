@@ -33,5 +33,8 @@ public class AcademicProgram {
 
     @Version long version;
 
+    @Column(name = "creation_key")
+    UUID creationKey;
+
     protected AcademicProgram() {}
 }

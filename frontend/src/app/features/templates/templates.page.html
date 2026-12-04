@@ -1,46 +1,264 @@
 <section class="org-page">
   <p class="org-eyebrow">Documentos institucionales</p>
   <h1 class="org-title">Plantillas de certificados</h1>
-  <p class="org-description">Elige un modelo, adapta su contenido y comprueba el PDF. Cada versión conserva las anteriores y los documentos ya emitidos.</p>
-  @if(error()){<p role="alert" class="org-error mt-5">{{error()}}</p>}
-  @if(notice()){<p role="status" class="org-success mt-5">{{notice()}}</p>}
-  <div class="mt-7 grid gap-6 xl:grid-cols-2">
-    @if(access.can('TEMPLATE_MANAGE')){
-    <form class="org-card h-fit" [formGroup]="form" (ngSubmit)="save()">
-      <h2 class="text-xl font-bold">{{previous()?'Nueva versión de plantilla':'Prepara tu plantilla'}}</h2>
-      <p class="mt-3 text-sm text-slate-600">Los modelos son textos iniciales editables. Su uso requiere revisión de tu institución.</p>
-      <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Modelos de plantilla">
-        @for(preset of presets;track preset.id){<button type="button" class="org-secondary text-sm" [disabled]="busy()" (click)="choosePreset(preset)">{{preset.label}}</button>}
-      </div>
-      <label class="org-label mt-5">Nombre de la plantilla<input class="org-input" formControlName="name" maxlength="140"></label>
+  <p class="org-description">
+    Elige un modelo, adapta su contenido y comprueba el PDF. Cada versión conserva las anteriores y
+    los documentos ya emitidos.
+  </p>
+  @if (error()) {
+    <p role="alert" class="org-error mt-5">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p role="status" class="org-success mt-5">{{ notice() }}</p>
+  }
+  @if (access.can('TEMPLATE_MANAGE')) {
+    <section class="org-card mt-6" [formGroup]="form">
+      <h2 class="text-xl font-bold">Tu modelo Word editable</h2>
+      <p class="org-hint">
+        Carga un .docx de hasta 5 MiB con tu diseño. El sistema rellena sus marcadores y genera un
+        PDF por estudiante. Usa párrafos y tablas normales; el QR ocupa su propio párrafo. Revisa la
+        muestra: las fuentes pueden variar.
+      </p>
       <div class="mt-4 grid gap-4 sm:grid-cols-2">
-        <label class="org-label">Tipo<select class="org-input" formControlName="credentialType"><option value="CERTIFICADO">Certificado</option><option value="DIPLOMA">Diploma</option><option value="TITULO">Título</option><option value="RECONOCIMIENTO">Reconocimiento</option><option value="CONSTANCIA">Constancia</option></select></label>
-        <label class="org-label">Orientación<select class="org-input" formControlName="orientation"><option value="LANDSCAPE">Horizontal</option><option value="PORTRAIT">Vertical</option></select></label>
+        <label class="org-label"
+          >Nombre del modelo<input
+            class="org-input"
+            formControlName="name"
+            maxlength="140" /></label
+        ><label class="org-label"
+          >Tipo de documento<select class="org-input" formControlName="credentialType">
+            <option value="CERTIFICADO">Certificado</option>
+            <option value="DIPLOMA">Diploma</option>
+            <option value="RECONOCIMIENTO">Reconocimiento</option>
+            <option value="CONSTANCIA">Constancia</option>
+            <option value="TITULO">Título</option>
+          </select></label
+        >
       </div>
-      <label class="org-label mt-4">Encabezado<input class="org-input" formControlName="heading" maxlength="180"></label>
-      <label class="org-label mt-4">Texto del documento<textarea class="org-input min-h-40" formControlName="bodyText" maxlength="3000"></textarea></label>
-      <div class="mt-4 rounded-xl bg-slate-50 p-4"><p class="text-xs font-semibold text-slate-600">Variables permitidas</p><div class="mt-3 flex flex-wrap gap-2">@for(variable of variables;track variable){<code class="rounded bg-white p-1 text-xs">{{'{{'+variable+'}}'}}</code>}</div><p class="org-hint">Se utiliza texto plano. La muestra comprueba que el contenido cabe en una página.</p></div>
-      <fieldset class="mt-5 rounded-xl border border-slate-200 p-4" [formGroup]="sample">
-        <legend class="px-2 text-sm font-semibold">Datos para la muestra</legend>
-        <p class="mb-4 text-xs text-slate-500">Utiliza ejemplos. Estos datos no registran estudiantes ni generan una credencial.</p>
-        <label class="org-label">Nombre de muestra<input class="org-input" formControlName="studentName" maxlength="180"></label>
-        <label class="org-label mt-3">Programa de muestra<input class="org-input" formControlName="programName" maxlength="180"></label>
-        <label class="org-label mt-3">Actividad o título de muestra<input class="org-input" formControlName="documentTitle" maxlength="220"></label>
-      </fieldset>
-      <div class="mt-5 flex flex-wrap gap-3"><button type="button" class="org-secondary" [disabled]="busy()||form.invalid||sample.invalid" (click)="previewDraft()">Vista previa del borrador</button><button class="org-primary" [disabled]="busy()||form.invalid">Guardar versión</button><button type="button" class="org-link" [disabled]="busy()" (click)="reset()">Limpiar</button></div>
-    </form>
+      <div class="mt-4 flex flex-wrap gap-2">
+        @for (variable of wordVariables; track variable) {
+          <code class="rounded bg-slate-50 p-2 text-xs">{{'{{'+variable+'}}'}}</code>
+        }
+      </div>
+      <p class="org-hint">
+        Nombre del estudiante, código y QR son obligatorios. additionalFields inserta los datos
+        adicionales opcionales.
+      </p>
+      <div class="mt-5 flex flex-wrap items-center gap-3">
+        <button type="button" class="org-secondary" [disabled]="busy()" (click)="wordExample()">
+          Descargar Word de ejemplo</button
+        ><label class="org-secondary cursor-pointer"
+          >Seleccionar Word<input
+            type="file"
+            class="hidden"
+            accept=".docx"
+            [disabled]="busy()"
+            (change)="selectWord($event)" /></label
+        ><span class="text-sm">{{ wordFile()?.name }}</span
+        ><button
+          type="button"
+          class="org-primary"
+          [disabled]="busy() || !wordFile() || !form.controls.name.valid"
+          (click)="saveWord()"
+        >
+          Guardar modelo Word
+        </button>
+          @if(wordMode()){<button type="button" class="org-link" [disabled]="busy()" (click)="reset()">Cancelar modelo Word</button>}
+      </div>
+    </section>
+  }
+  <div class="mt-7 grid gap-6 xl:grid-cols-2">
+    @if (access.can('TEMPLATE_MANAGE') && !wordMode()) {
+      <form class="org-card h-fit" [formGroup]="form" (ngSubmit)="save()">
+        <h2 class="text-xl font-bold">
+          {{ previous() ? 'Nueva versión de plantilla' : 'Prepara tu plantilla' }}
+        </h2>
+        <p class="mt-3 text-sm text-slate-600">
+          Los modelos son textos iniciales editables. Su uso requiere revisión de tu institución.
+        </p>
+        <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Modelos de plantilla">
+          @for (preset of presets; track preset.id) {
+            <button
+              type="button"
+              class="org-secondary text-sm"
+              [disabled]="busy()"
+              (click)="choosePreset(preset)"
+            >
+              {{ preset.label }}
+            </button>
+          }
+        </div>
+        <label class="org-label mt-5"
+          >Nombre de la plantilla<input class="org-input" formControlName="name" maxlength="140"
+        /></label>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2">
+          <label class="org-label"
+            >Tipo<select class="org-input" formControlName="credentialType">
+              <option value="CERTIFICADO">Certificado</option>
+              <option value="DIPLOMA">Diploma</option>
+              <option value="TITULO">Título</option>
+              <option value="RECONOCIMIENTO">Reconocimiento</option>
+              <option value="CONSTANCIA">Constancia</option>
+            </select></label
+          >
+          <label class="org-label"
+            >Orientación<select class="org-input" formControlName="orientation">
+              <option value="LANDSCAPE">Horizontal</option>
+              <option value="PORTRAIT">Vertical</option>
+            </select></label
+          >
+        </div>
+        <label class="org-label mt-4"
+          >Encabezado<input class="org-input" formControlName="heading" maxlength="180"
+        /></label>
+        <label class="org-label mt-4"
+          >Texto del documento<textarea
+            class="org-input min-h-40"
+            formControlName="bodyText"
+            maxlength="3000"
+          ></textarea>
+        </label>
+        <div class="mt-4 rounded-xl bg-slate-50 p-4">
+          <p class="text-xs font-semibold text-slate-600">Variables permitidas</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            @for (variable of variables; track variable) {
+              <code class="rounded bg-white p-1 text-xs">{{'{{'+variable+'}}'}}</code>
+            }
+          </div>
+          <p class="org-hint">
+            Se utiliza texto plano. La muestra comprueba que el contenido cabe en una página.
+          </p>
+        </div>
+        <fieldset class="mt-5 rounded-xl border border-slate-200 p-4" [formGroup]="sample">
+          <legend class="px-2 text-sm font-semibold">Datos para la muestra</legend>
+          <p class="mb-4 text-xs text-slate-500">
+            Utiliza ejemplos. Estos datos no registran estudiantes ni generan una credencial.
+          </p>
+          <label class="org-label"
+            >Nombre de muestra<input
+              class="org-input"
+              formControlName="studentName"
+              maxlength="180"
+          /></label>
+          <label class="org-label mt-3"
+            >Programa de muestra<input
+              class="org-input"
+              formControlName="programName"
+              maxlength="180"
+          /></label>
+          <label class="org-label mt-3"
+            >Actividad o título de muestra<input
+              class="org-input"
+              formControlName="documentTitle"
+              maxlength="220"
+          /></label>
+        </fieldset>
+        <div class="mt-5 flex flex-wrap gap-3">
+          <button
+            type="button"
+            class="org-secondary"
+            [disabled]="busy() || form.invalid || sample.invalid"
+            (click)="previewDraft()"
+          >
+            Vista previa del borrador</button
+          ><button class="org-primary" [disabled]="busy() || form.invalid">Guardar versión</button
+          ><button type="button" class="org-link" [disabled]="busy()" (click)="reset()">
+            Limpiar
+          </button>
+        </div>
+      </form>
     }
     <section>
-      <div class="flex flex-wrap items-center justify-between gap-3"><h2 class="text-2xl font-bold">Versiones disponibles</h2><button class="org-link" [disabled]="loading()||busy()" (click)="load()">Actualizar</button></div>
-      @if(loading()){<p class="mt-5" role="status">Cargando…</p>}
-      @for(template of templates();track template.id){
-      <article class="org-card mt-4"><div class="flex flex-wrap justify-between gap-3"><h3 class="font-bold">{{template.name}} · v{{template.version}}</h3><span class="org-badge">{{template.active?'Disponible':'Archivada'}}</span></div><p class="mt-3 text-sm text-slate-500">{{template.credentialType}} · {{template.orientation==='LANDSCAPE'?'Horizontal':'Vertical'}}</p><p class="mt-3 font-semibold">{{template.heading}}</p><p class="mt-3 whitespace-pre-wrap break-words text-sm text-slate-600">{{template.bodyText}}</p><div class="mt-5 flex flex-wrap gap-3"><button class="org-secondary" [disabled]="busy()" (click)="preview(template)">Vista previa PDF</button>@if(access.can('TEMPLATE_MANAGE')){<button class="org-secondary" [disabled]="busy()" (click)="copy(template)">Crear nueva versión</button><button class="org-link" [disabled]="busy()" (click)="toggle(template)">{{template.active?'Archivar versión':'Habilitar versión'}}</button>}</div></article>
-      }@empty{<p class="org-card mt-4 text-slate-500">No hay plantillas guardadas. Puedes empezar con un modelo y revisar su muestra.</p>}
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-2xl font-bold">Versiones disponibles</h2>
+        <button class="org-link" [disabled]="loading() || busy()" (click)="load()">
+          Actualizar
+        </button>
+      </div>
+      @if (loading()) {
+        <p class="mt-5" role="status">Cargando…</p>
+      }
+      @for (template of templates(); track template.id) {
+        <article class="org-card mt-4">
+          <div class="flex flex-wrap justify-between gap-3">
+            <h3 class="font-bold">{{ template.name }} · v{{ template.version }}</h3>
+            <span class="org-badge">{{ template.active ? 'Disponible' : 'Archivada' }}</span>
+          </div>
+          <p class="mt-3 text-sm text-slate-500">
+            {{ template.credentialType }} ·
+            {{
+              template.format === 'DOCX'
+                ? 'Modelo Word'
+                : template.orientation === 'LANDSCAPE'
+                  ? 'Horizontal'
+                  : 'Vertical'
+            }}
+          </p>
+          @if (template.format === 'DOCX') {
+            <p class="mt-3 text-sm">{{ template.wordFileName }}</p>
+          } @else {
+            <p class="mt-3 font-semibold">{{ template.heading }}</p>
+            <p class="mt-3 whitespace-pre-wrap break-words text-sm text-slate-600">
+              {{ template.bodyText }}
+            </p>
+          }
+          <div class="mt-5 flex flex-wrap gap-3">
+            <button class="org-secondary" [disabled]="busy()" (click)="preview(template)">
+              Vista previa PDF
+            </button>
+            @if (template.format === 'DOCX') {
+              <button class="org-secondary" [disabled]="busy()" (click)="downloadWord(template)">
+                Descargar Word
+              </button>
+            }
+            @if (access.can('TEMPLATE_MANAGE')) {
+              <button class="org-secondary" [disabled]="busy()" (click)="copy(template)">
+                Crear nueva versión</button
+              ><button class="org-link" [disabled]="busy()" (click)="toggle(template)">
+                {{ template.active ? 'Archivar versión' : 'Habilitar versión' }}
+              </button>
+            }
+          </div>
+        </article>
+      } @empty {
+        <p class="org-card mt-4 text-slate-500">
+          No hay plantillas guardadas. Puedes empezar con un modelo y revisar su muestra.
+        </p>
+      }
     </section>
   </div>
-  <dialog #previewDialog class="m-auto w-[96vw] max-w-5xl rounded-2xl border border-slate-200 p-0 shadow-xl backdrop:bg-slate-950/40" aria-labelledby="template-preview-title" (close)="previewClosed()">
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4"><div><h2 id="template-preview-title" class="font-bold">{{previewTitle()}}</h2><p class="mt-1 text-xs text-slate-600">Muestra sin validez. Comprueba nombres, distribución, logo y QR.</p></div><button type="button" autofocus class="org-secondary" (click)="closePreview()">Cerrar muestra</button></div>
-    @if(previewSource();as source){<iframe class="h-[65vh] w-full border-0" [src]="source" title="Muestra PDF del certificado"></iframe>}
-    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4"><p class="max-w-xl text-sm text-slate-600">Si tu teléfono no muestra el PDF aquí, descarga la muestra y ábrela con su visor de documentos.</p><button type="button" class="org-primary" (click)="downloadPreview()">Descargar muestra PDF</button></div>
+  <dialog
+    #previewDialog
+    class="m-auto w-[96vw] max-w-5xl rounded-2xl border border-slate-200 p-0 shadow-xl backdrop:bg-slate-950/40"
+    aria-labelledby="template-preview-title"
+    (close)="previewClosed()"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4">
+      <div>
+        <h2 id="template-preview-title" class="font-bold">{{ previewTitle() }}</h2>
+        <p class="mt-1 text-xs text-slate-600">
+          Muestra sin validez. Comprueba nombres, distribución, logo y QR.
+        </p>
+      </div>
+      <button type="button" autofocus class="org-secondary" (click)="closePreview()">
+        Cerrar muestra
+      </button>
+    </div>
+    @if (previewSource(); as source) {
+      <iframe
+        class="h-[65vh] w-full border-0"
+        [src]="source"
+        title="Muestra PDF del certificado"
+      ></iframe>
+    }
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4">
+      <p class="max-w-xl text-sm text-slate-600">
+        Si tu teléfono no muestra el PDF aquí, descarga la muestra y ábrela con su visor de
+        documentos.
+      </p>
+      <button type="button" class="org-primary" (click)="downloadPreview()">
+        Descargar muestra PDF
+      </button>
+    </div>
   </dialog>
 </section>

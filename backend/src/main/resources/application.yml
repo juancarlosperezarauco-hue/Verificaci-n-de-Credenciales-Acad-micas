@@ -49,6 +49,8 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  documents:
+    converter-url: ${DOCUMENT_CONVERTER_URL:}
   ai:
     enabled: ${AI_ANALYSIS_ENABLED:false}
     url: ${AI_SERVICE_URL:http://ai-service:8000}

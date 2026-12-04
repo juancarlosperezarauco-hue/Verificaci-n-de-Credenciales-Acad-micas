@@ -34,25 +34,30 @@ public class TemplateService {
             String heading,
             String bodyText,
             String orientation,
-            boolean active) {}
+            boolean active,
+            String format,
+            String wordFileName) {}
 
     private final TemplateRepository templates;
     private final TenantAccess access;
     private final TenantRepository tenants;
     private final AuditTrail audit;
     private final Clock clock;
+    private final bo.edu.uagrm.credenciales.storage.ManagedStorage storage;
 
     public TemplateService(
             TemplateRepository t,
             TenantAccess a,
             TenantRepository tenants,
             AuditTrail audit,
-            Clock c) {
+            Clock c,
+            bo.edu.uagrm.credenciales.storage.ManagedStorage storage) {
         templates = t;
         access = a;
         this.tenants = tenants;
         this.audit = audit;
         clock = c;
+        this.storage = storage;
     }
 
     @Transactional(readOnly = true)
@@ -89,7 +94,8 @@ public class TemplateService {
         UUID tenant = access.require(p, "TEMPLATE_MANAGE");
         validateText(input.heading());
         validateText(input.bodyText());
-        if (input.previousVersionId() != null) require(tenant, input.previousVersionId(), null, false);
+        if (input.previousVersionId() != null)
+            require(tenant, input.previousVersionId(), null, false);
         var row = new DocumentTemplate();
         row.id = UUID.randomUUID();
         row.tenantId = tenant;
@@ -109,6 +115,41 @@ public class TemplateService {
         var row = require(access.require(p, "TEMPLATE_MANAGE"), id, null, false);
         row.active = active;
         return view(row);
+    }
+
+    public View createWord(
+            UserPrincipal p,
+            String name,
+            String type,
+            UUID previous,
+            byte[] file,
+            String filename) {
+        UUID tenant = access.require(p, "TEMPLATE_MANAGE");
+        if (name == null
+                || name.isBlank()
+                || name.strip().length() > 140
+                || type == null
+                || !type.matches("DIPLOMA|CERTIFICADO|TITULO|RECONOCIMIENTO|CONSTANCIA"))
+            throw new IllegalArgumentException("Indica un nombre y tipo de documento válidos.");
+        if (filename == null || !filename.toLowerCase(Locale.ROOT).endsWith(".docx"))
+            throw new IllegalArgumentException("Selecciona un modelo .docx.");
+        WordCertificateModel.validate(file);
+        var created =
+                create(p, new Input(previous, name, type, type, "{{documentTitle}}", "PORTRAIT"));
+        var row = require(tenant, created.id(), type, false);
+        row.wordObjectKey =
+                storage.store(tenant, row.id, "WORD_TEMPLATE", file, WordCertificateModel.MIME);
+        row.wordFileName = filename.replaceAll("[^\\p{L}\\p{N} ._-]", "_");
+        if (row.wordFileName.length() > 180) row.wordFileName = "modelo.docx";
+        return view(row);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] word(UserPrincipal p, UUID id) {
+        var row = require(access.require(p, "TEMPLATE_VIEW"), id, null, false);
+        if (row.wordObjectKey == null)
+            throw new IllegalArgumentException("Esta plantilla no contiene un modelo Word.");
+        return storage.load(row.wordObjectKey);
     }
 
     public DocumentTemplate require(UUID tenant, UUID id, String type, boolean active) {
@@ -158,6 +199,8 @@ public class TemplateService {
                 t.heading,
                 t.bodyText,
                 t.orientation,
-                t.active);
+                t.active,
+                t.wordObjectKey == null ? "TEXT" : "DOCX",
+                t.wordFileName);
     }
 }

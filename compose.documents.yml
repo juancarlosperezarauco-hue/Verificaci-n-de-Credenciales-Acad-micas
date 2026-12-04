@@ -1,0 +1,29 @@
+# Add to the chosen compose stack. No published port and no network egress.
+services:
+  backend:
+    environment:
+      DOCUMENT_CONVERTER_URL: http://document-service:8010
+    networks:
+      default: {}
+      documents: {}
+    depends_on:
+      document-service: {condition: service_healthy}
+  document-service:
+    build: ./document-service
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 96
+    read_only: true
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [documents]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+networks:
+  documents:
+    internal: true

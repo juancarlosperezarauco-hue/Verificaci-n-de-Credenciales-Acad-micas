@@ -93,19 +93,14 @@ export function navigationFor(
   const primary: NavigationLink[] = [];
   const organization: NavigationLink[] = [];
   if (can('ORGANIZATION_VIEW') && !onboarding) primary.push(link('Panel', '/dashboard'));
-  if (can('STUDENT_VIEW') && !onboarding) primary.push(link('Estudiantes', '/students'));
-  if (can('ACADEMIC_VIEW') && !onboarding)
-    primary.push(link('Expedientes académicos', '/organization/academic'));
+  if (!onboarding&&['STUDENT_VIEW','ACADEMIC_VIEW','ACADEMIC_MANAGE','CREDENTIAL_VIEW','CREDENTIAL_CREATE','TEMPLATE_VIEW'].some(can))
+    primary.push(link('Actividades y certificados',can('ACADEMIC_VIEW')||can('ACADEMIC_MANAGE')||can('CREDENTIAL_VIEW')||can('CREDENTIAL_CREATE')?'/activities':can('STUDENT_VIEW')?'/activities/participants':'/activities/templates'));
   if (can('REQUEST_VIEW') && !onboarding)
     primary.push(link('Solicitudes de documentos', '/organization/requests'));
-  if (can('CREDENTIAL_VIEW') && !onboarding) primary.push(link('Credenciales', '/credentials'));
-  if (can('ACADEMIC_MANAGE') && !onboarding) organization.push(link('Importar matrículas', '/organization/imports'));
   if (can('REPORT_VIEW') && !onboarding) primary.push(link('Reportes y estadísticas', '/organization/reports'));
   primary.push(verify);
   if (can('IDENTITY_REVIEW') && !onboarding)
     organization.push(link('Revisar identidad', '/organization/identity'));
-  if (can('TEMPLATE_VIEW') && !onboarding)
-    organization.push(link('Plantillas de documentos', '/organization/templates'));
   if (can('SIGNING_MANAGE') && !onboarding)
     organization.push(link('Firma institucional', '/organization/signing'));
   if (can('ORGANIZATION_VIEW'))

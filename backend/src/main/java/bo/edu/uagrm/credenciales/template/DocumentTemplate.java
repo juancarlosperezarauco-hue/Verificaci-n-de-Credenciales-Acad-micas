@@ -40,6 +40,16 @@ public class DocumentTemplate {
     @Column(name = "created_at", nullable = false)
     Instant createdAt;
 
+    @Column(name = "word_object_key")
+    String wordObjectKey;
+
+    @Column(name = "word_file_name", length = 180)
+    String wordFileName;
+
+    public String getWordObjectKey() {
+        return wordObjectKey;
+    }
+
     protected DocumentTemplate() {}
 
     public UUID getId() {

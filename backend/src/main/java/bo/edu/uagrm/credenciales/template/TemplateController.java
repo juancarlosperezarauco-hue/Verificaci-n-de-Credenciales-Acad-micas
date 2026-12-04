@@ -23,7 +23,11 @@ public class TemplateController {
     private final CredentialPdfService pdf;
     private final TemplatePreviewService previews;
 
-    public TemplateController(TemplateService s, TenantAccess a, CredentialPdfService p, TemplatePreviewService previews) {
+    public TemplateController(
+            TemplateService s,
+            TenantAccess a,
+            CredentialPdfService p,
+            TemplatePreviewService previews) {
         service = s;
         access = a;
         pdf = p;
@@ -32,16 +36,60 @@ public class TemplateController {
 
     @PostMapping("/preview")
     @PreAuthorize("hasAuthority('TEMPLATE_MANAGE')")
-    ResponseEntity<byte[]> draftPreview(@AuthenticationPrincipal UserPrincipal actor,
+    ResponseEntity<byte[]> draftPreview(
+            @AuthenticationPrincipal UserPrincipal actor,
             @Valid @RequestBody TemplatePreviewService.Input input) {
-        return PrivateDownloads.of(new CredentialDtos.StoredDocument(previews.draft(actor,input),
-                "application/pdf","borrador-muestra-sin-validez.pdf"));
+        return PrivateDownloads.of(
+                new CredentialDtos.StoredDocument(
+                        previews.draft(actor, input),
+                        "application/pdf",
+                        "borrador-muestra-sin-validez.pdf"));
     }
 
     @GetMapping
     @PreAuthorize("hasAuthority('TEMPLATE_VIEW')")
     List<TemplateService.View> list(@AuthenticationPrincipal UserPrincipal p) {
         return service.list(p);
+    }
+
+    @PostMapping(value = "/word", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('TEMPLATE_MANAGE')")
+    TemplateService.View word(
+            @AuthenticationPrincipal UserPrincipal p,
+            @RequestParam String name,
+            @RequestParam String credentialType,
+            @RequestParam(required = false) UUID previousVersionId,
+            @RequestParam org.springframework.web.multipart.MultipartFile file)
+            throws java.io.IOException {
+        if (file.getSize() > WordCertificateModel.MAX_BYTES)
+            throw new IllegalArgumentException("El Word supera 5 MiB.");
+        return service.createWord(
+                p,
+                name,
+                credentialType,
+                previousVersionId,
+                file.getBytes(),
+                file.getOriginalFilename());
+    }
+
+    @GetMapping("/word/example")
+    @PreAuthorize("hasAuthority('TEMPLATE_VIEW')")
+    ResponseEntity<byte[]> example(@AuthenticationPrincipal UserPrincipal p) {
+        access.require(p, "TEMPLATE_VIEW");
+        return PrivateDownloads.of(
+                new CredentialDtos.StoredDocument(
+                        WordCertificateModel.example(),
+                        WordCertificateModel.MIME,
+                        "modelo-certificado.docx"));
+    }
+
+    @GetMapping("/{id}/word")
+    @PreAuthorize("hasAuthority('TEMPLATE_VIEW')")
+    ResponseEntity<byte[]> word(@AuthenticationPrincipal UserPrincipal p, @PathVariable UUID id) {
+        return PrivateDownloads.of(
+                new CredentialDtos.StoredDocument(
+                        service.word(p, id), WordCertificateModel.MIME, "modelo-certificado.docx"));
     }
 
     @PostMapping

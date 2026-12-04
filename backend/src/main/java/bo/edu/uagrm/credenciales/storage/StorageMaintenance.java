@@ -156,8 +156,8 @@ public class StorageMaintenance {
 
     private long references(String key) {
         return jdbc.queryForObject(
-                "select sum(n) from (select count(*) n from credentials where document_object_key=? union all select count(*) n from request_attachments where object_key=? union all select count(*) n from identity_review_submissions where front_key=? or back_key=? or photo_key=? union all select count(*) n from student_accounts where photo_object_key=? union all select count(*) n from identity_disputes where front_key=? or back_key=?) refs",
+                "select sum(n) from (select count(*) n from credentials where document_object_key=? union all select count(*) n from request_attachments where object_key=? union all select count(*) n from identity_review_submissions where front_key=? or back_key=? or photo_key=? union all select count(*) n from student_accounts where photo_object_key=? union all select count(*) n from identity_disputes where front_key=? or back_key=? union all select count(*) n from document_templates where word_object_key=?) refs",
                 Long.class,
-                Collections.nCopies(8, key).toArray());
+                Collections.nCopies(9, key).toArray());
     }
 }
