@@ -28,9 +28,19 @@
             {{ a.kind }} · {{ a.period }} · {{ a.active ? 'Activa' : 'Archivada' }}
           </p>
         </div>
-        <button class="org-secondary" [disabled]="busy()" (click)="open(a)">
-          {{ access.can('CREDENTIAL_CREATE') ? 'Preparar certificados' : 'Ver actividad' }}
-        </button>
+        <div class="flex flex-wrap gap-3">
+          @if (access.can('CREDENTIAL_VIEW')) {
+            <a
+              class="org-secondary"
+              routerLink="/activities/documents"
+              [queryParams]="{ activity: a.id }"
+              >Ver documentos</a
+            >
+          }
+          <button class="org-secondary" [disabled]="busy()" (click)="open(a)">
+            {{ access.can('CREDENTIAL_CREATE') ? 'Preparar certificados' : 'Ver actividad' }}
+          </button>
+        </div>
       </article>
     } @empty {
       <p class="org-card mt-4">
@@ -74,7 +84,12 @@
         /></label>
         <div class="grid gap-5 sm:grid-cols-2">
           <label class="org-label"
-            >Tipo de actividad<select aria-label="Tipo de actividad" class="org-input" name="kind" [(ngModel)]="kind">
+            >Tipo de actividad<select
+              aria-label="Tipo de actividad"
+              class="org-input"
+              name="kind"
+              [(ngModel)]="kind"
+            >
               <option>Curso</option>
               <option>Taller</option>
               <option>Capacitación</option>
@@ -95,6 +110,39 @@
     @if (step() === 2) {
       <div class="org-card mt-6 space-y-5">
         <h2 class="text-xl font-bold">Documento para {{ current()?.name }}</h2>
+        <fieldset class="rounded-xl border border-slate-200 p-4">
+          <legend class="px-2 font-semibold">¿Cómo prepararás los certificados?</legend>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 p-4"
+              ><input
+                type="radio"
+                name="delivery-mode"
+                value="GENERATED"
+                [ngModel]="deliveryMode()"
+                (ngModelChange)="changeDeliveryMode($event)"
+              /><span
+                ><strong class="block">Generar desde un modelo</strong
+                ><span class="org-hint"
+                  >Personalizar el diseño institucional o un modelo Word.</span
+                ></span
+              ></label
+            >
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 p-4"
+              ><input
+                type="radio"
+                name="delivery-mode"
+                value="ATTACHED"
+                [ngModel]="deliveryMode()"
+                (ngModelChange)="changeDeliveryMode($event)"
+              /><span
+                ><strong class="block">Adjuntar certificados terminados</strong
+                ><span class="org-hint"
+                  >Cargar un PDF ya completado para cada estudiante.</span
+                ></span
+              ></label
+            >
+          </div>
+        </fieldset>
         <div class="grid gap-5 sm:grid-cols-2">
           <label class="org-label"
             >Tipo de documento<select
@@ -115,45 +163,71 @@
               required
           /></label>
         </div>
-        <label class="org-label"
-          >Modelo del certificado<select aria-label="Modelo del certificado" class="org-input" [(ngModel)]="templateVersionId">
-            <option value="">Diseño de la institución</option>
-            @for (model of availableModels(); track model.id) {
-              <option [value]="model.id">
-                {{ model.name }} · v{{ model.version }}
-                {{ model.format === 'DOCX' ? '· Word' : '' }}
-              </option>
+        @if (deliveryMode() === 'GENERATED') {
+          @if (access.can('TEMPLATE_MANAGE')) {
+            <button
+              type="button"
+              class="org-secondary"
+              (click)="assistantOpen.set(!assistantOpen())"
+            >
+              {{ assistantOpen() ? 'Cerrar asistente' : 'Diseñar o adaptar con IA' }}
+            </button>
+            @if (assistantOpen()) {
+              <app-certificate-assistant
+                [templates]="templates()"
+                (saved)="assistantSaved($event)"
+              />
             }
-          </select></label
-        >
-        @if (access.can('TEMPLATE_MANAGE') && access.can('TEMPLATE_VIEW')) {
-          <div class="rounded-xl bg-slate-50 p-4">
-            <p class="font-semibold">¿Tienes tu propio diseño?</p>
-            <p class="org-hint">
-              Adjunta un Word .docx de hasta 5 MiB con los marcadores del ejemplo. Conserva tu
-              diseño, logo y distribución. Las fuentes pueden variar: comprueba la vista previa.
-            </p>
-            <div class="mt-3 flex flex-wrap gap-3">
-              <label class="org-secondary cursor-pointer"
-                >Cargar modelo Word<input
-                  class="hidden"
-                  type="file"
-                  accept=".docx"
-                  [disabled]="busy()"
-                  (change)="upload($event)" /></label
-              ><button class="org-link" [disabled]="busy()" (click)="example()">
-                Descargar Word de ejemplo
-              </button>
+          }
+          <label class="org-label"
+            >Modelo del certificado<select
+              aria-label="Modelo del certificado"
+              class="org-input"
+              [(ngModel)]="templateVersionId"
+            >
+              <option value="">Diseño de la institución</option>
+              @for (model of availableModels(); track model.id) {
+                <option [value]="model.id">
+                  {{ model.name }} · v{{ model.version }}
+                  {{ model.format === 'DOCX' ? '· Word' : '' }}
+                </option>
+              }
+            </select></label
+          >
+          @if (access.can('TEMPLATE_MANAGE') && access.can('TEMPLATE_VIEW')) {
+            <div class="rounded-xl bg-slate-50 p-4">
+              <p class="font-semibold">¿Tienes tu propio diseño?</p>
+              <p class="org-hint">
+                Adjunta un Word .docx de hasta 5 MiB con los marcadores del ejemplo. Conserva tu
+                diseño, logo y distribución. Las fuentes pueden variar: comprueba la vista previa.
+              </p>
+              <div class="mt-3 flex flex-wrap gap-3">
+                <label class="org-secondary cursor-pointer"
+                  >Cargar modelo Word<input
+                    class="hidden"
+                    type="file"
+                    accept=".docx"
+                    [disabled]="busy()"
+                    (change)="upload($event)" /></label
+                ><button class="org-link" [disabled]="busy()" (click)="example()">
+                  Descargar Word de ejemplo
+                </button>
+              </div>
             </div>
+          }
+          <div>
+            <h3 class="font-semibold">Datos comunes adicionales (opcional)</h3>
+            <p class="org-hint">
+              Por ejemplo, duración, modalidad o lugar. Puedes continuar sin agregar ninguno.
+            </p>
+            <app-extra-fields [fields]="common()" (fieldsChange)="common.set($event)" />
           </div>
-        }
-        <div>
-          <h3 class="font-semibold">Datos comunes adicionales (opcional)</h3>
-          <p class="org-hint">
-            Por ejemplo, duración, modalidad o lugar. Puedes continuar sin agregar ninguno.
+        } @else {
+          <p class="rounded-xl bg-blue-50 p-4 text-sm leading-relaxed">
+            Selecciona a los estudiantes. Después podrás adjuntar y revisar un certificado terminado
+            para cada uno. El archivo se registrará con el tipo y título indicados aquí.
           </p>
-          <app-extra-fields [fields]="common()" (fieldsChange)="common.set($event)" />
-        </div>
+        }
         <button class="org-primary" [disabled]="busy() || !title.trim()" (click)="next()">
           Seleccionar destinatarios
         </button>
@@ -210,7 +284,7 @@
                     ></span
                   ></label
                 >
-                @if (selected().includes(s.id)) {
+                @if (selected().includes(s.id) && deliveryMode() === 'GENERATED') {
                   <div class="mt-4">
                     <p class="org-hint">
                       Datos particulares (opcional). Una etiqueta repetida reemplaza el dato común
@@ -244,16 +318,23 @@
           <div
             class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4"
           >
-            <strong>{{ s.fullName }}</strong
-            ><button class="org-secondary" [disabled]="busy()" (click)="preview(s)">
-              Vista previa PDF
-            </button>
+            <strong>{{ s.fullName }}</strong>
+            @if (deliveryMode() === 'GENERATED') {
+              <button class="org-secondary" [disabled]="busy()" (click)="preview(s)">
+                Vista previa PDF
+              </button>
+            } @else {
+              <span class="text-sm text-slate-600">PDF individual pendiente de adjuntar</span>
+            }
           </div>
         }
         @if (access.can('CREDENTIAL_CREATE')) {
           <p class="org-hint">
-            Comprueba el contenido y el QR en la muestra. Preparar borradores todavía no emite
-            documentos ni acredita la finalización de la actividad.
+            {{
+              deliveryMode() === 'ATTACHED'
+                ? 'Cada estudiante tendrá su propia opción para adjuntar el certificado. Preparar esta lista todavía no emite documentos.'
+                : 'Comprueba el contenido y el QR en la muestra. Preparar borradores todavía no emite documentos ni acredita la finalización de la actividad.'
+            }}
           </p>
           <div class="flex flex-wrap gap-3">
             <button class="org-secondary" [disabled]="busy()" (click)="step.set(3)">
@@ -263,7 +344,13 @@
               [disabled]="busy() || !selected().length"
               (click)="prepare()"
             >
-              {{ busy() ? 'Preparando…' : 'Preparar ' + selected().length + ' borradores' }}
+              {{
+                busy()
+                  ? 'Preparando…'
+                  : deliveryMode() === 'ATTACHED'
+                    ? 'Preparar carga individual'
+                    : 'Preparar ' + selected().length + ' borradores'
+              }}
             </button>
           </div>
         }
@@ -271,14 +358,30 @@
     }
     @if (step() === 5) {
       <div class="org-card mt-6">
-        <h2 class="text-xl font-bold">Borradores preparados</h2>
-        <p class="mt-3">Continúa con la revisión y emisión de los documentos de esta actividad.</p>
-        <a
-          class="org-primary mt-5 inline-block"
-          routerLink="/activities/documents"
-          [queryParams]="{ activity: current()?.id }"
-          >Abrir documentos</a
-        >
+        @if (deliveryMode() === 'ATTACHED') {
+          <app-finished-certificates
+            [documents]="preparedDocuments()"
+            (updated)="replacePrepared($event)"
+          />
+          @if (allAttached()) {
+            <p role="status" class="org-success mt-5">
+              Todos los archivos están guardados. Revisa cada PDF y continúa con su emisión.
+            </p>
+          }
+        } @else {
+          <h2 class="text-xl font-bold">Borradores preparados</h2>
+          <p class="mt-3">
+            Continúa con la revisión y emisión de los documentos de esta actividad.
+          </p>
+        }
+        @if (access.can('CREDENTIAL_VIEW')) {
+          <a
+            class="org-primary mt-5 inline-block"
+            routerLink="/activities/documents"
+            [queryParams]="{ activity: current()?.id }"
+            >Abrir documentos</a
+          >
+        }
       </div>
     }
     <button class="org-link mt-6" [disabled]="busy()" (click)="backToList()">

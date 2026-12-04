@@ -15,9 +15,12 @@ import { TemplatesApi, DocumentTemplate } from './templates.api';
 import { OrganizationApi } from '../organization/organization.api';
 import { cycleError, downloadBlob } from '../academic/academic.api';
 import { TEMPLATE_PRESETS, TemplatePreset } from './template-presets';
+import {CertificateAssistantComponent} from './certificate-assistant.component';
 
-@Component({ imports: [ReactiveFormsModule], templateUrl: './templates.page.html' })
+@Component({ imports: [ReactiveFormsModule,CertificateAssistantComponent], templateUrl: './templates.page.html' })
 export class TemplatesPage implements OnDestroy {
+  readonly assistantOpen=signal(false);
+  assistantSaved(model:DocumentTemplate){this.templates.update(rows=>[model,...rows]);}
   private readonly api = inject(TemplatesApi);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);

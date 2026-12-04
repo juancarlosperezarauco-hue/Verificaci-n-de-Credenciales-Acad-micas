@@ -12,6 +12,8 @@
     <p role="status" class="org-success mt-5">{{ notice() }}</p>
   }
   @if (access.can('TEMPLATE_MANAGE')) {
+    <div class="mt-5"><button type="button" class="org-secondary" (click)="assistantOpen.set(!assistantOpen())">{{assistantOpen()?'Cerrar asistente':'Diseñar o adaptar con IA'}}</button></div>
+    @if(assistantOpen()){<div class="mt-5"><app-certificate-assistant [templates]="templates()" (saved)="assistantSaved($event)"/></div>}
     <section class="org-card mt-6" [formGroup]="form">
       <h2 class="text-xl font-bold">Tu modelo Word editable</h2>
       <p class="org-hint">

@@ -161,7 +161,12 @@ public class ActivityCertificateService {
                         .getResultList();
         ActivityDtos.Definition definition =
                 batches.isEmpty()
-                        ? new ActivityDtos.Definition("CERTIFICADO", a.name, null, List.of())
+                        ? new ActivityDtos.Definition(
+                                "CERTIFICADO",
+                                a.name,
+                                null,
+                                List.of(),
+                                CredentialDeliveryMode.GENERATED)
                         : definition(batches.getFirst());
         return new ActivityDtos.Detail(view(a), definition);
     }
@@ -171,7 +176,8 @@ public class ActivityCertificateService {
                 b.credentialType,
                 b.documentTitle,
                 b.templateVersionId,
-                CertificateFields.decode(b.commonFields));
+                CertificateFields.decode(b.commonFields),
+                b.deliveryMode);
     }
 
     @Transactional(readOnly = true)
@@ -243,6 +249,12 @@ public class ActivityCertificateService {
         if (recipients.stream().map(ActivityDtos.Recipient::studentId).distinct().count()
                 != recipients.size())
             throw new IllegalArgumentException("Selecciona cada estudiante una sola vez.");
+        if (input.deliveryMode() == CredentialDeliveryMode.ATTACHED
+                && (input.templateVersionId() != null
+                        || !common.isEmpty()
+                        || recipients.stream().anyMatch(r -> !r.fields().isEmpty())))
+            throw new IllegalArgumentException(
+                    "Los PDF terminados no utilizan plantillas ni datos adicionales de generación.");
         String hash =
                 hash(
                         new ActivityDtos.Prepare(
@@ -251,7 +263,8 @@ public class ActivityCertificateService {
                                 input.title().strip(),
                                 input.templateVersionId(),
                                 common,
-                                recipients));
+                                recipients,
+                                input.deliveryMode()));
         var previous =
                 em.createQuery(
                                 "select b from ActivityIssuanceBatch b where b.tenantId=:t and b.operationKey=:key",
@@ -291,6 +304,7 @@ public class ActivityCertificateService {
         batch.documentTitle = input.title().strip();
         batch.templateVersionId = input.templateVersionId();
         batch.commonFields = CertificateFields.encode(common);
+        batch.deliveryMode = input.deliveryMode();
         em.persist(batch);
         var result = new ArrayList<CredentialDtos.Response>();
         for (var r : recipients) {
@@ -324,7 +338,8 @@ public class ActivityCertificateService {
                     throw new IllegalArgumentException(
                             "Un destinatario está retirado de la actividad. Revisa su participación.");
             }
-            record.additionalFields = CertificateFields.encode(r.fields());
+            if (input.deliveryMode() == CredentialDeliveryMode.GENERATED)
+                record.additionalFields = CertificateFields.encode(r.fields());
             var c =
                     new Credential(
                             access.active(t),
@@ -332,7 +347,13 @@ public class ActivityCertificateService {
                             input.credentialType(),
                             input.title().strip());
             c.configureActivity(
-                    a.id, record.id, batch.id, a.name, fields, input.templateVersionId());
+                    a.id,
+                    record.id,
+                    batch.id,
+                    a.name,
+                    fields,
+                    input.templateVersionId(),
+                    input.deliveryMode());
             em.persist(c);
             audit.record(
                     AuditAction.ACADEMIC_RECORD_UPDATED,
@@ -349,11 +370,15 @@ public class ActivityCertificateService {
 
     private String hash(Object value) {
         try {
+            var payload = json.valueToTree(value);
+            if (value instanceof ActivityDtos.Prepare p
+                    && p.deliveryMode() == CredentialDeliveryMode.GENERATED)
+                ((com.fasterxml.jackson.databind.node.ObjectNode) payload).remove("deliveryMode");
             return HexFormat.of()
                     .formatHex(
                             MessageDigest.getInstance("SHA-256")
                                     .digest(
-                                            json.writeValueAsString(value)
+                                            json.writeValueAsString(payload)
                                                     .getBytes(StandardCharsets.UTF_8)));
         } catch (Exception error) {
             throw new IllegalStateException("No se pudo preparar la operación.");

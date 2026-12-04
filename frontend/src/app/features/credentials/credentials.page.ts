@@ -69,6 +69,7 @@ import { cycleError, downloadBlob } from '../academic/academic.api';
                   @if (item.activityName) {
                     <p class="mt-2 text-sm font-semibold">Actividad: {{ item.activityName }}</p>
                   }
+                  @if(item.deliveryMode==='ATTACHED'){<p class="mt-2 text-sm font-semibold text-blue-700">Certificado terminado · archivo individual</p>}
                   <p class="mt-1 text-sm text-slate-600">
                     {{ item.holderName }} · {{ item.credentialType }}
                   </p>
@@ -90,7 +91,7 @@ import { cycleError, downloadBlob } from '../academic/academic.api';
                 <div class="flex max-w-xl flex-wrap items-end gap-2">
                   @if (item.status === 'DRAFT') {
                     @if (access.can('CREDENTIAL_CREATE')) {
-                      @if (!item.sourceRequestId && templates().length) {
+                      @if (item.deliveryMode!=='ATTACHED'&&!item.sourceRequestId && templates().length) {
                         <label class="text-xs"
                           >Plantilla<select
                             class="field"
@@ -113,13 +114,13 @@ import { cycleError, downloadBlob } from '../academic/academic.api';
                           </select></label
                         >
                       }
-                      <button
+                      @if(item.deliveryMode!=='ATTACHED'){<button
                         (click)="generate(item)"
                         [disabled]="!!generating()"
                         class="org-secondary"
                       >
-                        {{ generating() === item.id ? 'Procesando…' : 'Generar PDF' }}</button
-                      ><label
+                        {{ generating() === item.id ? 'Procesando…' : 'Generar PDF' }}</button>}
+                      <label
                         class="cursor-pointer rounded-lg border border-slate-300 px-3 py-2 text-sm"
                         >{{ item.documentName ? 'Reemplazar PDF' : 'Adjuntar PDF propio'
                         }}<input
@@ -242,6 +243,7 @@ export class CredentialsPage implements OnInit {
   }
 
   generate(item: Credential): void {
+    if(item.deliveryMode==='ATTACHED')return;
     if (this.generating()) return;
     if (
       item.documentName &&

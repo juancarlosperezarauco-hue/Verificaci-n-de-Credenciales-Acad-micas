@@ -19,6 +19,11 @@ public final class OperationalRateLimitFilter extends OncePerRequestFilter {
     private record Budget(String category, String permission, int perUser, int perTenant) {}
 
     private Budget budget(String method, String path) {
+        if (method.equals("POST") && path.equals("/api/institution/templates/assistant/suggest"))
+            return new Budget("certificate-assistant", "TEMPLATE_MANAGE", 4, 12);
+        if (method.equals("POST")
+                && path.matches("/api/institution/templates/assistant/(preview|save)"))
+            return new Budget("assistant-preview", "TEMPLATE_MANAGE", 10, 30);
         if (method.equals("POST") && path.equals("/api/institution/templates/word"))
             return new Budget("word-model-upload", "TEMPLATE_MANAGE", 10, 30);
         if (method.equals("POST")

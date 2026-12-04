@@ -14,6 +14,7 @@ export interface Activity {
   active: boolean;
 }
 export interface ActivityDocument {
+  deliveryMode?: 'GENERATED' | 'ATTACHED';
   credentialType: string;
   title: string;
   templateVersionId: string | null;

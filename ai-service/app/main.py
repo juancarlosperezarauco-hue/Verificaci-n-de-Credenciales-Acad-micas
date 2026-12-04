@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from app.ocr import AnalysisRequest, AnalysisResponse, analyze
 from app.security import BodyLimit, require_service_token
+from app.certificates import CertificateRequest, CertificatePlan, availability, suggest
 
 app = FastAPI(title="Credential AI Service", version="0.1.0")
 app.add_middleware(BodyLimit)
@@ -31,6 +32,17 @@ class SummaryResponse(BaseModel):
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/certificates/status", dependencies=[Depends(require_service_token)])
+def certificate_status():
+    return availability()
+
+
+@app.post("/certificates/suggest", response_model=CertificatePlan,
+          dependencies=[Depends(require_service_token)])
+def certificate_suggestion(request: CertificateRequest):
+    return suggest(request)
 
 
 @app.post("/identity-analysis", response_model=AnalysisResponse,

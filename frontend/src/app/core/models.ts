@@ -43,6 +43,7 @@ export interface Student {
 export type CredentialStatus = 'DRAFT' | 'ISSUED' | 'REVOKED';
 
 export interface Credential {
+  deliveryMode?: 'GENERATED' | 'ATTACHED';
   activityId?:string|null;
   activityName?:string|null;
   additionalFields?:{label:string;value:string}[];

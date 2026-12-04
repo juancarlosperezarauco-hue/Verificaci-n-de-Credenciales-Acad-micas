@@ -14,6 +14,9 @@ app+=("${DATABASE_ROLE_OPTIONS[@]}")
 source deploy/aws/smtp-options.sh
 configure_smtp_options
 app+=("${SMTP_OPTIONS[@]}")
+source deploy/aws/gemini-options.sh
+configure_gemini_options
+app+=("${GEMINI_OPTIONS[@]}" -f compose.documents.yml)
 "${app[@]}" up -d --no-deps --wait --wait-timeout 240 backend
 "${app[@]}" restart frontend
 "${app[@]}" up -d --no-deps --wait --wait-timeout 120 frontend

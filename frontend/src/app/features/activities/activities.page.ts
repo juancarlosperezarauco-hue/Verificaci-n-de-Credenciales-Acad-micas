@@ -15,16 +15,31 @@ import { Observable, finalize } from 'rxjs';
 import { ActivitiesApi, Activity, ActivityDocument, ExtraField } from './activities.api';
 import { ExtraFieldsComponent } from './extra-fields.component';
 import { ApiService } from '../../core/api.service';
-import { Student } from '../../core/models';
+import { Student, Credential } from '../../core/models';
+import { FinishedCertificatesComponent } from './finished-certificates.component';
 import { OrganizationApi } from '../organization/organization.api';
 import { DocumentTemplate, TemplatesApi } from '../templates/templates.api';
+import { CertificateAssistantComponent } from '../templates/certificate-assistant.component';
 import { cycleError, downloadBlob } from '../academic/academic.api';
 
 @Component({
-  imports: [FormsModule, RouterLink, ExtraFieldsComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    ExtraFieldsComponent,
+    FinishedCertificatesComponent,
+    CertificateAssistantComponent,
+  ],
   templateUrl: './activities.page.html',
 })
 export class ActivitiesPage implements OnDestroy {
+  readonly assistantOpen = signal(false);
+  assistantSaved(model: DocumentTemplate) {
+    this.templates.update((rows) => [model, ...rows]);
+    this.templateVersionId = model.id;
+    this.credentialType = model.credentialType;
+    this.notice.set('Modelo asistido seleccionado. Continúa con los destinatarios.');
+  }
   readonly access = inject(OrganizationApi);
   private readonly api = inject(ActivitiesApi);
   private readonly core = inject(ApiService);
@@ -46,6 +61,24 @@ export class ActivitiesPage implements OnDestroy {
   readonly selected = signal<string[]>([]);
   readonly common = signal<ExtraField[]>([]);
   readonly individual = signal<Partial<Record<string, ExtraField[]>>>({});
+  readonly deliveryMode = signal<'GENERATED' | 'ATTACHED'>('GENERATED');
+  readonly preparedDocuments = signal<Credential[]>([]);
+  allAttached() {
+    return (
+      this.preparedDocuments().length > 0 && this.preparedDocuments().every((c) => !!c.documentHash)
+    );
+  }
+  replacePrepared(updated: Credential) {
+    this.preparedDocuments.update((rows) => rows.map((c) => (c.id === updated.id ? updated : c)));
+  }
+  changeDeliveryMode(mode: 'GENERATED' | 'ATTACHED') {
+    this.deliveryMode.set(mode);
+    if (mode === 'ATTACHED') {
+      this.templateVersionId = '';
+      this.common.set([]);
+      this.individual.set({});
+    }
+  }
   readonly types = [
     { id: 'CERTIFICADO', label: 'Certificado' },
     { id: 'DIPLOMA', label: 'Diploma' },
@@ -69,12 +102,10 @@ export class ActivitiesPage implements OnDestroy {
   constructor() {
     this.load();
     if (this.access.can('TEMPLATE_VIEW'))
-      this.models
-        .list()
-        .subscribe({
-          next: (r) => this.templates.set(r),
-          error: (e) => this.error.set(cycleError(e)),
-        });
+      this.models.list().subscribe({
+        next: (r) => this.templates.set(r),
+        error: (e) => this.error.set(cycleError(e)),
+      });
     if (this.access.can('STUDENT_VIEW')) this.refreshStudents();
   }
   load() {
@@ -99,6 +130,8 @@ export class ActivitiesPage implements OnDestroy {
       });
   }
   newActivity() {
+    this.deliveryMode.set('GENERATED');
+    this.preparedDocuments.set([]);
     this.current.set(null);
     this.name = '';
     this.kind = 'Curso';
@@ -126,7 +159,7 @@ export class ActivitiesPage implements OnDestroy {
       (a) => {
         this.current.set(a);
         this.title = a.name;
-          this.step.set(this.access.can('CREDENTIAL_CREATE')?2:4);
+        this.step.set(this.access.can('CREDENTIAL_CREATE') ? 2 : 4);
       },
     );
   }
@@ -137,6 +170,8 @@ export class ActivitiesPage implements OnDestroy {
       this.title = r.document.title;
       this.templateVersionId = r.document.templateVersionId ?? '';
       this.common.set(r.document.commonFields);
+      this.deliveryMode.set(r.document.deliveryMode ?? 'GENERATED');
+      this.preparedDocuments.set([]);
       this.selected.set([]);
       this.individual.set({});
       this.step.set(this.access.can('CREDENTIAL_CREATE') ? 2 : 4);
@@ -145,14 +180,17 @@ export class ActivitiesPage implements OnDestroy {
           .participants(a.id)
           .pipe(takeUntilDestroyed(this.destroy))
           .subscribe({
-            next: (rows) =>
-              this.individual.set(Object.fromEntries(rows.map((p) => [p.studentId, p.fields]))),
+            next: (rows) => {
+              if (this.deliveryMode() === 'GENERATED')
+                this.individual.set(Object.fromEntries(rows.map((p) => [p.studentId, p.fields])));
+            },
             error: (e) => this.error.set(cycleError(e)),
           });
     });
   }
   document(): ActivityDocument {
     return {
+      deliveryMode: this.deliveryMode(),
       credentialType: this.credentialType,
       title: this.title.trim(),
       templateVersionId: this.templateVersionId || null,
@@ -252,9 +290,12 @@ export class ActivitiesPage implements OnDestroy {
       this.draftPayload = payload;
     }
     this.run(this.api.prepare(a.id, { ...body, operationKey: this.draftKey }), (rows) => {
+      this.preparedDocuments.set(rows);
       this.notice.set(
-        rows.length +
-          ' borradores preparados. En Documentos puedes generar los PDF, revisarlos, firmarlos y emitirlos.',
+        this.deliveryMode() === 'ATTACHED'
+          ? 'Destinatarios preparados. Adjunta el PDF terminado de cada estudiante.'
+          : rows.length +
+              ' borradores preparados. En Documentos puedes generar los PDF, revisarlos, firmarlos y emitirlos.',
       );
       this.step.set(5);
     });

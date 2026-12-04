@@ -124,6 +124,14 @@ public class Credential {
     @Column(name = "additional_fields", nullable = false, columnDefinition = "text")
     private String additionalFields = "[]";
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "delivery_mode", nullable = false, length = 20)
+    private CredentialDeliveryMode deliveryMode = CredentialDeliveryMode.GENERATED;
+
+    public CredentialDeliveryMode getDeliveryMode() {
+        return deliveryMode;
+    }
+
     protected Credential() {}
 
     public Credential(
@@ -314,6 +322,9 @@ public class Credential {
 
     public void selectTemplate(UUID template) {
         if (status != CredentialStatus.DRAFT) throw new IllegalStateException("Solo borradores.");
+        if (deliveryMode == CredentialDeliveryMode.ATTACHED)
+            throw new IllegalArgumentException(
+                    "Este documento utiliza un PDF terminado, sin plantilla.");
         if (sourceRequestId != null && !java.util.Objects.equals(templateVersionId, template))
             throw new IllegalArgumentException("Usa la plantilla aprobada en la solicitud.");
         templateVersionId = template;
@@ -366,6 +377,18 @@ public class Credential {
             String name,
             java.util.List<CertificateFields.Field> fields,
             UUID template) {
+        configureActivity(
+                activity, record, batch, name, fields, template, CredentialDeliveryMode.GENERATED);
+    }
+
+    public void configureActivity(
+            UUID activity,
+            UUID record,
+            UUID batch,
+            String name,
+            java.util.List<CertificateFields.Field> fields,
+            UUID template,
+            CredentialDeliveryMode mode) {
         if (status != CredentialStatus.DRAFT || sourceRequestId != null || activityId != null)
             throw new IllegalStateException("El contexto del documento ya está definido.");
         activityId = java.util.Objects.requireNonNull(activity);
@@ -373,6 +396,11 @@ public class Credential {
         activityBatchId = java.util.Objects.requireNonNull(batch);
         activityName = java.util.Objects.requireNonNull(name);
         additionalFields = CertificateFields.encode(fields);
+        deliveryMode = java.util.Objects.requireNonNull(mode);
+        if (mode == CredentialDeliveryMode.ATTACHED
+                && (template != null || !getAdditionalFields().isEmpty()))
+            throw new IllegalArgumentException(
+                    "Un PDF terminado no utiliza plantilla ni datos de generación.");
         templateVersionId = template;
     }
 }

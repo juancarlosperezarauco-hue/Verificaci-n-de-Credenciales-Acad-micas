@@ -1,0 +1,169 @@
+<section
+  class="rounded-2xl border border-blue-200 bg-blue-50/40 p-5"
+  aria-labelledby="assistant-heading"
+>
+  <h2 id="assistant-heading" class="text-xl font-bold">Asistente de certificados con IA</h2>
+  <p class="org-hint mt-2">
+    Crea un modelo o adapta uno existente con la identidad institucional. La propuesta se revisa
+    antes de guardarse; todavía no emite certificados.
+  </p>
+  <p class="org-hint mt-2">
+    Gemini recibe el nombre, tipo y colores de tu organización y tus indicaciones. No envíes datos
+    personales de estudiantes. Los PDF terminados no se envían al asistente.
+  </p>
+  @if (configured() === null) {
+    <p class="mt-3" role="status">Comprobando disponibilidad…</p>
+  }
+  @if (configured() === false) {
+    <p class="org-hint mt-3" role="status">
+      La IA no está disponible en este momento. Puedes seguir usando tus modelos y adjuntar
+      certificados terminados.
+    </p>
+  }
+  @if (error()) {
+    <p role="alert" class="org-error mt-3">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p role="status" class="org-success mt-3">{{ notice() }}</p>
+  }
+  <div class="mt-4 grid gap-4 sm:grid-cols-2">
+    <label class="org-label"
+      >Qué quieres preparar<select
+        class="org-input"
+        [(ngModel)]="sourceId"
+        (ngModelChange)="sourceChanged()"
+        [disabled]="busy()"
+        aria-label="Modelo para el asistente"
+      >
+        <option value="">Crear un modelo nuevo</option>
+        @for (t of templates(); track t.id) {
+          @if (t.active) {
+            <option [value]="t.id">Adaptar: {{ t.name }} · v{{ t.version }}</option>
+          }
+        }
+      </select></label
+    >
+    <label class="org-label"
+      >Tipo de documento del asistente<select
+        class="org-input"
+        [(ngModel)]="credentialType"
+        [disabled]="busy() || !!sourceId"
+      >
+        <option value="CERTIFICADO">Certificado</option>
+        <option value="DIPLOMA">Diploma</option>
+        <option value="RECONOCIMIENTO">Reconocimiento</option>
+        <option value="CONSTANCIA">Constancia</option>
+        <option value="TITULO">Título</option>
+      </select></label
+    >
+  </div>
+  @if (sourceId) {
+    <p class="org-hint mt-3">
+      En Word se adapta el título y el cuerpo identificados por sus marcadores; las demás tablas,
+      imágenes y textos se conservan. Revisa especialmente los logos y nombres estáticos del
+      original.
+    </p>
+  }
+  <label class="org-label mt-4"
+    >Indicaciones para el diseño<textarea
+      class="org-input min-h-24"
+      [(ngModel)]="instructions"
+      [disabled]="busy()"
+      maxlength="1200"
+      placeholder="Ej. formal, tipografía clásica, texto breve para un taller"
+    ></textarea>
+  </label>
+  <button
+    type="button"
+    class="org-primary mt-4"
+    [disabled]="busy() || !configured() || instructions.trim().length < 5"
+    (click)="suggest()"
+  >
+    {{ busy() ? 'Procesando…' : 'Proponer modelo con IA' }}
+  </button>
+  @if (proposal(); as p) {
+    <div class="mt-6 space-y-4 border-t border-blue-200 pt-5">
+      <h3 class="font-bold">Revisa y ajusta la propuesta</h3>
+      <label class="org-label"
+        >Nombre de la propuesta<input
+          class="org-input"
+          [ngModel]="p.name"
+          (ngModelChange)="edit('name', $event)"
+          maxlength="140"
+          [disabled]="busy()"
+      /></label>
+      <label class="org-label"
+        >Encabezado propuesto<input
+          class="org-input"
+          [ngModel]="p.heading"
+          (ngModelChange)="edit('heading', $event)"
+          maxlength="180"
+          [disabled]="busy()"
+      /></label>
+      <label class="org-label"
+        >Texto del certificado<textarea
+          class="org-input min-h-28"
+          [ngModel]="p.bodyText"
+          (ngModelChange)="edit('bodyText', $event)"
+          maxlength="1000"
+          [disabled]="busy()"
+        ></textarea>
+      </label>
+      <p class="org-hint">
+        Conserva {{'{{programName}}'}} para el nombre del curso. {{'{{documentTitle}}'}} inserta el
+        título del documento. El nombre del estudiante, fecha y QR se añaden al generarlo.
+      </p>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="org-label"
+          >Orientación<select
+            class="org-input"
+            [ngModel]="p.orientation"
+            (ngModelChange)="edit('orientation', $event)"
+            [disabled]="busy()"
+          >
+            <option value="LANDSCAPE">Horizontal</option>
+            <option value="PORTRAIT">Vertical</option>
+          </select></label
+        ><label class="org-label"
+          >Tipografía<select
+            class="org-input"
+            [ngModel]="p.font"
+            (ngModelChange)="edit('font', $event)"
+            [disabled]="busy()"
+          >
+            <option value="SERIF">Clásica</option>
+            <option value="SANS">Moderna</option>
+          </select></label
+        >
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <button type="button" class="org-secondary" [disabled]="busy()" (click)="preview()">
+          Revisar muestra PDF</button
+        ><button type="button" class="org-primary" [disabled]="!canSave()" (click)="save()">
+          Guardar modelo revisado
+        </button>
+      </div>
+      <p class="org-hint">
+        Abre la muestra antes de guardar. Si editas la propuesta, vuelve a revisarla. Los documentos
+        emitidos y versiones anteriores se conservan.
+      </p>
+    </div>
+  }
+  <dialog
+    #assistantPreview
+    class="m-auto w-[96vw] max-w-5xl rounded-2xl border border-slate-200 p-0 backdrop:bg-slate-950/40"
+    aria-labelledby="assistant-preview-title"
+    (close)="previewClosed()"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b p-4">
+      <h2 id="assistant-preview-title" class="font-bold">Muestra del modelo · sin validez</h2>
+      <button type="button" class="org-secondary" (click)="close()">Cerrar muestra</button>
+    </div>
+    @if (previewSource(); as source) {
+      <iframe class="h-[65vh] w-full" title="Muestra de certificado con IA" [src]="source"></iframe>
+    }
+    <div class="p-4">
+      <button type="button" class="org-secondary" (click)="download()">Descargar muestra</button>
+    </div>
+  </dialog>
+</section>
