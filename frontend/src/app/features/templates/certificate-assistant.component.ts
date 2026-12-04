@@ -3,6 +3,7 @@ import {
   DestroyRef,
   ElementRef,
   OnDestroy,
+  PendingTasks,
   inject,
   input,
   output,
@@ -39,6 +40,7 @@ export class CertificateAssistantComponent implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly destroy = inject(DestroyRef);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly pending = inject(PendingTasks);
   private readonly base = '/api/institution/templates/assistant';
   readonly configured = signal<boolean | null>(null);
   readonly busy = signal(false);
@@ -112,26 +114,32 @@ export class CertificateAssistantComponent implements OnDestroy {
       )
       .subscribe({
         next: (blob) => {
-          void this.show(blob, JSON.stringify(p));
+          void this.pending.run(() => this.show(blob, JSON.stringify(p)));
         },
         error: (e) => this.handleError(e),
       });
   }
   private async show(blob: Blob, reviewed: string) {
-    if (
-      blob.type.split(';')[0] !== 'application/pdf' ||
-      (await blob.slice(0, 5).text()) !== '%PDF-'
-    ) {
-      this.error.set('No se recibió una muestra PDF válida.');
-      return;
+    try {
+      if (
+        blob.type.split(';')[0] !== 'application/pdf' ||
+        (await blob.slice(0, 5).text()) !== '%PDF-'
+      ) {
+        this.error.set('No se recibió una muestra PDF válida.');
+        return;
+      }
+      if (this.destroy.destroyed) return;
+      this.close();
+      this.blob = blob;
+      this.url = URL.createObjectURL(blob);
+      this.previewSource.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.url));
+      this.reviewed = reviewed;
+      this.dialog()?.nativeElement.showModal();
+    } catch {
+      this.reviewed = '';
+      this.error.set('No se pudo abrir la muestra PDF. Inténtalo nuevamente.');
+      this.close();
     }
-    if (this.destroy.destroyed) return;
-    this.close();
-    this.blob = blob;
-    this.url = URL.createObjectURL(blob);
-    this.previewSource.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.url));
-    this.reviewed = reviewed;
-    this.dialog()?.nativeElement.showModal();
   }
   save() {
     const p = this.proposal();
@@ -175,7 +183,9 @@ export class CertificateAssistantComponent implements OnDestroy {
     if (this.url) URL.revokeObjectURL(this.url);
     this.url = null;
   }
-  previewClosed() { if(!this.dialog()?.nativeElement.open)this.close(); }
+  previewClosed() {
+    if (!this.dialog()?.nativeElement.open) this.close();
+  }
   download() {
     if (this.blob) downloadBlob(this.blob, 'muestra-ia-sin-validez.pdf');
   }

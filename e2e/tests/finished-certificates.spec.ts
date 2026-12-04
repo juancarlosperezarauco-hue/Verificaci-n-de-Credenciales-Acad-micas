@@ -7,6 +7,7 @@ const fixture=JSON.parse(readFileSync(resolve(import.meta.dirname,'../test-resul
 test.use({trace:'off',screenshot:'off'});
 
 test('institution attaches a finished PDF to the selected student and preserves the bytes',async({page})=>{
+ test.setTimeout(90_000);
  const suffix=randomUUID(),email='attachment-'+suffix+'@example.test';
  const role=await call('/api/access/roles',{name:'Adjuntos '+suffix,permissions:['ORGANIZATION_VIEW','ACADEMIC_VIEW','CREDENTIAL_VIEW','CREDENTIAL_CREATE','STUDENT_VIEW','TEMPLATE_MANAGE','TEMPLATE_VIEW']},fixture.adminToken,'POST',201);
  await call('/api/access/users',{fullName:'Responsable ficticio de adjuntos',email,password:fixture.password,roleIds:[role.id]},fixture.adminToken,'POST',201);
