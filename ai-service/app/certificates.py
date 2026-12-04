@@ -72,7 +72,7 @@ def suggest(request: CertificateRequest) -> CertificatePlan:
         raise HTTPException(429, "El asistente está ocupado. Inténtalo más tarde.")
     try:
         from google import genai
-        with genai.Client(api_key=key, http_options={"timeout": 25000}) as client:
+        with genai.Client(api_key=key, http_options={"timeout": 25000, "retry_options": {"attempts": 1}}) as client:
             response = client.models.generate_content(
                 model=os.getenv("GEMINI_CERTIFICATE_MODEL", "gemini-3.5-flash-lite"),
                 contents=json.dumps(request.model_dump(), ensure_ascii=False),

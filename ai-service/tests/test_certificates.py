@@ -32,6 +32,7 @@ class CertificateAssistantTests(unittest.TestCase):
             client = TestClient(app); headers = {"X-Service-Token": self.token}
             response = client.post('/certificates/suggest', headers=headers, json=self.body)
             self.assertEqual(200, response.status_code); self.assertEqual(self.plan, response.json())
+            self.assertEqual(1, factory.call_args.kwargs['http_options']['retry_options']['attempts'])
             contents = provider.models.generate_content.call_args.kwargs['contents']
             self.assertNotIn('student', contents); self.assertNotIn('fictional-key', contents)
             provider.models.generate_content.side_effect = RuntimeError('PRIVATE-PROVIDER-DETAIL')
