@@ -37,6 +37,11 @@ class ActivityIssuanceBatch {
     @Column(name = "common_fields", nullable = false, columnDefinition = "text")
     String commonFields = "[]";
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "delivery_mode", nullable = false, length = 20)
+    bo.edu.uagrm.credenciales.credential.CredentialDeliveryMode deliveryMode =
+            bo.edu.uagrm.credenciales.credential.CredentialDeliveryMode.GENERATED;
+
     @Column(name = "created_at", nullable = false)
     Instant createdAt;
 

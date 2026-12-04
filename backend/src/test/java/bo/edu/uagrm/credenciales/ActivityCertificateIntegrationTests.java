@@ -30,6 +30,308 @@ import java.util.concurrent.*;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ActivityCertificateIntegrationTests {
+    @MockitoBean bo.edu.uagrm.credenciales.template.CertificateAssistantClient assistant;
+    @MockitoBean bo.edu.uagrm.credenciales.template.WordPdfConverter converter;
+
+    @Test
+    void assistantCreatesReviewedVersionsAndChecksInstitutionOwnership() throws Exception {
+        var owner = org();
+        var other = org();
+        when(assistant.suggest(anyMap()))
+                .thenReturn(
+                        new bo.edu.uagrm.credenciales.template.CertificateAssistantClient.Plan(
+                                "Modelo institucional",
+                                "Certificado de participación",
+                                "Por su participación en {{programName}}, correspondiente a {{documentTitle}}.",
+                                "LANDSCAPE",
+                                "SERIF"));
+        when(converter.convert(any())).thenReturn(finishedPdf("Muestra ficticia de conversión"));
+        String path = "/api/institution/templates/assistant";
+        var input =
+                Map.of("credentialType", "CERTIFICADO", "instructions", "Modelo académico formal");
+        var proposal = call("POST", path + "/suggest", owner.token(), input, 200);
+        assertTrue(proposal.get("sourceId").isNull());
+        assertEquals(
+                0,
+                jdbc.queryForObject(
+                        "select count(*) from document_templates where tenant_id=?",
+                        Integer.class,
+                        UUID.fromString(owner.id())));
+        mvc.perform(
+                        post(path + "/preview")
+                                .header("Authorization", "Bearer " + owner.token())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(json.writeValueAsBytes(proposal)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"));
+        var saved = call("POST", path + "/save", owner.token(), proposal, 201);
+        assertEquals("DOCX", saved.get("format").asText());
+        assertEquals("LANDSCAPE", saved.get("orientation").asText());
+        var source =
+                mvc.perform(
+                                get("/api/institution/templates/"
+                                                + saved.get("id").asText()
+                                                + "/word")
+                                        .header("Authorization", "Bearer " + owner.token()))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsByteArray();
+        WordCertificateModel.validate(source);
+        var adapted =
+                call(
+                        "POST",
+                        path + "/suggest",
+                        owner.token(),
+                        Map.of(
+                                "sourceId",
+                                saved.get("id").asText(),
+                                "credentialType",
+                                "CERTIFICADO",
+                                "instructions",
+                                "Conserva el modelo y actualiza su redacción"),
+                        200);
+        var next = call("POST", path + "/save", owner.token(), adapted, 201);
+        assertEquals(2, next.get("version").asInt());
+        assertEquals(saved.get("familyId"), next.get("familyId"));
+        mvc.perform(
+                        get("/api/institution/templates/" + saved.get("id").asText() + "/word")
+                                .header("Authorization", "Bearer " + owner.token()))
+                .andExpect(content().bytes(source));
+        call(
+                "POST",
+                path + "/suggest",
+                other.token(),
+                Map.of(
+                        "sourceId",
+                        saved.get("id").asText(),
+                        "credentialType",
+                        "CERTIFICADO",
+                        "instructions",
+                        "No pertenece a esta organización"),
+                404);
+        call("POST", path + "/save", other.token(), proposal, 409);
+        assertEquals(
+                0,
+                jdbc.queryForObject(
+                        "select count(*) from credentials where tenant_id=?",
+                        Integer.class,
+                        UUID.fromString(owner.id())));
+        var captor = org.mockito.ArgumentCaptor.forClass(Map.class);
+        verify(assistant, times(2)).suggest(captor.capture());
+        for (var payload : captor.getAllValues()) {
+            assertFalse(payload.containsKey("studentName"));
+            assertFalse(payload.containsKey("word"));
+            assertEquals(
+                    "Institución de ensayo", ((Map<?, ?>) payload.get("institution")).get("name"));
+        }
+        var bad = (com.fasterxml.jackson.databind.node.ObjectNode) proposal.deepCopy();
+        bad.put("bodyText", "<script>Texto {{programName}}</script>");
+        call("POST", path + "/save", owner.token(), bad, 400);
+        jdbc.update(
+                "update tenants set primary_color='#112233' where id=?",
+                UUID.fromString(owner.id()));
+        call("POST", path + "/save", owner.token(), proposal, 409);
+    }
+
+    @Test
+    void assistantDoesNotGrantStudentAccountsInstitutionalPrivileges() throws Exception {
+        var owner = org();
+        var student = student(owner);
+        call("GET", "/api/institution/templates/assistant/status", student.token(), null, 403);
+        call(
+                "POST",
+                "/api/institution/templates/assistant/suggest",
+                student.token(),
+                Map.of("credentialType", "CERTIFICADO", "instructions", "Modelo formal de ensayo"),
+                403);
+        verifyNoInteractions(assistant);
+    }
+
+    byte[] finishedPdf(String text) throws Exception {
+        var out = new java.io.ByteArrayOutputStream();
+        var doc = new com.lowagie.text.Document();
+        com.lowagie.text.pdf.PdfWriter.getInstance(doc, out);
+        doc.open();
+        doc.add(new com.lowagie.text.Paragraph(text));
+        doc.close();
+        return out.toByteArray();
+    }
+
+    @Test
+    void individualFinishedPdfsStayWithTheirRecipientsAndCannotBeRegenerated() throws Exception {
+        var owner = org();
+        var other = org();
+        var first = student(owner);
+        var second = student(owner);
+        var activity = activity(owner);
+        var input =
+                Map.of(
+                        "operationKey",
+                        UUID.randomUUID(),
+                        "credentialType",
+                        "CERTIFICADO",
+                        "title",
+                        "Curso de ensayo",
+                        "deliveryMode",
+                        "ATTACHED",
+                        "recipients",
+                        List.of(Map.of("studentId", first.id()), Map.of("studentId", second.id())));
+        String path = "/api/institution/activities/" + activity.get("id").asText();
+        var prepared = call("POST", path + "/drafts", owner.token(), input, 201);
+        var again = call("POST", path + "/drafts", owner.token(), input, 201);
+        assertEquals(2, again.size());
+        Map<String, String> ids = new HashMap<>();
+        for (var row : prepared) {
+            assertEquals("ATTACHED", row.get("deliveryMode").asText());
+            ids.put(row.get("studentId").asText(), row.get("id").asText());
+        }
+        byte[] one = finishedPdf("Certificado original del primer estudiante"),
+                two = finishedPdf("Certificado original del segundo estudiante");
+        for (var entry : Map.of(first.id(), one, second.id(), two).entrySet()) {
+            String id = ids.get(entry.getKey());
+            var file =
+                    new MockMultipartFile(
+                            "file", "certificado.pdf", "application/pdf", entry.getValue());
+            mvc.perform(
+                            multipart("/api/credentials/" + id + "/document")
+                                    .file(file)
+                                    .header("Authorization", "Bearer " + owner.token()))
+                    .andExpect(status().isOk());
+            mvc.perform(
+                            get("/api/credentials/" + id + "/document")
+                                    .header("Authorization", "Bearer " + owner.token()))
+                    .andExpect(status().isOk())
+                    .andExpect(content().bytes(entry.getValue()));
+            call(
+                    "POST",
+                    "/api/credentials/" + id + "/generate-document",
+                    owner.token(),
+                    Map.of(),
+                    400);
+            mvc.perform(
+                            multipart("/api/credentials/" + id + "/document")
+                                    .file(file)
+                                    .header("Authorization", "Bearer " + other.token()))
+                    .andExpect(status().isBadRequest());
+        }
+        String firstId = ids.get(first.id());
+        int stored = blobs.size();
+        mvc.perform(
+                        multipart("/api/credentials/" + firstId + "/document")
+                                .file(
+                                        new MockMultipartFile(
+                                                "file", "certificado.pdf", "application/pdf", one))
+                                .header("Authorization", "Bearer " + owner.token()))
+                .andExpect(status().isOk());
+        assertEquals(stored, blobs.size());
+        mvc.perform(
+                        multipart("/api/credentials/" + firstId + "/document")
+                                .file(
+                                        new MockMultipartFile(
+                                                "file",
+                                                "falso.pdf",
+                                                "application/pdf",
+                                                "<html>no es PDF</html>".getBytes()))
+                                .header("Authorization", "Bearer " + owner.token()))
+                .andExpect(status().isBadRequest());
+        var issued =
+                call(
+                        "PATCH",
+                        "/api/credentials/" + firstId + "/issue",
+                        owner.token(),
+                        Map.of(),
+                        200);
+        assertEquals("ISSUED", issued.get("status").asText());
+        mvc.perform(
+                        get("/api/credentials/" + firstId + "/document")
+                                .header("Authorization", "Bearer " + owner.token()))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(one));
+        mvc.perform(
+                        multipart("/api/credentials/" + firstId + "/document")
+                                .file(
+                                        new MockMultipartFile(
+                                                "file", "cambio.pdf", "application/pdf", two))
+                                .header("Authorization", "Bearer " + owner.token()))
+                .andExpect(status().isBadRequest());
+        assertEquals(
+                "ATTACHED",
+                call("GET", path, owner.token(), null, 200)
+                        .get("document")
+                        .get("deliveryMode")
+                        .asText());
+        assertEquals(
+                2,
+                jdbc.queryForObject(
+                        "select count(*) from credentials where activity_id=?",
+                        Integer.class,
+                        UUID.fromString(activity.get("id").asText())));
+    }
+
+    @Test
+    void finishedPdfsRejectTemplateAndGenerationFields() throws Exception {
+        var owner = org();
+        var student = student(owner);
+        var activity = activity(owner);
+        var body =
+                new HashMap<String, Object>(
+                        Map.of(
+                                "operationKey",
+                                UUID.randomUUID(),
+                                "credentialType",
+                                "DIPLOMA",
+                                "title",
+                                "Diploma",
+                                "deliveryMode",
+                                "ATTACHED",
+                                "recipients",
+                                List.of(Map.of("studentId", student.id()))));
+        body.put("commonFields", List.of(Map.of("label", "Dato", "value", "No debe imprimirse")));
+        String path = "/api/institution/activities/" + activity.get("id").asText() + "/drafts";
+        call("POST", path, owner.token(), body, 400);
+        body.remove("commonFields");
+        body.put("templateVersionId", UUID.randomUUID());
+        call("POST", path, owner.token(), body, 400);
+    }
+
+    @Test
+    void generatedBatchRetainsTheLegacyIdempotencyFingerprint() throws Exception {
+        var owner = org();
+        var student = student(owner);
+        var activity = activity(owner);
+        var key = UUID.randomUUID();
+        var old = json.createObjectNode();
+        old.put("operationKey", key.toString());
+        old.put("credentialType", "CERTIFICADO");
+        old.put("title", "Curso");
+        old.putNull("templateVersionId");
+        old.set("commonFields", json.createArrayNode());
+        var recipients = json.createArrayNode();
+        var recipient = json.createObjectNode().put("studentId", student.id());
+        recipient.set("fields", json.createArrayNode());
+        recipients.add(recipient);
+        old.set("recipients", recipients);
+        call(
+                "POST",
+                "/api/institution/activities/" + activity.get("id").asText() + "/drafts",
+                owner.token(),
+                old,
+                201);
+        String expected =
+                HexFormat.of()
+                        .formatHex(
+                                java.security.MessageDigest.getInstance("SHA-256")
+                                        .digest(json.writeValueAsBytes(old)));
+        assertEquals(
+                expected,
+                jdbc.queryForObject(
+                        "select payload_hash from activity_issuance_batches where tenant_id=? and operation_key=?",
+                        String.class,
+                        UUID.fromString(owner.id()),
+                        key));
+    }
+
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired JdbcTemplate jdbc;

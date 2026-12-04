@@ -20,6 +20,69 @@ import javax.imageio.ImageIO;
 @EnabledIfEnvironmentVariable(named = "DOCUMENT_CONVERTER_TEST_URL", matches = ".+")
 class WordConversionIntegrationTests {
     @Test
+    void assistedInstitutionalModelsRemainOnePageWithLogoAndSignatory() throws Exception {
+        var tenant =
+                new bo.edu.uagrm.credenciales.tenant.Tenant(
+                        "Institución de ensayo",
+                        "ensayo",
+                        bo.edu.uagrm.credenciales.tenant.InstitutionType.INSTITUTO);
+        tenant.updateBranding(
+                "#22D3EE",
+                "#2563EB",
+                "#A855F7",
+                bo.edu.uagrm.credenciales.tenant.BrandingStyle.MODERNO,
+                "Representante de ensayo",
+                "Dirección académica");
+        tenant.attachLogo("fixture", "logo.png", "image/png");
+        var image = new BufferedImage(120, 60, BufferedImage.TYPE_INT_RGB);
+        var logo = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", logo);
+        image.flush();
+        var values =
+                Map.of(
+                        "studentName",
+                        "María Pérez de ensayo",
+                        "institutionName",
+                        tenant.getName(),
+                        "programName",
+                        "Taller de programación",
+                        "documentTitle",
+                        "Participación destacada",
+                        "documentType",
+                        "Certificado",
+                        "issueDate",
+                        "04/12/2026",
+                        "verificationCode",
+                        "MUESTRA-ENSAYO",
+                        "additionalFields",
+                        "");
+        for (String orientation : List.of("LANDSCAPE", "PORTRAIT")) {
+            var plan =
+                    new CertificateAssistantClient.Plan(
+                            "Modelo de ensayo",
+                            "Certificado de participación",
+                            "Por su participación en {{programName}}, correspondiente a {{documentTitle}}.",
+                            orientation,
+                            "SERIF");
+            var model = InstitutionalWordDesigner.design(null, plan, tenant, logo.toByteArray());
+            var personalized = WordCertificateModel.personalize(model, values, logo.toByteArray());
+            var converted =
+                    new WordPdfConverter(
+                                    System.getenv("DOCUMENT_CONVERTER_TEST_URL"), new PdfSafety())
+                            .convert(personalized);
+            try (var reader = new PdfReader(converted)) {
+                assertEquals(1, reader.getNumberOfPages());
+                String text = new PdfTextExtractor(reader).getTextFromPage(1);
+                assertTrue(text.contains(tenant.getName()));
+                assertTrue(text.contains("Representante de ensayo"));
+            }
+            var folder = Path.of("target/word-sample");
+            Files.createDirectories(folder);
+            Files.write(folder.resolve("asistido-" + orientation + ".pdf"), converted);
+        }
+    }
+
+    @Test
     void convertsARealPersonalizedWordToOnePageStaticPdf() throws Exception {
         var qr = new ByteArrayOutputStream();
         var matrix =

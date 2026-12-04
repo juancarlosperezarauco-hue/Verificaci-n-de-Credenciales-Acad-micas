@@ -35,6 +35,9 @@ app+=("${DATABASE_ROLE_OPTIONS[@]}")
 source deploy/aws/smtp-options.sh
 configure_smtp_options
 app+=("${SMTP_OPTIONS[@]}")
+source deploy/aws/gemini-options.sh
+configure_gemini_options
+app+=("${GEMINI_OPTIONS[@]}")
 app+=(-f compose.documents.yml)
 "${app[@]}" config --quiet
 "${app[@]}" build backend

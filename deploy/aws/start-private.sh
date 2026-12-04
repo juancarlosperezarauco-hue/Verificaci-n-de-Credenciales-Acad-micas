@@ -12,6 +12,9 @@ compose+=("${DATABASE_ROLE_OPTIONS[@]}")
 source deploy/aws/smtp-options.sh
 configure_smtp_options
 compose+=("${SMTP_OPTIONS[@]}")
+source deploy/aws/gemini-options.sh
+configure_gemini_options
+compose+=("${GEMINI_OPTIONS[@]}")
 compose+=(-f compose.documents.yml)
 "${compose[@]}" config --quiet
 # Sequential builds keep the 4 GiB evaluation host within a predictable workload.

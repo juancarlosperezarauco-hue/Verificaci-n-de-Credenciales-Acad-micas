@@ -190,6 +190,11 @@ public class CredentialPdfService {
 
     /** Keep the brand hue while ensuring readable text against white paper. */
     private byte[] word(Credential c, DocumentTemplate template, String program, boolean preview) {
+        return generateWord(c, models.load(template.getWordObjectKey()), program, preview);
+    }
+
+    /** Preview a locally constructed model without storing a template or credential. */
+    public byte[] generateWord(Credential c, byte[] model, String program, boolean preview) {
         var values =
                 Map.of(
                         "studentName",
@@ -220,9 +225,7 @@ public class CredentialPdfService {
         byte[] pdf =
                 converter.convert(
                         WordCertificateModel.personalize(
-                                models.load(template.getWordObjectKey()),
-                                values,
-                                qr(c.getVerificationCode())));
+                                model, values, qr(c.getVerificationCode())));
         if (!preview) return pdf;
         try (var reader = new PdfReader(pdf);
                 var output = new ByteArrayOutputStream()) {

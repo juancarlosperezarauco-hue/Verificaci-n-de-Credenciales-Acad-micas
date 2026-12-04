@@ -112,4 +112,33 @@ describe('Unified activity preparation', () => {
       ),
     ).toBeTrue();
   });
+  it('prepares one attachment slot per recipient without selecting a model or calling generation', () => {
+    const f = create(),
+      p = f.componentInstance;
+    p.current.set({ id: 'a1', name: 'Taller', kind: 'Taller', period: '2026', active: true });
+    p.title = 'Participación';
+    p.templateVersionId = 'old-template';
+    p.common.set([{ label: 'Duración', value: '40 horas' }]);
+    p.changeDeliveryMode('ATTACHED');
+    p.selected.set(['s1']);
+    p.prepare();
+    const req = http.expectOne('/api/institution/activities/a1/drafts');
+    expect(req.request.body.deliveryMode).toBe('ATTACHED');
+    expect(req.request.body.templateVersionId).toBeNull();
+    expect(req.request.body.commonFields).toEqual([]);
+    req.flush([
+      {
+        id: 'c1',
+        studentId: 's1',
+        holderName: 'María Pérez',
+        title: 'Participación',
+        status: 'DRAFT',
+        deliveryMode: 'ATTACHED',
+      },
+    ]);
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Adjuntar un certificado por estudiante');
+    expect(f.nativeElement.querySelectorAll('input[type=file]').length).toBe(1);
+    http.expectNone((r) => r.url.includes('/preview') || r.url.includes('generate-document'));
+  });
 });

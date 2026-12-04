@@ -1,6 +1,7 @@
 package bo.edu.uagrm.credenciales.academic;
 
 import bo.edu.uagrm.credenciales.credential.CertificateFields.Field;
+import bo.edu.uagrm.credenciales.credential.CredentialDeliveryMode;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -23,7 +24,8 @@ public final class ActivityDtos {
             String credentialType,
             String title,
             UUID templateVersionId,
-            List<Field> commonFields) {}
+            List<Field> commonFields,
+            CredentialDeliveryMode deliveryMode) {}
 
     public record Detail(Activity activity, Definition document) {}
 
@@ -36,7 +38,12 @@ public final class ActivityDtos {
             @NotBlank @Size(max = 220) String title,
             UUID templateVersionId,
             @Size(max = 8) List<Field> commonFields,
-            @NotNull @Size(min = 1, max = 100) List<@NotNull @Valid Recipient> recipients) {}
+            @NotNull @Size(min = 1, max = 100) List<@NotNull @Valid Recipient> recipients,
+            CredentialDeliveryMode deliveryMode) {
+        public Prepare {
+            if (deliveryMode == null) deliveryMode = CredentialDeliveryMode.GENERATED;
+        }
+    }
 
     public record Preview(
             @NotBlank @Pattern(regexp = "DIPLOMA|CERTIFICADO|TITULO|RECONOCIMIENTO|CONSTANCIA")

@@ -54,7 +54,8 @@ public final class CredentialDtos {
             UUID replacedById,
             UUID activityId,
             String activityName,
-            List<CertificateFields.Field> additionalFields) {
+            List<CertificateFields.Field> additionalFields,
+            CredentialDeliveryMode deliveryMode) {
         public static Response from(Credential c) {
             return new Response(
                     c.getId(),
@@ -79,7 +80,8 @@ public final class CredentialDtos {
                     c.getReplacedById(),
                     c.getActivityId(),
                     c.getActivityName(),
-                    c.getAdditionalFields());
+                    c.getAdditionalFields(),
+                    c.getDeliveryMode());
         }
     }
 

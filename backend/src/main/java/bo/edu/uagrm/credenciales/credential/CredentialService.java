@@ -106,13 +106,20 @@ public class CredentialService {
         Credential credential = findOwnedForUpdate(id, tenantId);
         requireDraft(credential, "No se puede cambiar el documento de una credencial emitida");
         if (file.isEmpty()) throw new IllegalArgumentException("El documento está vacío");
+        if (file.getSize() > PdfSafety.MAX_BYTES)
+            throw new IllegalArgumentException("Selecciona un PDF de hasta 10 MiB.");
         requests.approved(credential);
         try {
             String name =
                     file.getOriginalFilename() == null
                             ? "documento.pdf"
                             : file.getOriginalFilename();
-            documents.attach(credential, file.getBytes(), name);
+            byte[] content = file.getBytes();
+            if (credential.getDeliveryMode() == CredentialDeliveryMode.ATTACHED
+                    && credential.getDocumentHash() != null
+                    && documents.matches(credential, content))
+                return CredentialDtos.Response.from(credential);
+            documents.attach(credential, content, name);
             audit.record(DOCUMENT_ATTACHED, tenantId, CREDENTIAL, id);
             return CredentialDtos.Response.from(credential);
         } catch (IOException exception) {
@@ -196,6 +203,9 @@ public class CredentialService {
     public CredentialDtos.Response generateDocument(UUID tenantId, UUID id, UUID templateId) {
         Credential credential = findOwnedForUpdate(id, tenantId);
         requireDraft(credential, "Solo se puede generar el documento de un borrador");
+        if (credential.getDeliveryMode() == CredentialDeliveryMode.ATTACHED)
+            throw new IllegalArgumentException(
+                    "Este certificado se adjunta terminado. Carga su PDF para conservar el contenido.");
         requests.approved(credential);
         if (templateId != null) {
             templates.require(tenantId, templateId, credential.getCredentialType(), true);
