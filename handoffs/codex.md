@@ -1,4 +1,8 @@
-# Entrega más reciente — 04/12/2026
+# Entrega más reciente — 07/12/2026
+
+[Corrección del transporte HTTP del asistente de certificados](codex-assistant-http11-2026-12-07.md). Regresión real de protocolo, alcance y validación del despliegue.
+
+# Entrega anterior — 04/12/2026
 
 [Recorrido institucional y biblioteca visual de certificados](codex-institution-ux-2026-12-04.md). Incluye estructura, componentes, verificaciones y límites del rediseño web.
 
