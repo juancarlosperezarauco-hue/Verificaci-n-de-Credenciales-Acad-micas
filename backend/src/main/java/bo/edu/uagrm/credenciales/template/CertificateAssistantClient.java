@@ -39,6 +39,8 @@ public class CertificateAssistantClient {
         var factory =
                 new JdkClientHttpRequestFactory(
                         HttpClient.newBuilder()
+                                // The private Uvicorn service accepts HTTP/1.1, not h2c upgrades.
+                                .version(HttpClient.Version.HTTP_1_1)
                                 .connectTimeout(Duration.ofSeconds(3))
                                 .followRedirects(HttpClient.Redirect.NEVER)
                                 .build());
