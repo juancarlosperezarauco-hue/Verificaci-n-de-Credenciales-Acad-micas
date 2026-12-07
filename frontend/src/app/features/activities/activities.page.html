@@ -253,6 +253,24 @@
                     <h3>Usa tu propio diseño en Word</h3>
                     <span class="format-badge">.docx · hasta 5 MiB</span>
                   </div>
+                  @if (lastWordFile()) {
+                    <div class="mt-4 rounded-lg border border-blue-100 bg-white p-4">
+                      <p class="text-sm">
+                        Si el Word no tiene campos automáticos, puedes prepararlo con el asistente.
+                      </p>
+                      <button
+                        type="button"
+                        class="org-secondary mt-3"
+                        [disabled]="busy()"
+                        (click)="adaptSelectedWord()"
+                      >
+                        Preparar este Word con IA
+                      </button>
+                      @if (error()) {
+                        <p class="org-error mt-3">{{ error() }}</p>
+                      }
+                    </div>
+                  }
                   <ol class="word-instructions">
                     <li><b>1</b><span>Descarga el ejemplo y ábrelo en Word.</span></li>
                     <li>
@@ -306,6 +324,7 @@
                   [templates]="availableModels()"
                   [initialType]="credentialType"
                   [typeLocked]="true"
+                  [initialWord]="assistantFile()"
                   (saved)="assistantSaved($event)"
                 />
               }

@@ -34,6 +34,178 @@ class ActivityCertificateIntegrationTests {
     @MockitoBean bo.edu.uagrm.credenciales.template.WordPdfConverter converter;
 
     @Test
+    void importsOrdinaryWordWithExplicitZonesWithoutDisclosingStudentOrCrossingTenants()
+            throws Exception {
+        var owner = org();
+        var other = org();
+        var learner = student(owner);
+        var source = bo.edu.uagrm.credenciales.template.WordImportFixtures.rawWord();
+        String path = "/api/institution/templates/assistant/word";
+        var file =
+                new MockMultipartFile(
+                        "file", "modelo original.docx", WordCertificateModel.MIME, source);
+        long credentials = jdbc.queryForObject("select count(*) from credentials", Long.class);
+        mvc.perform(
+                        multipart(path + "/inspect")
+                                .file(file)
+                                .header("Authorization", "Bearer " + learner.token()))
+                .andExpect(status().isForbidden());
+        var inspection =
+                json.readTree(
+                        mvc.perform(
+                                        multipart(path + "/inspect")
+                                                .file(file)
+                                                .header("Authorization", "Bearer " + owner.token()))
+                                .andExpect(status().isOk())
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsByteArray());
+        assertEquals("LANDSCAPE", inspection.path("orientation").asText());
+        verify(assistant, never()).suggest(anyMap());
+        var input = new LinkedHashMap<String, Object>();
+        input.put("credentialType", "CERTIFICADO");
+        input.put(
+                "instructions",
+                "Adapta la redacción para un taller de programación, sin inventar horas.");
+        input.put("selection", bo.edu.uagrm.credenciales.template.WordImportFixtures.selection());
+        input.put("preserveFormat", true);
+        input.put("useSelectedText", false);
+        when(assistant.suggest(anyMap()))
+                .thenReturn(bo.edu.uagrm.credenciales.template.WordImportFixtures.plan());
+        when(converter.convert(any())).thenReturn(finishedPdf("Muestra de adaptación sin validez"));
+        var proposal =
+                json.readTree(
+                        mvc.perform(
+                                        multipart(path + "/suggest")
+                                                .file(file)
+                                                .file(
+                                                        new MockMultipartFile(
+                                                                "request",
+                                                                "",
+                                                                "application/json",
+                                                                json.writeValueAsBytes(input)))
+                                                .header("Authorization", "Bearer " + owner.token()))
+                                .andExpect(status().isOk())
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsByteArray());
+        var payload = org.mockito.ArgumentCaptor.forClass(Map.class);
+        verify(assistant).suggest(payload.capture());
+        var serialized = json.writeValueAsString(payload.getValue());
+        assertFalse(serialized.contains("María"));
+        assertFalse(serialized.contains("muestra@"));
+        assertFalse(serialized.contains("bodyText"));
+        assertEquals("LANDSCAPE", proposal.path("draft").path("orientation").asText());
+        assertEquals(
+                0,
+                jdbc.queryForObject(
+                        "select count(*) from document_templates where tenant_id=?",
+                        Integer.class,
+                        UUID.fromString(owner.id())));
+        var request =
+                new MockMultipartFile(
+                        "request", "", "application/json", json.writeValueAsBytes(proposal));
+        mvc.perform(
+                        multipart(path + "/preview")
+                                .file(file)
+                                .file(request)
+                                .header("Authorization", "Bearer " + other.token()))
+                .andExpect(status().isConflict());
+        var changed =
+                new MockMultipartFile(
+                        "file",
+                        "changed.docx",
+                        WordCertificateModel.MIME,
+                        WordCertificateModel.example());
+        mvc.perform(
+                        multipart(path + "/preview")
+                                .file(changed)
+                                .file(request)
+                                .header("Authorization", "Bearer " + owner.token()))
+                .andExpect(status().isConflict());
+        mvc.perform(
+                        multipart(path + "/preview")
+                                .file(file)
+                                .file(request)
+                                .header("Authorization", "Bearer " + owner.token()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"))
+                .andExpect(
+                        header().string(
+                                        "Cache-Control",
+                                        org.hamcrest.Matchers.containsString("no-store")));
+        assertEquals(
+                0,
+                jdbc.queryForObject(
+                        "select count(*) from document_templates where tenant_id=?",
+                        Integer.class,
+                        UUID.fromString(owner.id())));
+        var saved =
+                json.readTree(
+                        mvc.perform(
+                                        multipart(path + "/save")
+                                                .file(file)
+                                                .file(request)
+                                                .header("Authorization", "Bearer " + owner.token()))
+                                .andExpect(status().isCreated())
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsByteArray());
+        assertEquals("DOCX", saved.path("format").asText());
+        var adapted =
+                mvc.perform(
+                                get("/api/institution/templates/"
+                                                + saved.path("id").asText()
+                                                + "/word")
+                                        .header("Authorization", "Bearer " + owner.token()))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsByteArray();
+        WordCertificateModel.validate(adapted);
+        assertEquals(
+                credentials, jdbc.queryForObject("select count(*) from credentials", Long.class));
+        mvc.perform(
+                        get("/api/institution/templates/" + saved.path("id").asText() + "/word")
+                                .header("Authorization", "Bearer " + other.token()))
+                .andExpect(status().isNotFound());
+        input.put("useSelectedText", true);
+        mvc.perform(
+                        multipart(path + "/suggest")
+                                .file(file)
+                                .file(
+                                        new MockMultipartFile(
+                                                "request",
+                                                "",
+                                                "application/json",
+                                                json.writeValueAsBytes(input)))
+                                .header("Authorization", "Bearer " + owner.token()))
+                .andExpect(status().isOk());
+        verify(assistant, times(2)).suggest(payload.capture());
+        serialized = json.writeValueAsString(payload.getValue());
+        assertTrue(serialized.contains("bodyText"));
+        assertFalse(serialized.contains("María Pérez de Ejemplo"));
+        assertFalse(serialized.contains("muestra@ejemplo.test"));
+        assertFalse(serialized.contains("123456789"));
+        input.put(
+                "selection",
+                new bo.edu.uagrm.credenciales.template.WordImportDesigner.Selection(
+                        1, 1, 3, null, null));
+        mvc.perform(
+                        multipart(path + "/suggest")
+                                .file(file)
+                                .file(
+                                        new MockMultipartFile(
+                                                "request",
+                                                "",
+                                                "application/json",
+                                                json.writeValueAsBytes(input)))
+                                .header("Authorization", "Bearer " + owner.token()))
+                .andExpect(status().isBadRequest());
+        verify(assistant, times(2)).suggest(anyMap());
+    }
+
+    @Test
     void assistantCreatesReviewedVersionsAndChecksInstitutionOwnership() throws Exception {
         var owner = org();
         var other = org();
@@ -42,7 +214,8 @@ class ActivityCertificateIntegrationTests {
                         new bo.edu.uagrm.credenciales.template.CertificateAssistantClient.Plan(
                                 "Modelo institucional",
                                 "Certificado de participación",
-                                "Por su participación en {{programName}}, correspondiente a {{documentTitle}}.",
+                                "Por su participación en {{programName}}, correspondiente a"
+                                    + " {{documentTitle}}.",
                                 "LANDSCAPE",
                                 "SERIF"));
         when(converter.convert(any())).thenReturn(finishedPdf("Muestra ficticia de conversión"));
@@ -326,7 +499,8 @@ class ActivityCertificateIntegrationTests {
         assertEquals(
                 expected,
                 jdbc.queryForObject(
-                        "select payload_hash from activity_issuance_batches where tenant_id=? and operation_key=?",
+                        "select payload_hash from activity_issuance_batches where tenant_id=? and"
+                            + " operation_key=?",
                         String.class,
                         UUID.fromString(owner.id()),
                         key));
@@ -639,7 +813,8 @@ class ActivityCertificateIntegrationTests {
         assertEquals(model.get("familyId"), v2.get("familyId"));
         assertEquals(2, v2.get("version").asInt());
         jdbc.update(
-                "update managed_objects set safe_after=CURRENT_TIMESTAMP-interval '1' day where owner_id=?",
+                "update managed_objects set safe_after=CURRENT_TIMESTAMP-interval '1' day where"
+                    + " owner_id=?",
                 UUID.fromString(id));
         context.getBean(bo.edu.uagrm.credenciales.storage.StorageMaintenance.class).cleanup();
         mvc.perform(

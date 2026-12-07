@@ -1,5 +1,9 @@
 # Entrega más reciente — 07/12/2026
 
+[Adaptación de Word ordinario con el asistente IA](codex-word-import-2026-12-07.md). Incluye contrato multipart, conservación del formato, privacidad y validaciones.
+
+# Entrega anterior — 07/12/2026
+
 [Corrección del transporte HTTP del asistente de certificados](codex-assistant-http11-2026-12-07.md). Regresión real de protocolo, alcance y validación del despliegue.
 
 # Entrega anterior — 04/12/2026

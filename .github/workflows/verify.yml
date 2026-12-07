@@ -27,7 +27,7 @@ jobs:
           docker run -d --name credential-documents-ci -p 127.0.0.1:18010:8010 --memory 512m --cpus 1 --pids-limit 96 --read-only --tmpfs /tmp:size=128m,mode=1777 --cap-drop ALL --security-opt no-new-privileges:true credential-documents-ci
           for attempt in $(seq 1 30); do curl -fsS http://127.0.0.1:18010/health && exit 0; sleep 1; done
           exit 1
-      - run: chmod +x mvnw && ./mvnw -B -Dtest=WordCertificateModelTests,WordConversionIntegrationTests,CertificateFieldsTests test
+      - run: chmod +x mvnw && ./mvnw -B -Dtest=WordCertificateModelTests,WordImportDesignerTests,WordConversionIntegrationTests,CertificateFieldsTests test
         working-directory: backend
         env:
           DOCUMENT_CONVERTER_TEST_URL: http://127.0.0.1:18010
@@ -279,7 +279,7 @@ jobs:
           format: json
           output: e2e/test-results/container-backend.json
           severity: CRITICAL,HIGH
-          exit-code: '0'
+          exit-code: "0"
       - name: Gate critical backend image findings
         if: success() || failure()
         run: python3 scripts/check-container-audit.py e2e/test-results/container-backend.json --policy config/dependency-advisory-exceptions.json
@@ -291,7 +291,7 @@ jobs:
           format: json
           output: e2e/test-results/container-frontend.json
           severity: CRITICAL,HIGH
-          exit-code: '0'
+          exit-code: "0"
       - name: Gate critical frontend image findings
         if: success() || failure()
         run: python3 scripts/check-container-audit.py e2e/test-results/container-frontend.json --policy config/dependency-advisory-exceptions.json
@@ -303,7 +303,7 @@ jobs:
           format: json
           output: e2e/test-results/container-ai.json
           severity: CRITICAL,HIGH
-          exit-code: '0'
+          exit-code: "0"
       - name: Gate critical AI image findings
         if: success() || failure()
         run: python3 scripts/check-container-audit.py e2e/test-results/container-ai.json --policy config/dependency-advisory-exceptions.json

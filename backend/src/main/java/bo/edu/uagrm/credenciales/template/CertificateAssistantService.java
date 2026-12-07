@@ -210,14 +210,45 @@ public class CertificateAssistantService {
         return pdf.generateWord(c, word, "Programa de muestra", true);
     }
 
-    private void validate(Draft d) {
+    byte[] importedPreview(UserPrincipal actor, Draft draft, byte[] word) {
+        return preview(checked(actor, draft), draft, word);
+    }
+
+    TemplateService.View saveImported(UserPrincipal actor, Draft draft, byte[] word) {
+        var tenant = checked(actor, draft);
+        if (draft.sourceId() != null) throw TenantAccess.conflict();
+        preview(tenant, draft, word);
+        return transactions.execute(tx -> {
+            var current =
+                    tenants.findLockedById(access.require(actor, "TEMPLATE_MANAGE"))
+                            .orElseThrow(TenantAccess::missing);
+            if (!draft.brandFingerprint().equals(fingerprint(current)))
+                throw TenantAccess.conflict();
+            var saved =
+                    templates.createWord(
+                            actor,
+                            draft.name().strip(),
+                            draft.credentialType(),
+                            null,
+                            word,
+                            "modelo-word-adaptado.docx");
+            var row = templates.require(current.getId(), saved.id(), draft.credentialType(), false);
+            row.heading = draft.heading().strip();
+            row.bodyText = draft.bodyText().strip();
+            row.orientation = draft.orientation();
+            return templates.view(row);
+        });
+    }
+
+    void validate(Draft d) {
         if (!validator.validate(d).isEmpty())
             throw new IllegalArgumentException("La propuesta contiene opciones inválidas.");
         if (d.name().contains("{{")
                 || d.heading().contains("{{")
                 || !d.bodyText().contains("{{programName}}"))
             throw new IllegalArgumentException(
-                    "Conserva el marcador {{programName}} en el cuerpo y utiliza un título sin marcadores.");
+                    "Conserva el marcador {{programName}} en el cuerpo y utiliza un título sin"
+                        + " marcadores.");
         for (var text : List.of(d.name(), d.heading(), d.bodyText())) {
             if (text.contains("<")
                     || text.contains(">")

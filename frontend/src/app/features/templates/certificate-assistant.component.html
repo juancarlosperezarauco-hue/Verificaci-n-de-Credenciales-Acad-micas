@@ -17,7 +17,8 @@
     <p class="mt-2 leading-6">
       Gemini recibe el nombre, tipo y colores institucionales y tus indicaciones. No escribas datos
       personales de estudiantes. Los archivos Word, logos y PDF terminados se procesan dentro de la
-      plataforma.
+      plataforma. Para un Word adjunto, solo se comparte el título y texto seleccionado si activas
+      esa opción.
     </p>
   </details>
   @if (configured() === null) {
@@ -45,6 +46,7 @@
         aria-label="Modelo para el asistente"
       >
         <option value="">Crear un modelo nuevo</option>
+        <option value="__WORD_UPLOAD__">Adaptar un Word desde mi equipo</option>
         @for (t of templates(); track t.id) {
           @if (t.active) {
             <option [value]="t.id">Adaptar: {{ t.name }} · v{{ t.version }}</option>
@@ -58,7 +60,7 @@
           class="org-input"
           [(ngModel)]="credentialType"
           (ngModelChange)="contextChanged()"
-          [disabled]="busy() || !!sourceId"
+          [disabled]="busy() || (!!sourceId && !usesUpload())"
         >
           <option value="CERTIFICADO">Certificado</option>
           <option value="DIPLOMA">Diploma</option>
@@ -77,7 +79,27 @@
       </div>
     }
   </div>
-  @if (sourceId) {
+  @if (usesUpload()) {
+    <app-word-import-panel
+      [fileName]="wordFile()?.name || ''"
+      [busy]="busy()"
+      [inspection]="inspection()"
+      [selection]="selection()"
+      [preserveFormat]="preserveFormat()"
+      [useSelectedText]="useSelectedText()"
+      (filePicked)="selectWord($event)"
+      (selectionChanged)="changeSelection($event)"
+      (preservationChanged)="changePreservation($event)"
+      (textSharingChanged)="changeTextSharing($event)"
+    />
+    @if (inspection() && !canSuggest() && !busy() && configured()) {
+      <p class="org-hint mt-3">
+        Selecciona párrafos distintos para título, texto y estudiante, y escribe las indicaciones
+        para continuar.
+      </p>
+    }
+  }
+  @if (sourceId && !usesUpload()) {
     <p class="org-hint mt-3">
       En Word se adapta el título y el cuerpo identificados por sus marcadores; las demás tablas,
       imágenes y textos se conservan. Revisa especialmente los logos y nombres estáticos del
@@ -88,17 +110,13 @@
     >Indicaciones para el diseño<textarea
       class="org-input min-h-24"
       [(ngModel)]="instructions"
+      (ngModelChange)="contextChanged()"
       [disabled]="busy()"
       maxlength="1200"
       placeholder="Ej. formal, tipografía clásica, texto breve para un taller"
     ></textarea>
   </label>
-  <button
-    type="button"
-    class="org-primary mt-4"
-    [disabled]="busy() || !configured() || instructions.trim().length < 5"
-    (click)="suggest()"
-  >
+  <button type="button" class="org-primary mt-4" [disabled]="!canSuggest()" (click)="suggest()">
     {{ busy() ? 'Procesando…' : 'Proponer modelo con IA' }}
   </button>
   @if (proposal(); as p) {
@@ -133,13 +151,32 @@
         Conserva {{'{{programName}}'}} para el nombre del curso. {{'{{documentTitle}}'}} inserta el
         título del documento. El nombre del estudiante, fecha y QR se añaden al generarlo.
       </p>
+      @if (!p.bodyText.includes('{{programName}}')) {
+        <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          Falta el campo automático del curso. Es necesario para personalizar cada certificado.
+          <button
+            type="button"
+            class="org-link ml-2"
+            [disabled]="busy()"
+            (click)="restoreProgramMarker()"
+          >
+            Insertar campo del curso
+          </button>
+        </p>
+      }
+      @if (usesUpload() && preserveFormat()) {
+        <p class="org-hint">
+          La orientación y tipografía se conservan del Word. Para cambiarlas, desactiva «Conservar
+          el formato del Word» y solicita una nueva propuesta.
+        </p>
+      }
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="org-label"
           >Orientación<select
             class="org-input"
             [ngModel]="p.orientation"
             (ngModelChange)="edit('orientation', $event)"
-            [disabled]="busy()"
+            [disabled]="busy() || (usesUpload() && preserveFormat())"
           >
             <option value="LANDSCAPE">Horizontal</option>
             <option value="PORTRAIT">Vertical</option>
@@ -149,7 +186,7 @@
             class="org-input"
             [ngModel]="p.font"
             (ngModelChange)="edit('font', $event)"
-            [disabled]="busy()"
+            [disabled]="busy() || (usesUpload() && preserveFormat())"
           >
             <option value="SERIF">Clásica</option>
             <option value="SANS">Moderna</option>
@@ -157,7 +194,12 @@
         >
       </div>
       <div class="flex flex-wrap gap-3">
-        <button type="button" class="org-secondary" [disabled]="busy()" (click)="preview()">
+        <button
+          type="button"
+          class="org-secondary"
+          [disabled]="busy() || !proposalValid()"
+          (click)="preview()"
+        >
           Revisar muestra PDF</button
         ><button type="button" class="org-primary" [disabled]="!canSave()" (click)="save()">
           Guardar modelo revisado
