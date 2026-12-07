@@ -81,6 +81,7 @@ export class ActivitiesPage implements OnDestroy {
   }
   chooseDesign(method: 'SAVED' | 'WORD' | 'AI' | 'PDF') {
     if (!this.availableMethods().some((m) => m.id === method)) return;
+    this.assistantFile.set(null);
     this.changeDeliveryMode(method === 'PDF' ? 'ATTACHED' : 'GENERATED');
     this.designMethod.set(method);
     this.assistantOpen.set(method === 'AI');
@@ -114,7 +115,18 @@ export class ActivitiesPage implements OnDestroy {
       this.step.set(target);
   }
   readonly assistantOpen = signal(false);
+  readonly assistantFile = signal<File | null>(null);
+  readonly lastWordFile = signal<File | null>(null);
+  adaptSelectedWord() {
+    const file = this.lastWordFile();
+    if (!file || this.busy()) return;
+    this.chooseDesign('AI');
+    this.assistantFile.set(file);
+    this.error.set('');
+  }
   assistantSaved(model: DocumentTemplate) {
+    this.assistantFile.set(null);
+    this.lastWordFile.set(null);
     this.templates.update((rows) => [model, ...rows]);
     this.templateVersionId = model.id;
     this.credentialType = model.credentialType;
@@ -216,6 +228,8 @@ export class ActivitiesPage implements OnDestroy {
       });
   }
   newActivity() {
+    this.assistantFile.set(null);
+    this.lastWordFile.set(null);
     this.search = '';
     this.code = '';
     this.designMethod.set('SAVED');
@@ -256,6 +270,8 @@ export class ActivitiesPage implements OnDestroy {
     );
   }
   open(a: Activity) {
+    this.assistantFile.set(null);
+    this.lastWordFile.set(null);
     this.search = '';
     this.code = '';
     this.notice.set('');
@@ -408,12 +424,22 @@ export class ActivitiesPage implements OnDestroy {
     const file = input.files?.[0];
     input.value = '';
     if (!file) return;
+    this.lastWordFile.set(null);
     if (!file.name.toLowerCase().endsWith('.docx') || file.size > 5 * 1024 * 1024) {
       this.error.set('Selecciona un archivo .docx de hasta 5 MiB.');
       return;
     }
+    this.lastWordFile.set(file);
     this.run(
-      this.models.createWord(file, file.name.replace(/\.docx$/i, ''), this.credentialType, null),
+      this.models.createWord(
+        file,
+        file.name
+          .replace(/\.docx$/i, '')
+          .slice(0, 140)
+          .trim() || 'Modelo Word',
+        this.credentialType,
+        null,
+      ),
       (model) => {
         this.templates.update((rows) => [model, ...rows]);
         this.templateVersionId = model.id;

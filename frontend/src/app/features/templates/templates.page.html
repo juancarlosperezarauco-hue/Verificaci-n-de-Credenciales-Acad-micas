@@ -70,7 +70,12 @@
       </div>
     }
     @if (editorMode() === 'AI') {
-      <app-certificate-assistant [templates]="templates()" (saved)="assistantSaved($event)" />
+      <app-certificate-assistant
+        [templates]="templates()"
+        [initialWord]="assistantFile()"
+        [initialType]="form.controls.credentialType.value"
+        (saved)="assistantSaved($event)"
+      />
     }
     @if (editorMode() === 'WORD') {
       <section class="design-editor" [formGroup]="form">
@@ -142,6 +147,25 @@
               [disabled]="busy()"
               (change)="selectWord($event)"
           /></label>
+          @if (wordFile()) {
+            <div class="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4">
+              <p class="text-sm">
+                ¿Tu Word todavía no tiene campos automáticos? El asistente puede prepararlos
+                conservando el diseño.
+              </p>
+              <button
+                type="button"
+                class="org-secondary mt-3"
+                [disabled]="busy()"
+                (click)="adaptWord()"
+              >
+                Preparar este Word con IA
+              </button>
+              @if (error()) {
+                <p class="org-error mt-3">{{ error() }}</p>
+              }
+            </div>
+          }
           <details class="advanced-help">
             <summary>Ver los campos automáticos del modelo</summary>
             <div class="mt-4 flex flex-wrap gap-2">

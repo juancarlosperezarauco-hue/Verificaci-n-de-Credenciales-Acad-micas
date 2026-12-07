@@ -98,7 +98,18 @@ export class TemplatesPage implements OnDestroy {
     }
   }
   readonly assistantOpen = signal(false);
+  readonly assistantFile = signal<File | null>(null);
+  adaptWord() {
+    const file = this.wordFile();
+    if (!file || this.busy() || !this.access.can('TEMPLATE_MANAGE')) return;
+    this.assistantFile.set(file);
+    this.editorMode.set('AI');
+    this.wordFile.set(null);
+    this.form.markAsPristine();
+    this.error.set('');
+  }
   assistantSaved(model: DocumentTemplate) {
+    this.assistantFile.set(null);
     this.templates.update((rows) => [model, ...rows]);
     this.editorMode.set('LIBRARY');
     this.assistantOpen.set(false);
@@ -137,11 +148,20 @@ export class TemplatesPage implements OnDestroy {
     const file = input.files?.[0] ?? null;
     input.value = '';
     if (file && (!file.name.toLowerCase().endsWith('.docx') || file.size > 5 * 1024 * 1024)) {
+      this.wordFile.set(null);
       this.error.set('Selecciona un Word .docx de hasta 5 MiB.');
       return;
     }
     this.wordFile.set(file);
     this.wordMode.set(!!file);
+    this.error.set('');
+    if (file && !this.form.controls.name.value.trim())
+      this.form.controls.name.setValue(
+        file.name
+          .replace(/\.docx$/i, '')
+          .slice(0, 140)
+          .trim() || 'Modelo Word',
+      );
   }
   saveWord() {
     const file = this.wordFile();
@@ -216,6 +236,7 @@ export class TemplatesPage implements OnDestroy {
       });
   }
   reset() {
+    this.assistantFile.set(null);
     this.editorMode.set('LIBRARY');
     this.assistantOpen.set(false);
     this.wordMode.set(false);

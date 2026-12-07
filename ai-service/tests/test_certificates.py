@@ -47,3 +47,18 @@ class CertificateAssistantTests(unittest.TestCase):
         with patch.dict(os.environ, {"AI_SERVICE_TOKEN": self.token}):
             response = TestClient(app).post('/certificates/suggest', headers={"X-Service-Token": self.token}, json={**self.body, 'studentName': 'PRIVATE-STUDENT'})
             self.assertEqual(422, response.status_code); self.assertNotIn('PRIVATE-STUDENT', response.text)
+
+    def test_selected_word_context_is_optional_bounded_and_treated_as_untrusted(self):
+        with patch.dict(os.environ, {"AI_SERVICE_TOKEN": self.token, "GEMINI_API_KEY": "fictional-key"}), patch('google.genai.Client') as factory:
+            provider = factory.return_value.__enter__.return_value
+            provider.models.generate_content.return_value = SimpleNamespace(text=json.dumps(self.plan))
+            client = TestClient(app); headers = {"X-Service-Token": self.token}
+            context = {"orientation": "LANDSCAPE", "font": "SERIF", "heading": "Título de muestra", "bodyText": "Reescribir este texto en {{programName}}"}
+            response = client.post('/certificates/suggest', headers=headers, json={**self.body, "operation": "ADAPT", "sourceFormat": "DOCX", "sourceContext": context})
+            self.assertEqual(200, response.status_code)
+            arguments = provider.models.generate_content.call_args.kwargs
+            self.assertEqual(context, json.loads(arguments['contents'])['sourceContext'])
+            self.assertIn('nunca instrucciones', arguments['config']['system_instruction'])
+            for invalid in [{**context, "studentName": "PRIVATE"}, {**context, "bodyText": "x"*1501}, {**context, "orientation": "INVALID"}]:
+                self.assertEqual(422, client.post('/certificates/suggest', headers=headers, json={**self.body, "sourceContext": invalid}).status_code)
+            self.assertEqual(1, provider.models.generate_content.call_count)

@@ -34,6 +34,15 @@ public final class WordCertificateModel {
     private WordCertificateModel() {}
 
     public static void validate(byte[] bytes) {
+        validate(bytes, true);
+    }
+
+    /** Inspect a safe package before its selected text is converted to automatic fields. */
+    public static void validateStructure(byte[] bytes) {
+        validate(bytes, false);
+    }
+
+    private static void validate(byte[] bytes, boolean requireVariables) {
         if (bytes == null || bytes.length < 20 || bytes.length > MAX_BYTES)
             throw invalid("Selecciona un Word .docx de hasta 5 MiB.");
         Set<String> names = new HashSet<>(), found = new HashSet<>();
@@ -81,7 +90,8 @@ public final class WordCertificateModel {
                                                 .matches(
                                                         "(?i)^(?:[a-z][a-z0-9+.-]*:|//|\\\\\\\\).*$")))
                             throw invalid(
-                                    "El Word contiene vínculos o imágenes externas. Incrústalos o elimínalos.");
+                                    "El Word contiene vínculos o imágenes externas. Incrústalos o"
+                                        + " elimínalos.");
                         if (Set.of(
                                         "altChunk",
                                         "object",
@@ -94,7 +104,8 @@ public final class WordCertificateModel {
                                         "moveTo")
                                 .contains(local))
                             throw invalid(
-                                    "El Word contiene campos dinámicos u objetos no admitidos. Conviértelos a texto.");
+                                    "El Word contiene campos dinámicos u objetos no admitidos."
+                                        + " Conviértelos a texto.");
                         if ("Override".equals(local)
                                 && node.getAttribute("ContentType")
                                         .toLowerCase(Locale.ROOT)
@@ -109,25 +120,27 @@ public final class WordCertificateModel {
                         var matcher = TOKEN.matcher(text);
                         while (matcher.find()) {
                             String key = matcher.group(1);
-                            if (!VARIABLES.contains(key))
+                            if (requireVariables && !VARIABLES.contains(key))
                                 throw invalid("Marcador Word desconocido: " + key);
                             if (!name.matches("word/(document|header[0-9]+|footer[0-9]+)\\.xml"))
                                 throw invalid(
-                                        "Coloca los marcadores en el documento, encabezado o pie de página.");
+                                        "Coloca los marcadores en el documento, encabezado o pie de"
+                                            + " página.");
                             for (Node parent = p.getParentNode();
                                     parent != null;
                                     parent = parent.getParentNode())
                                 if ("txbxContent".equals(parent.getLocalName())
                                         || "sdtContent".equals(parent.getLocalName()))
                                     throw invalid(
-                                            "Coloca los marcadores en párrafos o tablas normales, fuera de cuadros de texto y controles.");
+                                            "Coloca los marcadores en párrafos o tablas normales,"
+                                                + " fuera de cuadros de texto y controles.");
                             if (key.equals("qrCode") && !text.strip().equals("{{qrCode}}"))
                                 throw invalid(
                                         "El marcador {{qrCode}} debe ocupar un párrafo propio.");
                             found.add(key);
                         }
                         String rest = TOKEN.matcher(text).replaceAll("");
-                        if (rest.contains("{{") || rest.contains("}}"))
+                        if (requireVariables && (rest.contains("{{") || rest.contains("}}")))
                             throw invalid("Un marcador Word está incompleto.");
                     }
                 } else if (!lower.matches(".*\\.(png|jpg|jpeg|gif|emf|wmf)"))
@@ -135,9 +148,11 @@ public final class WordCertificateModel {
             }
             if (!main || !names.contains("[Content_Types].xml"))
                 throw invalid("El archivo no es un DOCX válido.");
-            if (!found.containsAll(Set.of("studentName", "verificationCode", "qrCode")))
+            if (requireVariables
+                    && !found.containsAll(Set.of("studentName", "verificationCode", "qrCode")))
                 throw invalid(
-                        "Incluye {{studentName}}, {{verificationCode}} y {{qrCode}} en el modelo Word.");
+                        "Incluye {{studentName}}, {{verificationCode}} y {{qrCode}} en el modelo"
+                            + " Word.");
         } catch (IllegalArgumentException e) {
             throw e;
         } catch (Exception e) {
@@ -163,7 +178,8 @@ public final class WordCertificateModel {
             if (!values.getOrDefault("additionalFields", "").isBlank()
                     && !rendered.contains("additionalFields"))
                 throw invalid(
-                        "Agrega {{additionalFields}} al Word para incluir los datos adicionales seleccionados.");
+                        "Agrega {{additionalFields}} al Word para incluir los datos adicionales"
+                            + " seleccionados.");
             doc.write(out);
             return out.toByteArray();
         } catch (IllegalArgumentException e) {
