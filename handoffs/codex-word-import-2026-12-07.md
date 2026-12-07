@@ -15,6 +15,8 @@ Contrato aditivo documentado en [ASSISTANT_WORD_IMPORT.md](../docs/ASSISTANT_WOR
 
 Compilación Angular app/spec y build de producción aprobados. Pruebas unitarias de Word/diseñador/transporte aprobadas. Python: 18 pruebas, dos omitidas por depender de OCR nativo, que se ejecuta en CI. Docker local no estaba disponible: las pruebas con PostgreSQL y conversión LibreOffice se comprueban en CI; no se presentan como ejecutadas localmente. Los avisos CSS y NG8102 previos permanecen sin ampliar presupuestos.
 
+Primera pasada de CI sobre `6399ba4`: backend 270 pruebas (tres conversiones condicionales cubiertas por documents), Angular 196/196, documentos 14/14 con LibreOffice, IA y seguridad aprobados. Los PDF original/adaptado se descargaron del artefacto, se renderizaron con Poppler y se inspeccionaron: una página, conservación de logo/encabezado/tabla y QR legible al pie, tanto con formato conservado como vertical. Prueba visual web con API simulada a 1440 y 390 px: transferencia de archivo, selección requerida, revisión y guardado explícito, modelo visible, sin desbordes ni errores de JavaScript. Se ajustaron las etiquetas accesibles de las listas y los presupuestos compartidos de peticiones; CI final y navegador real con Gemini se registrarán en el PR #24.
+
 ## Límites y operación
 
 No se adapta texto incrustado en imágenes, WordArt, cuadros de texto o controles complejos. El usuario debe revisar los textos fijos que queden fuera de las zonas seleccionadas. No se agregan acreditaciones ni firmas ficticias. Conservar formato mantiene las propiedades originales; desactivarlo aplica orientación y fuente al título/cuerpo. La conversión bloquea modelos que no quepan en una página. El modo PDF individual sigue disponible.

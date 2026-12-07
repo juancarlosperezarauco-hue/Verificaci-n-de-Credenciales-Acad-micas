@@ -132,6 +132,9 @@ class WordCertificateModelTests {
             assertThrows(
                     IllegalArgumentException.class,
                     () -> WordCertificateModel.validate(out.toByteArray()));
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> WordCertificateModel.validateStructure(out.toByteArray()));
         }
     }
 }

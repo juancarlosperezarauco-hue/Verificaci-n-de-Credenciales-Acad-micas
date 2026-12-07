@@ -54,6 +54,7 @@ export interface WordInspection {
             >{{ field.label
             }}<select
               class="org-input"
+              [attr.aria-label]="field.label"
               [disabled]="busy()"
               [ngModel]="selection()[field.key]"
               (ngModelChange)="set(field.key, $event)"
@@ -74,6 +75,7 @@ export interface WordInspection {
               >{{ field.label
               }}<select
                 class="org-input"
+                [attr.aria-label]="field.label"
                 [disabled]="busy()"
                 [ngModel]="selection()[field.key]"
                 (ngModelChange)="set(field.key, $event)"
