@@ -263,6 +263,7 @@
             <div class="card-body space-y-6">
               <app-certificate-design-picker
                 [value]="deliveryMode()"
+                [disabled]="busy()"
                 (methodChanged)="changeDeliveryMode($event)"
               />
               <details class="optional-fields">

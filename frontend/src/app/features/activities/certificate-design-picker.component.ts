@@ -9,6 +9,7 @@ export type CertificateMethod = 'GENERATED' | 'ATTACHED';
 })
 export class CertificateDesignPickerComponent {
   readonly value = input<CertificateMethod>('GENERATED');
+  readonly disabled = input(false);
   readonly methodChanged = output<CertificateMethod>();
   readonly choices = [
     {

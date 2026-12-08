@@ -9,6 +9,7 @@
           name="certificate-method"
           [value]="method.id"
           [checked]="value() === method.id"
+          [disabled]="disabled()"
           (change)="methodChanged.emit(method.id)"
         /><span class="method-icon"><app-ui-icon [name]="method.icon" [size]="22" /></span
         ><span
