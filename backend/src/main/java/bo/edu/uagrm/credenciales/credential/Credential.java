@@ -256,6 +256,14 @@ public class Credential {
         return blockchainTxId;
     }
 
+    public void confirmBlockchain(String expectedHash, String transactionHash) {
+        if (status == CredentialStatus.DRAFT
+                || !java.util.Objects.equals(documentHash, expectedHash)
+                || !transactionHash.matches("0x[0-9a-fA-F]{64}"))
+            throw new IllegalStateException("Anclaje incompatible con el documento emitido.");
+        blockchainTxId = transactionHash;
+    }
+
     public Instant getIssuedAt() {
         return issuedAt;
     }

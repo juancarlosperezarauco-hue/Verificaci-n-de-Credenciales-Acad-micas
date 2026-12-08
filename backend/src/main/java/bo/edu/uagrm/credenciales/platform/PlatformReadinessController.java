@@ -63,11 +63,13 @@ public class PlatformReadinessController {
         long
                 pending =
                         count(
-                                "select count(*) from mail_outbox where state in ('PENDING','PROCESSING','RETRY')"),
+                                "select count(*) from mail_outbox where state in"
+                                    + " ('PENDING','PROCESSING','RETRY')"),
                 failed = count("select count(*) from mail_outbox where state='FAILED'");
         long signers =
                 jdbc.queryForObject(
-                        "select count(*) from institutional_signers where test_only=false and expires_at>?",
+                        "select count(*) from institutional_signers where test_only=false and"
+                            + " expires_at>?",
                         Long.class,
                         java.sql.Timestamp.from(clock.instant()));
         var checks =
@@ -77,15 +79,20 @@ public class PlatformReadinessController {
                                 "Revisores de recuperación",
                                 reviewers >= 3 ? State.CONFIGURED : State.ATTENTION,
                                 reviewers
-                                        + " cuentas activas con MFA. Se necesitan al menos tres; falta comprobar que corresponden a personas distintas y ensayar la recuperación con dos revisores diferentes del titular.",
+                                        + " cuentas activas con MFA. Se necesitan al menos tres;"
+                                        + " falta comprobar que corresponden a personas distintas y"
+                                        + " ensayar la recuperación con dos revisores diferentes"
+                                        + " del titular.",
                                 "/superadmin/administrators"),
                         new Check(
                                 "mail",
                                 "Correo transaccional",
                                 mail.external() ? State.CONFIGURED : State.ATTENTION,
                                 mail.external()
-                                        ? "SMTP autenticado y TLS configurados. La conexión y la entrega real deben comprobarse antes del piloto."
-                                        : "Se utiliza el buzón local de pruebas. El correo externo todavía no está activado.",
+                                        ? "SMTP autenticado y TLS configurados. La conexión y la"
+                                              + " entrega real deben comprobarse antes del piloto."
+                                        : "Se utiliza el buzón local de pruebas. El correo externo"
+                                              + " todavía no está activado.",
                                 "/superadmin/mail"),
                         new Check(
                                 "mail-queue",
@@ -94,14 +101,17 @@ public class PlatformReadinessController {
                                 pending
                                         + " mensajes pendientes y "
                                         + failed
-                                        + " fallidos. No incluye destinatarios ni contenido privado.",
+                                        + " fallidos. No incluye destinatarios ni contenido"
+                                        + " privado.",
                                 "/superadmin/mail"),
                         new Check(
                                 "signing",
                                 "Firmas institucionales",
                                 signers > 0 ? State.CONFIGURED : State.EXTERNAL_PENDING,
                                 signers
-                                        + " instituciones con certificado no marcado como prueba y con fecha vigente. La confianza de la cadena y la validez institucional requieren revisión externa.",
+                                        + " instituciones con certificado no marcado como prueba y"
+                                        + " con fecha vigente. La confianza de la cadena y la"
+                                        + " validez institucional requieren revisión externa.",
                                 null),
                         new Check(
                                 "identity-ai",
@@ -109,31 +119,46 @@ public class PlatformReadinessController {
                                 env.getProperty("app.ai.enabled", Boolean.class, false)
                                         ? State.CONFIGURED
                                         : State.ATTENTION,
-                                "La asistencia OCR requiere revisión humana. La disponibilidad se comprueba al procesar una solicitud; la IA generativa requiere un proveedor configurado por separado.",
+                                "La asistencia OCR requiere revisión humana. La disponibilidad se"
+                                    + " comprueba al procesar una solicitud; la IA generativa"
+                                    + " requiere un proveedor configurado por separado.",
                                 null),
                         new Check(
                                 "blockchain",
                                 "Anclaje blockchain",
-                                State.EXTERNAL_PENDING,
-                                "El adaptador actual es de desarrollo. Se requiere elegir una red y configurar la firma de transacciones para publicar anclajes reales.",
+                                env.getProperty(
+                                                "app.integrations.blockchain.enabled",
+                                                Boolean.class,
+                                                false)
+                                        ? State.CONFIGURED
+                                        : State.EXTERNAL_PENDING,
+                                "El anclaje EVM es opcional y utiliza una cola con reintentos."
+                                    + " Configurado no significa confirmado: consulta la evidencia"
+                                    + " de cada credencial. La red pública y la custodia de la"
+                                    + " cartera requieren validación operativa.",
                                 null),
                         new Check(
                                 "push",
                                 "Notificaciones móviles push",
                                 State.EXTERNAL_PENDING,
-                                "El centro de notificaciones está disponible. El envío push requiere un proyecto Firebase y su configuración privada.",
+                                "El centro de notificaciones está disponible. El envío push"
+                                    + " requiere un proyecto Firebase y su configuración privada.",
                                 null),
                         new Check(
                                 "recovery",
                                 "Recuperación fuera del servidor",
                                 State.EXTERNAL_PENDING,
-                                "Hay herramientas de respaldo cifrado y restauración aislada. La copia fuera del servidor y su restauración periódica requieren evidencia operativa; este panel no las verifica.",
+                                "Hay herramientas de respaldo cifrado y restauración aislada. La"
+                                    + " copia fuera del servidor y su restauración periódica"
+                                    + " requieren evidencia operativa; este panel no las verifica.",
                                 null),
                         new Check(
                                 "pilot",
                                 "Piloto institucional y Android",
                                 State.EXTERNAL_PENDING,
-                                "Completa una emisión y revocación con una institución y prueba la APK instalada en un teléfono físico. Estas pruebas necesitan participantes.",
+                                "Completa una emisión y revocación con una institución y prueba la"
+                                    + " APK instalada en un teléfono físico. Estas pruebas"
+                                    + " necesitan participantes.",
                                 "/pilot/validation"));
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())

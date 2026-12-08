@@ -1,4 +1,15 @@
 spring:
+  data:
+    redis:
+      repositories:
+        enabled: false
+      host: ${ACADEMIC_REDIS_HOST:localhost}
+      port: ${ACADEMIC_REDIS_PORT:6379}
+      password: ${ACADEMIC_REDIS_PASSWORD:}
+      connect-timeout: 500ms
+      timeout: 500ms
+      ssl:
+        enabled: ${ACADEMIC_REDIS_TLS:false}
   application:
     name: credential-api
   datasource:
@@ -31,6 +42,9 @@ server:
   port: ${SERVER_PORT:8080}
 
 management:
+  health:
+    redis:
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -49,6 +63,40 @@ springdoc:
     path: /swagger-ui.html
 
 app:
+  integrations:
+    blockchain:
+      enabled: ${BLOCKCHAIN_ANCHOR_ENABLED:false}
+      url: ${ANCHOR_SERVICE_URL:}
+      token: ${ANCHOR_SERVICE_TOKEN:}
+      chain-id: ${ANCHOR_CHAIN_ID:}
+      contract: ${ANCHOR_CONTRACT:}
+    ipfs:
+      enabled: ${IPFS_ARCHIVE_ENABLED:false}
+      url: ${IPFS_RPC_URL:}
+      encryption-key: ${IPFS_ENCRYPTION_KEY:}
+      key-id: ${IPFS_KEY_ID:ipfs-v1}
+      previous-keys: ${IPFS_PREVIOUS_KEYS:}
+    portable:
+      enabled: ${PORTABLE_CREDENTIAL_ENABLED:false}
+      issuer: ${PORTABLE_CREDENTIAL_ISSUER:}
+      private-key-file: ${PORTABLE_PRIVATE_KEY_FILE:}
+      public-key-file: ${PORTABLE_PUBLIC_KEY_FILE:}
+    informix:
+      enabled: ${INFORMIX_ENABLED:false}
+      tenant-id: ${INFORMIX_TENANT_ID:}
+      url: ${INFORMIX_URL:}
+      username: ${INFORMIX_USERNAME:trazabilidad_ro}
+      password: ${INFORMIX_PASSWORD:}
+      view: ${INFORMIX_VIEW:trazabilidad_academica_v}
+    redis:
+      enabled: ${ACADEMIC_REDIS_ENABLED:false}
+      hmac-key: ${ACADEMIC_REDIS_HMAC_KEY:}
+      encryption-key: ${ACADEMIC_REDIS_ENCRYPTION_KEY:}
+      ttl-seconds: 3600
+    anomaly:
+      enabled: ${ACADEMIC_ANOMALY_ENABLED:false}
+      url: ${AI_SERVICE_URL:http://ai-service:8000}
+      token: ${AI_SERVICE_TOKEN:}
   documents:
     converter-url: ${DOCUMENT_CONVERTER_URL:}
   ai:

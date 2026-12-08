@@ -1,0 +1,21 @@
+{
+  "name": "credential-anchor-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "ethers": "6.17.0"
+  },
+  "devDependencies": {
+    "@foundry-rs/anvil": "1.7.1",
+    "solc": "0.8.39"
+  },
+  "overrides": {
+    "ws": "8.23.0",
+    "tmp": "0.2.7"
+  }
+}

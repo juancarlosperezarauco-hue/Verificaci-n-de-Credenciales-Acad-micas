@@ -20,6 +20,16 @@ public final class OperationalRateLimitFilter extends OncePerRequestFilter {
 
     private Budget budget(String method, String path) {
         if (method.equals("POST")
+                && path.matches("/api/credentials/[0-9a-fA-F-]{36}/(archive|academic-check)"))
+            return new Budget("credential-evidence", "CREDENTIAL_CREATE", 10, 30);
+        if (method.equals("POST") && path.matches("/api/credentials/[0-9a-fA-F-]{36}/anchor"))
+            return new Budget("credential-anchor", "CREDENTIAL_ISSUE", 10, 30);
+        if (method.equals("GET") && path.matches("/api/credentials/[0-9a-fA-F-]{36}/portable"))
+            return new Budget("credential-portable", "CREDENTIAL_VIEW", 15, 45);
+        if (method.equals("POST")
+                && path.matches("/api/institution/students/[0-9a-fA-F-]{36}/academic-source"))
+            return new Budget("academic-source", "STUDENT_VIEW", 10, 30);
+        if (method.equals("POST")
                 && path.matches("/api/institution/templates/assistant/(word/)?suggest"))
             return new Budget("certificate-assistant", "TEMPLATE_MANAGE", 4, 12);
         if (method.equals("POST")
