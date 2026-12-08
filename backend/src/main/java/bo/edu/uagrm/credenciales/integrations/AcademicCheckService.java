@@ -42,22 +42,27 @@ public class AcademicCheckService {
     private final ObjectMapper json;
     private final AuditTrail audit;
     private final Clock clock;
+    private final bo.edu.uagrm.credenciales.shared.TenantAccess access;
 
     public AcademicCheckService(
             JdbcTemplate jdbc,
             IntegrationSettings settings,
             ObjectMapper json,
             AuditTrail audit,
-            Clock clock) {
+            Clock clock,
+            bo.edu.uagrm.credenciales.shared.TenantAccess access) {
         this.jdbc = jdbc;
         this.settings = settings;
         this.json = json;
         this.audit = audit;
         this.clock = clock;
+        this.access = access;
     }
 
     @Transactional
     public Assessment assess(Credential c, Facts facts) {
+        if (c.getStudentAccount() != null)
+            access.linked(c.getStudentAccount().getId(), c.getTenant().getId(), false);
         if ((facts.calendarStart() == null) != (facts.calendarEnd() == null)
                 || (facts.calendarStart() != null
                         && facts.calendarStart().isAfter(facts.calendarEnd())))
@@ -68,7 +73,7 @@ public class AcademicCheckService {
                         ? List.<Map<String, Object>>of()
                         : jdbc.queryForList(
                                 "select enrolled_on,completed_on,status from academic_records where"
-                                    + " id=? and tenant_id=?",
+                                        + " id=? and tenant_id=?",
                                 c.getActivityRecordId(),
                                 c.getTenant().getId());
         LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC),
@@ -165,7 +170,7 @@ public class AcademicCheckService {
                             new Alert(
                                     "STATISTICAL_OUTLIER",
                                     "El modelo identifica un caso atípico. Un revisor debe"
-                                        + " contrastarlo; no prueba fraude."));
+                                            + " contrastarlo; no prueba fraude."));
             } catch (Exception unavailable) {
                 model = "UNAVAILABLE";
             }

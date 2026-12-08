@@ -16,6 +16,8 @@ import java.util.*;
 
 @Service
 public class IpfsArchiveService {
+    private static final java.util.concurrent.Semaphore IO_SLOTS =
+            new java.util.concurrent.Semaphore(2);
     private final IpfsArchiveRepository archives;
     private final CredentialDocumentService documents;
     private final IntegrationSettings settings;
@@ -63,6 +65,17 @@ public class IpfsArchiveService {
 
     @Transactional
     public Status archive(Credential c) {
+        if (!IO_SLOTS.tryAcquire())
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.TOO_MANY_REQUESTS);
+        try {
+            return archiveContent(c);
+        } finally {
+            IO_SLOTS.release();
+        }
+    }
+
+    private Status archiveContent(Credential c) {
         if (c.getStatus() == CredentialStatus.DRAFT)
             throw new IllegalArgumentException("Emite el documento antes de archivarlo.");
         var existing = archives.findByIdAndTenantId(c.getId(), c.getTenant().getId());
@@ -116,6 +129,18 @@ public class IpfsArchiveService {
 
     @Transactional
     public byte[] read(Credential c) {
+        if (!IO_SLOTS.tryAcquire())
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.TOO_MANY_REQUESTS);
+        try {
+            return readContent(c);
+        } finally {
+            IO_SLOTS.release();
+        }
+    }
+
+    private byte[] readContent(Credential c) {
+        var encryption = vault();
         var archive =
                 archives.findByIdAndTenantId(c.getId(), c.getTenant().getId())
                         .orElseThrow(bo.edu.uagrm.credenciales.shared.TenantAccess::missing);
@@ -128,7 +153,7 @@ public class IpfsArchiveService {
                         null,
                         new byte[0],
                         15 * 1024 * 1024);
-        byte[] content = vault().decrypt(aad(c), new String(encrypted, StandardCharsets.UTF_8));
+        byte[] content = encryption.decrypt(aad(c), new String(encrypted, StandardCharsets.UTF_8));
         if (!documents.matches(c, content))
             throw new IllegalStateException("La integridad del archivo no coincide.");
         audit.record(

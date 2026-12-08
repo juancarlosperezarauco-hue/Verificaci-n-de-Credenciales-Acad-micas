@@ -30,7 +30,7 @@ services:
       [
         sh,
         -c,
-        'exec redis-server --save "" --appendonly no --requirepass "$${ACADEMIC_REDIS_PASSWORD:?Configure private Redis password}"',
+        'exec redis-server --save "" --appendonly no --maxmemory 48mb --maxmemory-policy allkeys-lru --requirepass "$${ACADEMIC_REDIS_PASSWORD:?Configure private Redis password}"',
       ]
     environment:
       ACADEMIC_REDIS_PASSWORD: ${ACADEMIC_REDIS_PASSWORD:-}

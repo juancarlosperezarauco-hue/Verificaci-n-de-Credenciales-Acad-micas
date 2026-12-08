@@ -22,6 +22,7 @@ public class AcademicSourceService {
     private final ObjectMapper json;
     private final AuditTrail audit;
     private final Clock clock;
+    private final AcademicSourceAccess sourceAccess;
     private final HikariDataSource pool;
     private final AcademicSourceJdbc source;
 
@@ -31,13 +32,15 @@ public class AcademicSourceService {
             InstitutionalCache cache,
             ObjectMapper json,
             AuditTrail audit,
-            Clock clock) {
+            Clock clock,
+            AcademicSourceAccess sourceAccess) {
         this.settings = settings;
         this.access = access;
         this.cache = cache;
         this.json = json;
         this.audit = audit;
         this.clock = clock;
+        this.sourceAccess = sourceAccess;
         if (!settings.enabled("informix")) {
             pool = null;
             source = null;
@@ -49,7 +52,7 @@ public class AcademicSourceService {
                 || !settings.get("informix.username").equals("trazabilidad_ro"))
             throw new IllegalStateException(
                     "Informix requiere TLS y el usuario trazabilidad_ro con permisos SELECT"
-                        + " concedidos por su DBA.");
+                            + " concedidos por su DBA.");
         var config = new HikariConfig();
         config.setPoolName("institutional-readonly");
         config.setJdbcUrl(url);
@@ -80,6 +83,7 @@ public class AcademicSourceService {
         if (!settings.enabled("informix")
                 || !tenant.toString().equals(settings.get("informix.tenant-id")))
             throw IntegrationHttp.unavailable();
+        account = sourceAccess.authorize(tenant, student);
         if (!account.isProfileComplete())
             throw new IllegalArgumentException("Completa la identificación del estudiante.");
         if (!refresh) {
@@ -105,7 +109,7 @@ public class AcademicSourceService {
                                 account.getDocumentType(),
                                 account.getDocumentNumber()));
         // Check again after external I/O, before exposing or caching data.
-        access.linked(student, tenant, false);
+        sourceAccess.authorize(tenant, student);
         try {
             cache.put(
                     tenant, student, account.getIdentityRevision(), json.writeValueAsBytes(result));

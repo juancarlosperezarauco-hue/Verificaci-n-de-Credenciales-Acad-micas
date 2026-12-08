@@ -19,13 +19,20 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
 import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 class IpfsArchiveTests {
     @Test
     void encryptsBeforeUploadRecoversIdenticalPdfAndRejectsTamperedCiphertext() throws Exception {
         var cipher = new AtomicReference<byte[]>();
+        var hold = new AtomicBoolean(false);
+        var arrived = new CountDownLatch(2);
+        var release = new CountDownLatch(1);
+        var requests = Executors.newVirtualThreadPerTaskExecutor();
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.setExecutor(requests);
         server.createContext(
                 "/api/v0/add",
                 exchange -> {
@@ -46,6 +53,16 @@ class IpfsArchiveTests {
         server.createContext(
                 "/api/v0/cat",
                 exchange -> {
+                    if (hold.get()) {
+                        arrived.countDown();
+                        try {
+                            if (!release.await(10, TimeUnit.SECONDS))
+                                throw new java.io.IOException("Test timed out");
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                            throw new java.io.IOException(interrupted);
+                        }
+                    }
                     exchange.sendResponseHeaders(200, cipher.get().length);
                     exchange.getResponseBody().write(cipher.get());
                     exchange.close();
@@ -54,11 +71,31 @@ class IpfsArchiveTests {
         try {
             var fixture = exercise("http://127.0.0.1:" + server.getAddress().getPort());
             assertFalse(new String(cipher.get(), StandardCharsets.UTF_8).contains("DEMO"));
+            hold.set(true);
+            try (var clients = Executors.newFixedThreadPool(2)) {
+                var first = clients.submit(() -> fixture.service.read(fixture.credential));
+                var second = clients.submit(() -> fixture.service.read(fixture.credential));
+                try {
+                    assertTrue(arrived.await(8, TimeUnit.SECONDS));
+                    var busy =
+                            assertThrows(
+                                    org.springframework.web.server.ResponseStatusException.class,
+                                    () -> fixture.service.read(fixture.credential));
+                    assertEquals(429, busy.getStatusCode().value());
+                } finally {
+                    release.countDown();
+                }
+                assertArrayEquals(
+                        first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS));
+            }
+            hold.set(false);
             cipher.get()[cipher.get().length - 5] ^= 1;
             assertThrows(
                     IllegalStateException.class, () -> fixture.service.read(fixture.credential));
         } finally {
+            release.countDown();
             server.stop(0);
+            requests.shutdownNow();
         }
     }
 

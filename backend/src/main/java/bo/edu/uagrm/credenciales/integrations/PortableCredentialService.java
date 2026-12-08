@@ -73,7 +73,7 @@ public class PortableCredentialService {
         } catch (Exception failure) {
             throw new IllegalStateException(
                     "Configura un emisor HTTPS y un par RSA privado para credenciales portables; no"
-                        + " reutilices claves de acceso.");
+                            + " reutilices claves de acceso.");
         }
     }
 
@@ -204,6 +204,7 @@ public class PortableCredentialService {
     @Transactional(readOnly = true)
     public Check verify(String token) {
         if (!configured()) throw IntegrationHttp.unavailable();
+        boolean signatureValid = false;
         try {
             if (token == null || token.length() > 16_384) throw new IllegalArgumentException();
             var parts = token.split("\\.", -1);
@@ -219,6 +220,7 @@ public class PortableCredentialService {
             signer.initVerify(publicKey);
             signer.update((parts[0] + "." + parts[1]).getBytes(StandardCharsets.US_ASCII));
             if (!signer.verify(decoder.decode(parts[2]))) throw new IllegalArgumentException();
+            signatureValid = true;
             var claim = json.readTree(decoder.decode(parts[1]));
             UUID id = UUID.fromString(claim.path("id").asText().replaceFirst("^urn:uuid:", ""));
             var c = credentials.findById(id).orElseThrow();
@@ -243,14 +245,16 @@ public class PortableCredentialService {
                     c.getStatus().name(),
                     active ? "ACTIVE" : "INACTIVE",
                     "Firma de la plataforma; la confianza y acreditación institucional se evalúan"
-                        + " por separado.");
+                            + " por separado.");
         } catch (Exception invalid) {
             return new Check(
-                    false,
+                    signatureValid,
                     false,
                     "UNKNOWN",
                     "UNKNOWN",
-                    "Credencial no reconocida, alterada o firmada con otra clave.");
+                    signatureValid
+                            ? "Firma íntegra, pero el registro no coincide o no está disponible."
+                            : "Credencial no reconocida, alterada o firmada con otra clave.");
         }
     }
 }

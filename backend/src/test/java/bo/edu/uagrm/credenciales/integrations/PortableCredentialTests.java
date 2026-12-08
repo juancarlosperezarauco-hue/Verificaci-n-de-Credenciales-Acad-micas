@@ -65,6 +65,10 @@ class PortableCredentialTests {
         String token = new String(service.export(c), StandardCharsets.US_ASCII);
         assertTrue(service.verify(token).signatureValid());
         assertTrue(service.verify(token).registryValid());
+        when(repo.findById(c.getId())).thenReturn(Optional.empty());
+        assertTrue(service.verify(token).signatureValid());
+        assertFalse(service.verify(token).registryValid());
+        when(repo.findById(c.getId())).thenReturn(Optional.of(c));
         var parts = token.split("\\.");
         var header = json.readTree(Base64.getUrlDecoder().decode(parts[0]));
         assertEquals("vc+jwt", header.path("typ").asText());

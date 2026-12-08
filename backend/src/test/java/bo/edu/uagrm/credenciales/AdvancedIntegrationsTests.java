@@ -42,6 +42,7 @@ class AdvancedIntegrationsTests {
     @Autowired org.springframework.context.ApplicationContext context;
     @Autowired BlockchainAnchorPort blockchain;
     @Autowired PlatformTransactionManager transactions;
+    @jakarta.persistence.PersistenceContext jakarta.persistence.EntityManager entityManager;
     @MockitoBean DocumentStoragePort storage;
     Map<String, byte[]> files = new HashMap<>();
 
@@ -110,6 +111,13 @@ class AdvancedIntegrationsTests {
         new TransactionTemplate(transactions)
                 .executeWithoutResult(tx -> {
                     blockchain.anchor(owner.id(), UUID.fromString(id), "a".repeat(64));
+                    entityManager.flush();
+                    assertEquals(
+                            1,
+                            jdbc.queryForObject(
+                                    "select count(*) from blockchain_anchor_tasks where id=?",
+                                    Integer.class,
+                                    UUID.fromString(id)));
                     tx.setRollbackOnly();
                 });
         assertEquals(
@@ -123,7 +131,7 @@ class AdvancedIntegrationsTests {
                 1,
                 jdbc.queryForObject(
                         "select count(*) from blockchain_anchor_tasks where id=? and tenant_id=?"
-                            + " and state='PENDING'",
+                                + " and state='PENDING'",
                         Integer.class,
                         UUID.fromString(id),
                         owner.id()));
@@ -144,10 +152,14 @@ class AdvancedIntegrationsTests {
         call("POST", source, owner.token(), Map.of("refresh", false), 503);
         jdbc.update(
                 "update student_consents set revoked_at=current_timestamp where student_id=? and"
-                    + " tenant_id=?",
+                        + " tenant_id=?",
                 student.id(),
                 owner.id());
         call("POST", source, owner.token(), Map.of("refresh", false), 404);
+        call("POST", path + "/academic-check", owner.token(), facts(), 404);
+        call("GET", "/api/me/credentials/" + id + "/portable", student.token(), null, 503);
+        var foreignStudent = student(other);
+        call("GET", "/api/me/credentials/" + id + "/portable", foreignStudent.token(), null, 404);
         mvc.perform(get(path + "/evidence").header("Authorization", "Bearer " + owner.token()))
                 .andExpect(header().string("Cache-Control", "no-store"));
     }

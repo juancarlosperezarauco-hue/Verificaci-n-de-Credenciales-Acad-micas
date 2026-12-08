@@ -10,14 +10,21 @@ if (
   process.env.ALLOW_PAID_CHAIN !== "explicitly-authorized"
 )
   throw Error("Public chain requires explicit operator authorization");
-const anchor = new AnchorClient({
-  rpc: process.env.ANCHOR_RPC_URL,
-  privateKey: process.env.ANCHOR_PRIVATE_KEY,
-  address: process.env.ANCHOR_CONTRACT,
-  chainId,
-  fromBlock: Number(process.env.ANCHOR_FROM_BLOCK ?? "0"),
-  confirmations: Number(process.env.ANCHOR_CONFIRMATIONS ?? "2"),
-});
+let anchor;
+try {
+  anchor = new AnchorClient({
+    rpc: process.env.ANCHOR_RPC_URL,
+    privateKey: process.env.ANCHOR_PRIVATE_KEY,
+    address: process.env.ANCHOR_CONTRACT,
+    chainId,
+    fromBlock: Number(process.env.ANCHOR_FROM_BLOCK ?? "0"),
+    confirmations: Number(process.env.ANCHOR_CONFIRMATIONS ?? "2"),
+  });
+} catch {
+  throw Error(
+    "Invalid private signer configuration; check its protected configuration file",
+  );
+}
 let busy = false;
 const server = http.createServer(async (request, response) => {
   const reply = (status, value) => {
