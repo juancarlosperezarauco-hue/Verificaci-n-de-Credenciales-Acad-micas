@@ -1,5 +1,9 @@
 # Entrega más reciente — 07/12/2026
 
+[Integraciones avanzadas opcionales: EVM, IPFS, VC, Informix, Redis y análisis académico](codex-pending-integrations-2026-12-07.md).
+
+# Entrega anterior — 07/12/2026
+
 [Emisión simple: actividad, estudiantes y dos formas de entrega](codex-simple-issuance-2026-12-07.md).
 
 # Entrega anterior — 07/12/2026
