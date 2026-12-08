@@ -4,7 +4,7 @@
       <p class="org-eyebrow">Centro de emisión</p>
       <h1 class="org-title">Actividades y certificados</h1>
       <p class="org-description">
-        Organiza tu actividad y entrega a cada estudiante el documento que le corresponde.
+        Emite certificados, diplomas y reconocimientos para tus actividades académicas.
       </p>
     </div>
     @if (step() === 0) {
@@ -26,35 +26,12 @@
     <p class="org-success mt-5" role="status">{{ notice() }}</p>
   }
   @if (step() === 0) {
-    @if (access.can('CREDENTIAL_CREATE')) {
-      <section class="start-guide" aria-labelledby="start-guide-title">
-        <div>
-          <span class="guide-icon"><app-ui-icon name="academic" [size]="28" /></span>
-          <p class="org-eyebrow">Un recorrido, de principio a fin</p>
-          <h2 id="start-guide-title">Del taller al certificado, en cinco pasos.</h2>
-          <p>
-            Primero registra el curso o taller. Después elige cómo será el certificado, selecciona a
-            los estudiantes y revisa los documentos antes de emitirlos.
-          </p>
-        </div>
-        <ol>
-          <li><b>01</b> Actividad</li>
-          <li><b>02</b> Diseño del certificado</li>
-          <li><b>03</b> Estudiantes</li>
-          <li><b>04</b> Revisión</li>
-          <li><b>05</b> Preparación y emisión</li>
-        </ol>
-      </section>
-    }
     <div class="library-heading">
       <div>
         <h2>Tus actividades</h2>
-        <p>{{ total }} registradas · cursos, talleres y capacitaciones</p>
+        <p>{{ total }} registradas · actividades académicas</p>
       </div>
       <div class="quick-links">
-        @if (access.can('TEMPLATE_VIEW')) {
-          <a routerLink="/activities/templates"><app-ui-icon name="palette" />Mis diseños</a>
-        }
         @if (access.can('CREDENTIAL_VIEW')) {
           <a routerLink="/activities/documents"><app-ui-icon name="document" />Ver certificados</a>
         }
@@ -90,7 +67,7 @@
         <div class="empty-activities">
           <app-ui-icon name="academic" [size]="36" />
           <h3>{{ busy() ? 'Cargando actividades…' : 'Tu primera actividad empieza aquí' }}</h3>
-          <p>Crea el curso, taller o capacitación para el que entregarás certificados.</p>
+          <p>Registra una actividad académica para entregar sus certificados o diplomas.</p>
         </div>
       }
     </div>
@@ -115,89 +92,74 @@
       </div>
     }
   } @else {
-    @if (access.can('CREDENTIAL_CREATE')) {
-      <nav class="workflow-steps" aria-label="Pasos para emitir certificados">
-        <p class="mobile-step-heading">Paso {{ step() }} de 5 · {{ steps[step() - 1] }}</p>
-        <ol>
-          @for (label of steps; track $index) {
-            <li [class.current]="step() === $index + 1" [class.done]="step() > $index + 1">
-              <button
-                type="button"
-                [disabled]="busy() || $index === 0 || $index + 1 > furthestStep() || step() === 5"
-                [attr.aria-current]="step() === $index + 1 ? 'step' : null"
-                [attr.aria-label]="'Paso ' + ($index + 1) + ': ' + label"
-                (click)="go($index + 1)"
-              >
-                <span class="step-number">
-                  @if (step() > $index + 1) {
-                    <app-ui-icon name="check" [size]="15" />
-                  } @else {
-                    {{ $index + 1 }}
-                  }</span
-                ><span class="step-label">{{ label }}</span>
-              </button>
-            </li>
-          }
-        </ol>
-      </nav>
-    }
-    <div class="flow-layout" [class.delivery-layout]="step() === 5">
+    <div class="flow-layout">
       <main class="flow-main">
         @if (step() === 1) {
           <form class="flow-card" (ngSubmit)="create()">
-            <div class="card-heading">
-              <p class="section-number">Paso 1 · Actividad</p>
-              <h2>¿Qué actividad vas a certificar?</h2>
-              <p>
-                Este nombre identifica el curso, taller o capacitación. Más adelante elegirás el
-                documento que recibirán los estudiantes.
-              </p>
-            </div>
-            <div class="card-body space-y-6">
+            <div class="card-heading"><h2>Nueva actividad académica</h2></div>
+            <div class="card-body space-y-5">
+              <div class="grid gap-5 sm:grid-cols-2">
+                <label class="org-label"
+                  >Tipo de actividad<select
+                    name="kind"
+                    class="org-input"
+                    aria-label="Tipo de actividad"
+                    [(ngModel)]="kind"
+                  >
+                    @for (option of kinds; track option) {
+                      <option>{{ option }}</option>
+                    }
+                  </select></label
+                >
+                <label class="org-label"
+                  >Tipo de documento<select
+                    name="credentialType"
+                    class="org-input"
+                    aria-label="Tipo de documento"
+                    [(ngModel)]="credentialType"
+                  >
+                    @for (type of types; track type.id) {
+                      <option [value]="type.id">{{ type.label }}</option>
+                    }
+                  </select></label
+                >
+              </div>
               <label class="org-label"
                 >Nombre de la actividad<input
                   class="org-input"
                   name="name"
                   aria-label="Nombre de la actividad"
                   [(ngModel)]="name"
-                  maxlength="180"
                   required
-                  placeholder="Ej. Taller de desarrollo web"
-                /><span class="field-help"
-                  >Usa el nombre completo tal como quieres identificarlo en tus registros.</span
-                ></label
-              >
-              <div class="grid gap-5 sm:grid-cols-2">
-                <label class="org-label"
-                  >Tipo de actividad<select
-                    aria-label="Tipo de actividad"
-                    class="org-input"
-                    name="kind"
-                    [(ngModel)]="kind"
-                  >
-                    <option>Curso</option>
-                    <option>Taller</option>
-                    <option>Capacitación</option>
-                    <option>Otro</option>
-                  </select></label
-                ><label class="org-label"
-                  >Periodo (opcional)<input
-                    class="org-input"
-                    name="period"
-                    [(ngModel)]="period"
-                    maxlength="80"
-                    placeholder="Ej. Gestión o semestre"
-                  /><span class="field-help"
-                    >Si lo dejas vacío, se utiliza el año actual.</span
-                  ></label
-                >
-              </div>
+                  maxlength="180"
+                  placeholder="Ej. Seminario de investigación"
+              /></label>
+              <details class="optional-fields">
+                <summary>Otros datos (opcional)</summary>
+                <div class="mt-4 grid gap-5 sm:grid-cols-2">
+                  <label class="org-label"
+                    >Periodo<input
+                      class="org-input"
+                      name="period"
+                      [(ngModel)]="period"
+                      maxlength="80"
+                      placeholder="Se utiliza el año actual"
+                  /></label>
+                  <label class="org-label"
+                    >Título del documento<input
+                      class="org-input"
+                      name="title"
+                      [(ngModel)]="title"
+                      maxlength="220"
+                      placeholder="Se utiliza el nombre de la actividad"
+                  /></label>
+                </div>
+              </details>
             </div>
             <footer class="flow-footer">
-              <span>Podrás preparar certificados para esta actividad.</span
+              <span>{{ documentLabel() }}</span
               ><button class="org-primary" [disabled]="busy() || !name.trim()">
-                {{ busy() ? 'Guardando…' : 'Guardar actividad y continuar'
-                }}<app-ui-icon name="arrow" [size]="16" />
+                {{ busy() ? 'Guardando…' : 'Guardar actividad y registrar estudiantes' }}
               </button>
             </footer>
           </form>
@@ -205,175 +167,7 @@
         @if (step() === 2) {
           <section class="flow-card">
             <div class="card-heading">
-              <p class="section-number">Paso 2 · Certificado</p>
-              <h2>¿Qué documento vas a entregar?</h2>
-              <p>
-                El tipo de actividad y el tipo de documento son diferentes: un taller puede entregar
-                un certificado, diploma o reconocimiento.
-              </p>
-            </div>
-            <div class="card-body space-y-6">
-              <div class="grid gap-5 sm:grid-cols-2">
-                <label class="org-label"
-                  >Tipo de documento<select
-                    aria-label="Tipo de documento"
-                    class="org-input"
-                    [(ngModel)]="credentialType"
-                    (ngModelChange)="templateVersionId = ''"
-                  >
-                    @for (type of types; track type.id) {
-                      <option [value]="type.id">{{ type.label }}</option>
-                    }
-                  </select></label
-                ><label class="org-label"
-                  >Título del documento<input
-                    class="org-input"
-                    [(ngModel)]="title"
-                    maxlength="220"
-                    required
-                    placeholder="Ej. Participación en el taller"
-                  /><span class="field-help"
-                    >Identifica este documento en el expediente del estudiante.</span
-                  ></label
-                >
-              </div>
-              <app-certificate-design-picker
-                [value]="designMethod()"
-                [choices]="availableMethods()"
-                [models]="availableModels()"
-                [selectedId]="templateVersionId"
-                [documentLabel]="documentLabel()"
-                [canManage]="access.can('TEMPLATE_VIEW')"
-                (methodChanged)="chooseDesign($event)"
-                (modelChanged)="templateVersionId = $event"
-              />
-              @if (designMethod() === 'WORD') {
-                <section class="word-upload">
-                  <div class="subsection-heading">
-                    <h3>Usa tu propio diseño en Word</h3>
-                    <span class="format-badge">.docx · hasta 5 MiB</span>
-                  </div>
-                  @if (lastWordFile()) {
-                    <div class="mt-4 rounded-lg border border-blue-100 bg-white p-4">
-                      <p class="text-sm">
-                        Si el Word no tiene campos automáticos, puedes prepararlo con el asistente.
-                      </p>
-                      <button
-                        type="button"
-                        class="org-secondary mt-3"
-                        [disabled]="busy()"
-                        (click)="adaptSelectedWord()"
-                      >
-                        Preparar este Word con IA
-                      </button>
-                      @if (error()) {
-                        <p class="org-error mt-3">{{ error() }}</p>
-                      }
-                    </div>
-                  }
-                  <ol class="word-instructions">
-                    <li><b>1</b><span>Descarga el ejemplo y ábrelo en Word.</span></li>
-                    <li>
-                      <b>2</b
-                      ><span>Adapta el texto y diseño, conservando los campos entre llaves.</span>
-                    </li>
-                    <li>
-                      <b>3</b
-                      ><span
-                        >Sube el archivo. El sistema completará los datos de cada estudiante.</span
-                      >
-                    </li>
-                  </ol>
-                  <div class="flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      class="org-secondary"
-                      [disabled]="busy()"
-                      (click)="example()"
-                    >
-                      <app-ui-icon name="download" [size]="17" />Descargar Word de ejemplo</button
-                    ><label
-                      class="org-primary cursor-pointer focus-within:outline-2 focus-within:outline-offset-2"
-                      >{{ busy() ? 'Cargando…' : 'Cargar modelo Word'
-                      }}<input
-                        class="sr-only"
-                        type="file"
-                        aria-label="Cargar modelo Word"
-                        accept=".docx"
-                        [disabled]="busy()"
-                        (change)="upload($event)"
-                    /></label>
-                  </div>
-                  @if (templateVersionId) {
-                    <p role="status" class="org-success mt-4">
-                      {{ modelLabel() }} está listo para usar.
-                    </p>
-                  }
-                  <details class="mt-4">
-                    <summary>¿Ya tengo un Word? Ver campos necesarios</summary>
-                    <p class="field-help mt-2">
-                      Incluye {{'{{studentName}}'}} para el estudiante, {{'{{verificationCode}}'}}
-                      para el código y {{'{{qrCode}}'}} en un párrafo propio. El ejemplo incluye
-                      estos campos preparados.
-                    </p>
-                  </details>
-                </section>
-              }
-              @if (designMethod() === 'AI') {
-                <app-certificate-assistant
-                  [templates]="availableModels()"
-                  [initialType]="credentialType"
-                  [typeLocked]="true"
-                  [initialWord]="assistantFile()"
-                  (saved)="assistantSaved($event)"
-                />
-              }
-              @if (designMethod() === 'PDF') {
-                <div class="attachment-explanation">
-                  <app-ui-icon name="folder" [size]="26" />
-                  <div>
-                    <h3>El certificado ya está diseñado y completado</h3>
-                    <p>
-                      Selecciona a los estudiantes y adjunta después un PDF para cada uno. Su
-                      contenido se conserva; no necesitas Word, campos automáticos ni IA.
-                    </p>
-                  </div>
-                </div>
-              }
-              @if (deliveryMode() === 'GENERATED') {
-                <details class="optional-fields">
-                  <summary>Añadir duración, modalidad u otros datos <span>Opcional</span></summary>
-                  <p class="field-help mt-3">
-                    Estos datos serán comunes a los certificados. También podrás agregar datos
-                    particulares por estudiante.
-                  </p>
-                  <app-extra-fields [fields]="common()" (fieldsChange)="common.set($event)" />
-                </details>
-              }
-            </div>
-            <footer class="flow-footer">
-              <span>
-                @if (!canContinueDesign() && title.trim()) {
-                  Guarda o carga el diseño para continuar.
-                } @else {
-                  Después seleccionarás a los estudiantes.
-                }</span
-              ><button
-                type="button"
-                class="org-primary"
-                [disabled]="busy() || !canContinueDesign()"
-                (click)="next()"
-              >
-                Seleccionar estudiantes<app-ui-icon name="arrow" [size]="16" />
-              </button>
-            </footer>
-          </section>
-        }
-        @if (step() === 3) {
-          <section class="flow-card">
-            <div class="card-heading">
-              <p class="section-number">Paso 3 · Estudiantes</p>
-              <h2>¿Quiénes recibirán el {{ documentLabel().toLowerCase() }}?</h2>
+              <h2>Estudiantes de {{ current()?.name }}</h2>
               <p>
                 Selecciona a los estudiantes vinculados a tu institución. Puedes preparar hasta 100
                 documentos por vez.
@@ -414,19 +208,6 @@
                           ><small>{{ s.documentType }} {{ s.documentNumber }}</small></span
                         ></label
                       >
-                      @if (selected().includes(s.id) && deliveryMode() === 'GENERATED') {
-                        <details class="individual-fields">
-                          <summary>Agregar datos particulares <span>Opcional</span></summary>
-                          <p class="field-help">
-                            Solo se aplican a este certificado. No cambian el perfil personal del
-                            estudiante.
-                          </p>
-                          <app-extra-fields
-                            [fields]="individual()[s.id] ?? []"
-                            (fieldsChange)="setFields(s.id, $event)"
-                          />
-                        </details>
-                      }
                     </article>
                   } @empty {
                     <div class="empty-activities">
@@ -460,15 +241,119 @@
               }
             </div>
             <footer class="flow-footer">
-              <button type="button" class="org-secondary" (click)="go(2)">
-                Volver al certificado</button
+              <span>{{ selected().length }} estudiantes seleccionados</span>
+              <button
+                type="button"
+                class="org-primary"
+                [disabled]="busy() || !selected().length || !access.can('STUDENT_VIEW')"
+                (click)="next()"
+              >
+                {{ busy() ? 'Guardando estudiantes…' : 'Guardar estudiantes y continuar' }}
+              </button>
+            </footer>
+          </section>
+        }
+
+        @if (step() === 3) {
+          <section class="flow-card">
+            <div class="card-heading">
+              <h2>Entrega de {{ documentLabel().toLowerCase() }}</h2>
+              <p>{{ current()?.name }} · {{ selected().length }} estudiantes</p>
+            </div>
+            <div class="card-body space-y-6">
+              <app-certificate-design-picker
+                [value]="deliveryMode()"
+                (methodChanged)="changeDeliveryMode($event)"
+              />
+              <details class="optional-fields">
+                <summary>Editar datos del documento</summary>
+                <div class="mt-4 grid gap-5 sm:grid-cols-2">
+                  <label class="org-label"
+                    >Tipo de documento<select
+                      class="org-input"
+                      aria-label="Tipo de documento"
+                      [(ngModel)]="credentialType"
+                    >
+                      @for (type of types; track type.id) {
+                        <option [value]="type.id">{{ type.label }}</option>
+                      }
+                    </select></label
+                  >
+                  <label class="org-label"
+                    >Título del documento<input
+                      class="org-input"
+                      [(ngModel)]="title"
+                      maxlength="220"
+                      required
+                  /></label>
+                </div>
+              </details>
+              @if (deliveryMode() === 'GENERATED') {
+                <details class="optional-fields">
+                  <summary>Añadir duración, modalidad u otros datos <span>Opcional</span></summary>
+                  <app-extra-fields
+                    class="mt-4 block"
+                    [fields]="common()"
+                    (fieldsChange)="common.set($event)"
+                  />
+                </details>
+              }
+              <div class="review-students">
+                @for (s of chosenStudents(); track s.id) {
+                  <article class="border-b border-slate-100 py-4 last:border-0">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                      <span
+                        ><strong>{{ s.fullName }}</strong
+                        ><small>{{ s.documentType }} {{ s.documentNumber }}</small></span
+                      >
+                      @if (deliveryMode() === 'GENERATED') {
+                        <button
+                          type="button"
+                          class="org-secondary"
+                          [disabled]="busy() || !title.trim()"
+                          (click)="preview(s)"
+                        >
+                          Vista previa PDF
+                        </button>
+                      } @else {
+                        <span class="format-badge">PDF por adjuntar</span>
+                      }
+                    </div>
+                    @if (deliveryMode() === 'GENERATED') {
+                      <details class="individual-fields">
+                        <summary>Datos adicionales de este estudiante (opcional)</summary>
+                        <p class="field-help mt-2">Solo se incluyen en este documento.</p>
+                        <app-extra-fields
+                          [fields]="individual()[s.id] ?? []"
+                          (fieldsChange)="setFields(s.id, $event)"
+                        />
+                      </details>
+                    }
+                  </article>
+                }
+              </div>
+            </div>
+            <footer class="flow-footer">
+              <button
+                type="button"
+                class="org-secondary"
+                [disabled]="busy()"
+                (click)="backToStudents()"
+              >
+                Editar estudiantes</button
               ><button
                 type="button"
                 class="org-primary"
-                [disabled]="busy() || !selected().length"
-                (click)="review()"
+                [disabled]="busy() || !canPrepare()"
+                (click)="prepare()"
               >
-                Revisar documentos<app-ui-icon name="arrow" [size]="16" />
+                {{
+                  busy()
+                    ? 'Preparando…'
+                    : deliveryMode() === 'ATTACHED'
+                      ? 'Continuar para adjuntar certificados'
+                      : 'Preparar certificados automáticos'
+                }}
               </button>
             </footer>
           </section>
@@ -476,96 +361,25 @@
         @if (step() === 4) {
           <section class="flow-card">
             <div class="card-heading">
-              <p class="section-number">
-                {{ access.can('CREDENTIAL_CREATE') ? 'Paso 4 · Revisión' : 'Actividad registrada' }}
-              </p>
-              <h2>Resumen de {{ current()?.name }}</h2>
-              <p>
-                Comprueba la actividad, el documento y sus destinatarios antes de preparar los
-                archivos.
-              </p>
+              <h2>{{ current()?.name }}</h2>
+              <p>{{ current()?.kind }} · {{ current()?.period }}</p>
             </div>
             <div class="card-body">
-              <dl class="review-facts">
-                <div>
-                  <dt>Actividad</dt>
-                  <dd>{{ current()?.name }}</dd>
-                </div>
-                <div>
-                  <dt>Tipo y periodo</dt>
-                  <dd>{{ current()?.kind }} · {{ current()?.period }}</dd>
-                </div>
-                <div>
-                  <dt>Documento</dt>
-                  <dd>{{ documentLabel() }} · {{ title }}</dd>
-                </div>
-                <div>
-                  <dt>Diseño o archivo</dt>
-                  <dd>{{ modelLabel() }}</dd>
-                </div>
-              </dl>
-              <div class="subsection-heading mt-6">
-                <h3>{{ chosenStudents().length }} estudiantes seleccionados</h3>
-                @if (access.can('CREDENTIAL_CREATE')) {
-                  <button type="button" class="org-link" (click)="go(3)">Editar selección</button>
-                }
-              </div>
-              <div class="review-students">
-                @for (s of chosenStudents(); track s.id) {
-                  <div>
-                    <span
-                      ><strong>{{ s.fullName }}</strong
-                      ><small>{{ s.documentType }} {{ s.documentNumber }}</small></span
-                    >
-                    @if (deliveryMode() === 'GENERATED') {
-                      <button
-                        type="button"
-                        class="org-secondary"
-                        [disabled]="busy()"
-                        (click)="preview(s)"
-                      >
-                        Vista previa PDF
-                      </button>
-                    } @else {
-                      <span class="format-badge">PDF por adjuntar</span>
-                    }
-                  </div>
-                }
-              </div>
-              <p class="review-notice">
-                <app-ui-icon name="shield" />{{
-                  deliveryMode() === 'ATTACHED'
-                    ? 'En el siguiente paso cargarás el PDF de cada estudiante. Todavía no se emite ningún documento.'
-                    : 'En el siguiente paso generarás, revisarás y emitirás cada PDF. Preparar los documentos todavía no los emite.'
-                }}
-              </p>
-            </div>
-            @if (access.can('CREDENTIAL_CREATE')) {
-              <footer class="flow-footer">
-                <button type="button" class="org-secondary" [disabled]="busy()" (click)="go(2)">
-                  Editar certificado</button
-                ><button
-                  type="button"
-                  class="org-primary"
-                  [disabled]="busy() || !selected().length"
-                  (click)="prepare()"
+              <p>{{ documentLabel() }} · {{ title }}</p>
+              @if (access.can('CREDENTIAL_VIEW')) {
+                <a
+                  class="org-secondary mt-5 inline-flex"
+                  routerLink="/activities/documents"
+                  [queryParams]="{ activity: current()?.id }"
+                  >Ver certificados</a
                 >
-                  {{
-                    busy()
-                      ? 'Preparando…'
-                      : deliveryMode() === 'ATTACHED'
-                        ? 'Preparar carga individual'
-                        : 'Preparar ' + selected().length + ' documentos'
-                  }}<app-ui-icon name="arrow" [size]="16" />
-                </button>
-              </footer>
-            }
+              }
+            </div>
           </section>
         }
         @if (step() === 5) {
           <section class="flow-card">
             <div class="card-heading">
-              <p class="section-number">Paso 5 · Preparación y emisión</p>
               <h2>{{ current()?.name }}</h2>
               <p>{{ documentLabel() }} · {{ modelLabel() }}</p>
             </div>
@@ -573,6 +387,7 @@
               <app-finished-certificates
                 [documents]="preparedDocuments()"
                 [mode]="deliveryMode()"
+                [showGuide]="false"
                 (updated)="replacePrepared($event)"
               />
             </div>
@@ -583,24 +398,13 @@
                   class="org-secondary"
                   routerLink="/activities/documents"
                   [queryParams]="{ activity: current()?.id }"
-                  >Abrir documentos<app-ui-icon name="arrow" [size]="16"
-                /></a>
+                  >Abrir documentos</a
+                >
               }
             </footer>
           </section>
         }
       </main>
-      @if (step() !== 5) {
-        <app-certificate-flow-summary
-          [activityName]="current()?.name || name"
-          [activityKind]="current()?.kind || kind"
-          [period]="current()?.period || ''"
-          [documentLabel]="documentLabel()"
-          [modelLabel]="modelLabel()"
-          [selected]="selected().length"
-          [institution]="branding.profile()?.name || ''"
-        />
-      }
     </div>
   }
   <dialog

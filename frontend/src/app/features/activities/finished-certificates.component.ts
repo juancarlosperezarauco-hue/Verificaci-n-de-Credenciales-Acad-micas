@@ -31,6 +31,7 @@ export class FinishedCertificatesComponent implements OnDestroy {
   readonly mode = input<'GENERATED' | 'ATTACHED' | 'AUTO'>('ATTACHED');
   readonly models = input<DocumentTemplate[]>([]);
   readonly showTitle = input(true);
+  readonly showGuide = input(true);
   readonly qrRequested = output<Credential>();
   readonly revokeRequested = output<Credential>();
   readonly selectedModels: Partial<Record<string, string>> = {};

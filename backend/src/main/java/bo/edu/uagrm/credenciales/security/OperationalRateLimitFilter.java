@@ -35,6 +35,9 @@ public final class OperationalRateLimitFilter extends OncePerRequestFilter {
         if (method.equals("POST")
                 && path.matches("/api/institution/activities/[0-9a-fA-F-]{36}/drafts"))
             return new Budget("activity-drafts", "CREDENTIAL_CREATE", 10, 30);
+        if (method.equals("POST")
+                && path.matches("/api/institution/activities/[0-9a-fA-F-]{36}/participants"))
+            return new Budget("activity-roster", "CREDENTIAL_CREATE", 10, 30);
         if (method.equals("GET")
                 && path.matches("/api/institution/reports/credentials\\.(pdf|xlsx)"))
             return new Budget("report-export", "REPORT_VIEW", 10, 30);
@@ -104,6 +107,6 @@ public final class OperationalRateLimitFilter extends OncePerRequestFilter {
         response.getWriter()
                 .write(
                         "{\"message\":\"La operación alcanzó su límite temporal. Espera antes de"
-                            + " volver a intentarlo.\"}");
+                                + " volver a intentarlo.\"}");
     }
 }

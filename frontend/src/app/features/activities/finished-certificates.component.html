@@ -28,16 +28,18 @@
         >
       </div>
     </div>
-    <ol
-      class="my-6 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-3"
-    >
-      <li>
-        <b class="mr-2 text-slate-500">1.</b
-        >{{ mode() === 'ATTACHED' ? 'Adjunta el PDF correcto' : 'Genera el documento' }}
-      </li>
-      <li><b class="mr-2 text-slate-500">2.</b>Abre y revisa el archivo</li>
-      <li><b class="mr-2 text-slate-500">3.</b>Confirma y emite</li>
-    </ol>
+    @if (showGuide()) {
+      <ol
+        class="my-6 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-3"
+      >
+        <li>
+          <b class="mr-2 text-slate-500">1.</b
+          >{{ mode() === 'ATTACHED' ? 'Adjunta el PDF correcto' : 'Genera el documento' }}
+        </li>
+        <li><b class="mr-2 text-slate-500">2.</b>Abre y revisa el archivo</li>
+        <li><b class="mr-2 text-slate-500">3.</b>Confirma y emite</li>
+      </ol>
+    }
   }
   <div class="space-y-4">
     @for (c of documents(); track c.id) {

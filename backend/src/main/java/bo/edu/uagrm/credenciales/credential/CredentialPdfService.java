@@ -113,7 +113,14 @@ public class CredentialPdfService {
         body.addElement(
                 center(
                         template == null
-                                ? "Por " + c.getTitle()
+                                ? c.getActivityName() == null
+                                        ? "Por " + c.getTitle()
+                                        : "Por su participación en «"
+                                                + c.getActivityName()
+                                                + "»."
+                                                + (c.getTitle().equals(c.getActivityName())
+                                                        ? ""
+                                                        : " " + c.getTitle())
                                 : TemplateService.render(template.getBodyText(), values),
                         12,
                         Font.NORMAL,
@@ -181,7 +188,8 @@ public class CredentialPdfService {
         frame.addCell(body);
         if (frame.getTotalHeight() > page.getHeight() - 60) {
             throw new IllegalArgumentException(
-                    "El contenido no cabe en una página. Reduce el texto de la plantilla y previsualiza otra vez.");
+                    "El contenido no cabe en una página. Reduce el texto de la plantilla y"
+                        + " previsualiza otra vez.");
         }
         document.add(frame);
         document.close();

@@ -15,7 +15,12 @@ public final class ActivityDtos {
     public record Create(
             @NotNull UUID operationKey,
             @NotBlank @Size(max = 180) String name,
-            @NotBlank @Pattern(regexp = "Curso|Taller|Capacitación|Otro") String kind,
+            @NotBlank
+                    @Pattern(
+                            regexp =
+                                    "Curso|Taller|Capacitación|Seminario|Conferencia|Congreso|Jornada"
+                                        + " académica|Diplomado|Webinar|Otro")
+                    String kind,
             @Size(max = 80) String period) {}
 
     public record Activity(UUID id, String name, String kind, String period, boolean active) {}
@@ -30,6 +35,9 @@ public final class ActivityDtos {
     public record Detail(Activity activity, Definition document) {}
 
     public record Recipient(@NotNull UUID studentId, @Size(max = 8) List<Field> fields) {}
+
+    public record RegisterParticipants(
+            @NotNull @Size(min = 1, max = 100) List<@NotNull UUID> studentIds) {}
 
     public record Prepare(
             @NotNull UUID operationKey,

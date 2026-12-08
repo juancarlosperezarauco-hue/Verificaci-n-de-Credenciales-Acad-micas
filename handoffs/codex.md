@@ -1,5 +1,9 @@
 # Entrega más reciente — 07/12/2026
 
+[Emisión simple: actividad, estudiantes y dos formas de entrega](codex-simple-issuance-2026-12-07.md).
+
+# Entrega anterior — 07/12/2026
+
 [Adaptación de Word ordinario con el asistente IA](codex-word-import-2026-12-07.md). Incluye contrato multipart, conservación del formato, privacidad y validaciones.
 
 # Entrega anterior — 07/12/2026
