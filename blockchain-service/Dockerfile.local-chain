@@ -1,0 +1,7 @@
+FROM node:24-bookworm-slim
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --ignore-scripts && npm cache clean --force && mkdir /data && chown node:node /data
+USER node
+EXPOSE 8545
+CMD ["node", "node_modules/@foundry-rs/anvil/bin.mjs", "--host", "0.0.0.0", "--silent"]

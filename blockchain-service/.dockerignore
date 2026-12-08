@@ -1,0 +1,10 @@
+node_modules
+audit-local.json
+artifacts
+test
+*.log
+.env
+.env.*
+*.env
+*.pem
+*.key

@@ -1,0 +1,58 @@
+name: Verify advanced credential integrations
+on:
+  pull_request:
+  push:
+    branches: [main, "codex/**"]
+permissions:
+  contents: read
+concurrency:
+  group: integrations-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  integrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: blockchain-service/package-lock.json
+      - name: Verify actual local EVM and contract authorization
+        run: npm ci --ignore-scripts && npm test && npm audit --audit-level=high
+        working-directory: blockchain-service
+      - name: Build private signer image
+        run: docker build -t credential-anchor-ci blockchain-service
+      - name: Start disposable private Kubo and Redis
+        run: |
+          docker run -d --name test-kubo -p 127.0.0.1:15001:5001 --memory 192m ipfs/kubo:v0.43.2 daemon --offline --migrate=true
+          docker run -d --name test-redis -p 127.0.0.1:16379:6379 --memory 96m redis:7.4.6-alpine redis-server --save '' --appendonly no
+          for attempt in $(seq 1 40); do curl -fsS -X POST http://127.0.0.1:15001/api/v0/version && exit 0; sleep 1; done
+          exit 1
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Real encrypted IPFS round trip and scoped Redis cache
+        run: chmod +x mvnw && ./mvnw -B -Dtest=IpfsArchiveTests,InstitutionalCacheTests test
+        working-directory: backend
+        env:
+          KUBO_TEST_URL: http://127.0.0.1:15001
+          REDIS_TEST_PORT: "16379"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compare bounded JSON model inference with trained Scikit-learn
+        run: |
+          python -m pip install -r requirements-training.txt fastapi==0.165.0
+          python -m unittest tests.test_academic -v
+        working-directory: ai-service
+        env:
+          ACADEMIC_TRAINING_TEST: "true"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: advanced-integrations-tests
+          path: backend/target/surefire-reports

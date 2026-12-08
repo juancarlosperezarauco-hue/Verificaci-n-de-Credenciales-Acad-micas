@@ -17,3 +17,6 @@ ai-service/.venv/
 e2e/node_modules/
 e2e/test-results/
 e2e/playwright-report/
+blockchain-service/node_modules/
+blockchain-service/audit-local.json
+blockchain-service/artifacts/
