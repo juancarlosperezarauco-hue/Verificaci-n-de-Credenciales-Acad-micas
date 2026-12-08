@@ -30,9 +30,11 @@ Exportación privada de documentos emitidos en JSON-LD VC Data Model 2.0; firma 
 
 - `GET /api/integrations/status`: configuración, nunca claves.
 - `GET /api/credentials/{id}/evidence`: estado de anclaje y archivo; propietario, CREDENTIAL_VIEW.
+- `POST /api/credentials/{id}/anchor`: solicitar o reintentar un anclaje; CREDENTIAL_ISSUE.
 - `POST /api/credentials/{id}/archive`: archivo cifrado; CREDENTIAL_CREATE.
 - `GET /api/credentials/{id}/archive`: PDF validado; CREDENTIAL_VIEW.
 - `GET /api/credentials/{id}/portable`: exportación firmada; CREDENTIAL_VIEW.
+- `GET /api/me/credentials/{id}/portable`: exportación del propio estudiante; STUDENT, documento emitido vigente.
 - `POST /api/credentials/{id}/academic-check`: alertas explicables; CREDENTIAL_CREATE.
 - `POST /api/institution/students/{id}/academic-source`: consulta de solo lectura; STUDENT_VIEW, consentimiento vigente.
 - `GET /api/public/credentials/{code}/anchor`: estado de integridad, sin datos adicionales.

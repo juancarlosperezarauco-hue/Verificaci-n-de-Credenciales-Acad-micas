@@ -20,10 +20,11 @@ import { Credential } from '../../core/models';
 import { OrganizationApi } from '../organization/organization.api';
 import { cycleError, downloadBlob } from '../academic/academic.api';
 import { DocumentTemplate } from '../templates/templates.api';
+import { CredentialEvidenceComponent } from '../credentials/credential-evidence.component';
 
 @Component({
   selector: 'app-finished-certificates',
-  imports: [RouterLink, UiIconComponent],
+  imports: [RouterLink, UiIconComponent, CredentialEvidenceComponent],
   templateUrl: './finished-certificates.component.html',
 })
 export class FinishedCertificatesComponent implements OnDestroy {

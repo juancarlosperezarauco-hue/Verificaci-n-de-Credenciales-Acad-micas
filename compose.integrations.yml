@@ -1,0 +1,103 @@
+# Optional private evidence services. Supply independent keys via a private --env-file.
+# Does not enable services on the existing AWS deployment automatically.
+services:
+  backend:
+    environment:
+      IPFS_ARCHIVE_ENABLED: ${IPFS_ARCHIVE_ENABLED:-false}
+      IPFS_RPC_URL: http://ipfs:5001
+      IPFS_ENCRYPTION_KEY: ${IPFS_ENCRYPTION_KEY:-}
+      IPFS_KEY_ID: ${IPFS_KEY_ID:-ipfs-v1}
+      IPFS_PREVIOUS_KEYS: ${IPFS_PREVIOUS_KEYS:-}
+      ACADEMIC_REDIS_ENABLED: ${ACADEMIC_REDIS_ENABLED:-false}
+      ACADEMIC_REDIS_HOST: academic-redis
+      ACADEMIC_REDIS_PASSWORD: ${ACADEMIC_REDIS_PASSWORD:-}
+      ACADEMIC_REDIS_HMAC_KEY: ${ACADEMIC_REDIS_HMAC_KEY:-}
+      ACADEMIC_REDIS_ENCRYPTION_KEY: ${ACADEMIC_REDIS_ENCRYPTION_KEY:-}
+      BLOCKCHAIN_ANCHOR_ENABLED: ${BLOCKCHAIN_ANCHOR_ENABLED:-false}
+      ANCHOR_SERVICE_URL: http://anchor-service:8011
+      ANCHOR_SERVICE_TOKEN: ${ANCHOR_SERVICE_TOKEN:-}
+      ANCHOR_CHAIN_ID: ${ANCHOR_CHAIN_ID:-31337}
+      ANCHOR_CONTRACT: ${ANCHOR_CONTRACT:-}
+      ACADEMIC_ANOMALY_ENABLED: ${ACADEMIC_ANOMALY_ENABLED:-false}
+    networks:
+      default: {}
+      evidence: {}
+  academic-redis:
+    image: redis:7.4.6-alpine
+    user: redis
+    profiles: [evidence]
+    command:
+      [
+        sh,
+        -c,
+        'exec redis-server --save "" --appendonly no --requirepass "$${ACADEMIC_REDIS_PASSWORD:?Configure private Redis password}"',
+      ]
+    environment:
+      ACADEMIC_REDIS_PASSWORD: ${ACADEMIC_REDIS_PASSWORD:-}
+    mem_limit: 96m
+    networks: [evidence]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+  ipfs:
+    image: ipfs/kubo:v0.43.2
+    profiles: [evidence]
+    command: [daemon, --offline, --migrate=true]
+    environment:
+      IPFS_PROFILE: server
+    volumes: [credential_ipfs:/data/ipfs]
+    mem_limit: 192m
+    networks: [evidence]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+  anchor-service:
+    build: ./blockchain-service
+    profiles: [anchor]
+    environment:
+      ANCHOR_RPC_URL: ${ANCHOR_RPC_URL:-http://local-chain:8545}
+      ANCHOR_PRIVATE_KEY: ${ANCHOR_PRIVATE_KEY:-}
+      ANCHOR_CONTRACT: ${ANCHOR_CONTRACT:-}
+      ANCHOR_CHAIN_ID: ${ANCHOR_CHAIN_ID:-31337}
+      ANCHOR_FROM_BLOCK: ${ANCHOR_FROM_BLOCK:-0}
+      ANCHOR_CONFIRMATIONS: ${ANCHOR_CONFIRMATIONS:-2}
+      ANCHOR_SERVICE_TOKEN: ${ANCHOR_SERVICE_TOKEN:-}
+      ALLOW_PAID_CHAIN: ${ALLOW_PAID_CHAIN:-}
+    mem_limit: 128m
+    networks: [evidence]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+  local-chain:
+    build:
+      context: ./blockchain-service
+      dockerfile: Dockerfile.local-chain
+    profiles: [local-chain]
+    # Only the operator's local bootstrap can access this RPC; never a public bind.
+    ports: [127.0.0.1:18545:8545]
+    command:
+      [
+        node,
+        node_modules/@foundry-rs/anvil/bin.mjs,
+        --host,
+        0.0.0.0,
+        --chain-id,
+        "31337",
+        --block-time,
+        "1",
+        --silent,
+        --state,
+        /data/state.json,
+      ]
+    volumes: [credential_local_chain:/data]
+    mem_limit: 192m
+    networks: [evidence]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+networks:
+  evidence:
+    internal: true
+volumes:
+  credential_ipfs:
+  credential_local_chain:
