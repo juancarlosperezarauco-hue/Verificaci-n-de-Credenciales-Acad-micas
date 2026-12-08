@@ -7,9 +7,16 @@ from pydantic import BaseModel, Field
 from app.ocr import AnalysisRequest, AnalysisResponse, analyze
 from app.security import BodyLimit, require_service_token
 from app.certificates import CertificateRequest, CertificatePlan, availability, suggest
+from app.academic import AcademicRequest, AcademicResponse, analyze_academic
 
 app = FastAPI(title="Credential AI Service", version="0.1.0")
 app.add_middleware(BodyLimit)
+
+
+@app.post("/academic-analysis", response_model=AcademicResponse,
+          dependencies=[Depends(require_service_token)])
+def academic_analysis(request: AcademicRequest):
+    return analyze_academic(request)
 
 
 @app.exception_handler(RequestValidationError)

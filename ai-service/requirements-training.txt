@@ -1,0 +1,2 @@
+# Offline training only. Inference in the API uses a bounded JSON model, not pickle.
+scikit-learn==1.9.1
