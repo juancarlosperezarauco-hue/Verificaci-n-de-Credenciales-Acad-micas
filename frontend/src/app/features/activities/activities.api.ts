@@ -45,6 +45,12 @@ export class ActivitiesApi {
       '/api/institution/activities/' + id + '/participants',
     );
   }
+  registerParticipants(id: string, studentIds: string[]) {
+    return this.http.post<{ studentId: string; fields: ExtraField[] }[]>(
+      '/api/institution/activities/' + id + '/participants',
+      { studentIds },
+    );
+  }
   preview(id: string, body: ActivityDocument & { studentId: string; fields: ExtraField[] }) {
     return this.http.post('/api/institution/activities/' + id + '/preview', body, {
       responseType: 'blob',

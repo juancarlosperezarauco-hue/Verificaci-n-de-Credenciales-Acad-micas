@@ -71,6 +71,15 @@ public class ActivityCertificateController {
                 .body(service.preview(p, id, input));
     }
 
+    @PostMapping("/{id}/participants")
+    @PreAuthorize("hasAuthority('CREDENTIAL_CREATE') and hasAuthority('STUDENT_VIEW')")
+    public List<ActivityDtos.Participant> registerParticipants(
+            @AuthenticationPrincipal UserPrincipal p,
+            @PathVariable UUID id,
+            @Valid @RequestBody ActivityDtos.RegisterParticipants input) {
+        return service.registerParticipants(p, id, input);
+    }
+
     @PostMapping("/{id}/drafts")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('CREDENTIAL_CREATE')")

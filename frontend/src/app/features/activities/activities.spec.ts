@@ -1,4 +1,3 @@
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -56,26 +55,65 @@ describe('Unified activity preparation', () => {
     expect(drafts.request.body.recipients).toEqual([{ studentId: 's1', fields: [] }]);
     expect(drafts.request.body.credentialType).toBe('RECONOCIMIENTO');
     drafts.flush([{ id: 'c1' }]);
+    http
+      .expectOne('/api/credentials/c1/generate-document')
+      .flush({ id: 'c1', documentHash: 'pdf-hash' });
     expect(p.step()).toBe(5);
     http.expectNone('/api/credentials/c1/issue');
   });
-  it('separates the design methods and does not continue with an unfinished Word model', () => {
-    const p = create().componentInstance;
-    p.title = 'Diploma';
-    p.templateVersionId = 'old';
+  it('offers exactly automatic generation or one finished attachment, with no guide or model requests', () => {
+    const f = create(),
+      p = f.componentInstance;
+    p.current.set({ id: 'a1', name: 'Seminario', kind: 'Seminario', period: '2026', active: true });
+    p.title = 'Seminario';
+    p.selected.set(['s1']);
+    p.step.set(3);
+    f.detectChanges();
+    const radios = f.nativeElement.querySelectorAll('input[type=radio]');
+    expect(radios.length).toBe(2);
+    expect(f.nativeElement.textContent).toContain('Generar certificado automáticamente');
+    expect(f.nativeElement.textContent).toContain('Adjuntar certificado por estudiante');
+    expect(f.nativeElement.querySelector('app-certificate-assistant')).toBeNull();
+    expect(f.nativeElement.querySelector('.workflow-steps')).toBeNull();
+    http.expectNone((r) => r.url.includes('/templates') || r.url.includes('/assistant'));
     p.common.set([{ label: 'Duración', value: '40 horas' }]);
     p.changeDeliveryMode('ATTACHED');
-    expect(p.designMethod()).toBe('PDF');
     expect(p.common()).toEqual([]);
-    expect(p.templateVersionId).toBe('');
-    // A role without model management cannot enter the Word or AI editor.
-    p.chooseDesign('WORD');
-    expect(p.designMethod()).toBe('PDF');
-    expect(p.availableMethods().map((m) => m.id)).toEqual(['SAVED', 'PDF']);
-    p.designMethod.set('WORD');
-    expect(p.canContinueDesign()).toBeFalse();
-    p.templateVersionId = 'owned';
-    expect(p.canContinueDesign()).toBeTrue();
+    expect(p.document().templateVersionId).toBeNull();
+    p.changeDeliveryMode('GENERATED');
+    expect(p.canPrepare()).toBeTrue();
+  });
+  it('registers students before offering the delivery choices and restores a saved roster', () => {
+    const f = create(),
+      p = f.componentInstance;
+    p.current.set({ id: 'a1', name: 'Congreso', kind: 'Congreso', period: '2026', active: true });
+    p.title = 'Congreso';
+    p.step.set(2);
+    p.selected.set(['s1']);
+    p.next();
+    expect(p.step()).toBe(2);
+    const enrolled = http.expectOne('/api/institution/activities/a1/participants');
+    expect(enrolled.request.body).toEqual({ studentIds: ['s1'] });
+    enrolled.flush([{ studentId: 's1', fields: [] }]);
+    expect(p.step()).toBe(3);
+    p.open(p.current()!);
+    http.expectOne('/api/institution/activities/a1').flush({
+      activity: p.current(),
+      document: {
+        credentialType: 'DIPLOMA',
+        title: 'Congreso',
+        templateVersionId: 'legacy-word',
+        commonFields: [],
+        deliveryMode: 'GENERATED',
+      },
+    });
+    http
+      .expectOne('/api/institution/activities/a1/participants')
+      .flush([{ studentId: 's1', fields: [] }]);
+    expect(p.step()).toBe(2);
+    expect(p.selected()).toEqual(['s1']);
+    expect(p.document().templateVersionId).toBeNull();
+    expect(p.credentialType).toBe('DIPLOMA');
   });
   it('starts a separate operation for a different activity with otherwise identical documents', () => {
     const p = create().componentInstance;
@@ -92,15 +130,38 @@ describe('Unified activity preparation', () => {
     expect(second.request.body.operationKey).not.toBe(key);
     second.flush([]);
   });
+  it('retains successful PDFs and leaves retryable drafts when automatic generation is limited', () => {
+    const p = create().componentInstance;
+    p.current.set({ id: 'a1', name: 'Seminario', kind: 'Seminario', period: '2026', active: true });
+    p.title = 'Seminario';
+    p.selected.set(['s1']);
+    p.prepare();
+    http
+      .expectOne('/api/institution/activities/a1/drafts')
+      .flush([{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }]);
+    http
+      .expectOne('/api/credentials/c1/generate-document')
+      .flush({ id: 'c1', documentHash: 'ready' });
+    http
+      .expectOne('/api/credentials/c2/generate-document')
+      .flush(
+        { message: 'Espera antes de continuar' },
+        { status: 429, statusText: 'Too Many Requests' },
+      );
+    http.expectNone('/api/credentials/c3/generate-document');
+    expect(p.preparedDocuments().length).toBe(3);
+    expect(p.preparedDocuments()[0].documentHash).toBe('ready');
+    expect(p.notice()).toContain('2 PDF no pudieron generarse');
+    expect(p.step()).toBe(5);
+  });
   it('keeps earlier editable steps but locks the prepared batch against accidental reconfiguration', () => {
     const p = create().componentInstance;
     p.current.set({ id: 'a1', name: 'Curso', kind: 'Curso', period: '2026', active: true });
-    p.furthestStep.set(4);
-    p.step.set(4);
-    p.go(2);
+    p.step.set(3);
+    p.backToStudents();
     expect(p.step()).toBe(2);
     p.step.set(5);
-    p.go(2);
+    p.backToStudents();
     expect(p.step()).toBe(5);
   });
   it('reuses the operation key after a failed preparation and changes it when content changes', () => {
@@ -161,7 +222,6 @@ describe('Unified activity preparation', () => {
       p = f.componentInstance;
     p.current.set({ id: 'a1', name: 'Taller', kind: 'Taller', period: '2026', active: true });
     p.title = 'Participación';
-    p.templateVersionId = 'old-template';
     p.common.set([{ label: 'Duración', value: '40 horas' }]);
     p.changeDeliveryMode('ATTACHED');
     p.selected.set(['s1']);

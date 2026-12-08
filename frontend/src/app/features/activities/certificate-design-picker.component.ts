@@ -1,27 +1,29 @@
 import { Component, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { UiIconComponent } from '../../shared/ui-icon.component';
-import { DocumentTemplate } from '../templates/templates.api';
-export type CertificateMethod = 'SAVED' | 'WORD' | 'AI' | 'PDF';
-export interface CertificateMethodChoice {
-  id: CertificateMethod;
-  icon: string;
-  title: string;
-  description: string;
-}
+export type CertificateMethod = 'GENERATED' | 'ATTACHED';
 @Component({
   selector: 'app-certificate-design-picker',
-  imports: [UiIconComponent, RouterLink],
+  imports: [UiIconComponent],
   templateUrl: './certificate-design-picker.component.html',
   styleUrl: './certificate-design-picker.component.css',
 })
 export class CertificateDesignPickerComponent {
-  readonly value = input<CertificateMethod>('SAVED');
-  readonly choices = input<readonly CertificateMethodChoice[]>([]);
-  readonly models = input<DocumentTemplate[]>([]);
-  readonly selectedId = input('');
-  readonly documentLabel = input('Certificado');
-  readonly canManage = input(false);
+  readonly value = input<CertificateMethod>('GENERATED');
+  readonly disabled = input(false);
   readonly methodChanged = output<CertificateMethod>();
-  readonly modelChanged = output<string>();
+  readonly choices = [
+    {
+      id: 'GENERATED',
+      icon: 'document',
+      title: 'Generar certificado automáticamente',
+      description:
+        'La aplicación completa un formato genérico con el nombre del estudiante, la actividad y los datos institucionales.',
+    },
+    {
+      id: 'ATTACHED',
+      icon: 'folder',
+      title: 'Adjuntar certificado por estudiante',
+      description: 'Carga manualmente el PDF terminado de cada estudiante antes de emitirlo.',
+    },
+  ] as const;
 }

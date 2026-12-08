@@ -30,6 +30,65 @@ import java.util.concurrent.*;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ActivityCertificateIntegrationTests {
+    @Test
+    void registersAcademicParticipantsBeforeIssuanceWithoutDuplicatesAndRejectsForeignStudents()
+            throws Exception {
+        var owner = org();
+        var other = org();
+        var learner = student(owner);
+        var foreign = student(other);
+        var activity =
+                call(
+                        "POST",
+                        "/api/institution/activities",
+                        owner.token(),
+                        Map.of(
+                                "operationKey",
+                                UUID.randomUUID(),
+                                "name",
+                                "Seminario DEMO",
+                                "kind",
+                                "Seminario",
+                                "period",
+                                ""),
+                        201);
+        String path =
+                "/api/institution/activities/" + activity.path("id").asText() + "/participants";
+        long credentials = jdbc.queryForObject("select count(*) from credentials", Long.class);
+        var input = Map.of("studentIds", List.of(learner.id()));
+        var first = call("POST", path, owner.token(), input, 200);
+        var second = call("POST", path, owner.token(), input, 200);
+        assertEquals(first, second);
+        assertEquals(learner.id(), first.get(0).path("studentId").asText());
+        assertEquals(first, call("GET", path, owner.token(), null, 200));
+        assertEquals(
+                1,
+                jdbc.queryForObject(
+                        "select count(*) from academic_records where tenant_id=? and program_id=?",
+                        Integer.class,
+                        UUID.fromString(owner.id()),
+                        UUID.fromString(activity.path("id").asText())));
+        assertEquals(
+                credentials, jdbc.queryForObject("select count(*) from credentials", Long.class));
+        call("POST", path, other.token(), input, 404);
+        call("POST", path, learner.token(), input, 403);
+        call(
+                "POST",
+                path,
+                owner.token(),
+                Map.of("studentIds", List.of(learner.id(), learner.id())),
+                400);
+        mvc.perform(
+                        post(path)
+                                .header("Authorization", "Bearer " + owner.token())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        json.writeValueAsBytes(
+                                                Map.of("studentIds", List.of(foreign.id())))))
+                .andExpect(status().is4xxClientError());
+        assertEquals(first, call("GET", path, owner.token(), null, 200));
+    }
+
     @MockitoBean bo.edu.uagrm.credenciales.template.CertificateAssistantClient assistant;
     @MockitoBean bo.edu.uagrm.credenciales.template.WordPdfConverter converter;
 
@@ -215,7 +274,7 @@ class ActivityCertificateIntegrationTests {
                                 "Modelo institucional",
                                 "Certificado de participación",
                                 "Por su participación en {{programName}}, correspondiente a"
-                                    + " {{documentTitle}}.",
+                                        + " {{documentTitle}}.",
                                 "LANDSCAPE",
                                 "SERIF"));
         when(converter.convert(any())).thenReturn(finishedPdf("Muestra ficticia de conversión"));
@@ -500,7 +559,7 @@ class ActivityCertificateIntegrationTests {
                 expected,
                 jdbc.queryForObject(
                         "select payload_hash from activity_issuance_batches where tenant_id=? and"
-                            + " operation_key=?",
+                                + " operation_key=?",
                         String.class,
                         UUID.fromString(owner.id()),
                         key));
@@ -814,7 +873,7 @@ class ActivityCertificateIntegrationTests {
         assertEquals(2, v2.get("version").asInt());
         jdbc.update(
                 "update managed_objects set safe_after=CURRENT_TIMESTAMP-interval '1' day where"
-                    + " owner_id=?",
+                        + " owner_id=?",
                 UUID.fromString(id));
         context.getBean(bo.edu.uagrm.credenciales.storage.StorageMaintenance.class).cleanup();
         mvc.perform(

@@ -88,7 +88,8 @@ public class ActivityCertificateService {
                         "ACADEMIC_MANAGE");
         var rows =
                 em.createQuery(
-                                "select p from AcademicProgram p where p.tenantId=:t order by p.createdAt desc,p.id",
+                                "select p from AcademicProgram p where p.tenantId=:t order by"
+                                    + " p.createdAt desc,p.id",
                                 AcademicProgram.class)
                         .setParameter("t", t)
                         .setFirstResult(Math.multiplyExact(page, size))
@@ -116,7 +117,8 @@ public class ActivityCertificateService {
                         : input.period().strip();
         var previous =
                 em.createQuery(
-                                "select p from AcademicProgram p where p.tenantId=:t and p.creationKey=:key",
+                                "select p from AcademicProgram p where p.tenantId=:t and"
+                                    + " p.creationKey=:key",
                                 AcademicProgram.class)
                         .setParameter("t", t)
                         .setParameter("key", input.operationKey())
@@ -153,7 +155,8 @@ public class ActivityCertificateService {
         var a = activity(t, id, false);
         var batches =
                 em.createQuery(
-                                "select b from ActivityIssuanceBatch b where b.tenantId=:t and b.programId=:id order by b.createdAt desc,b.id",
+                                "select b from ActivityIssuanceBatch b where b.tenantId=:t and"
+                                    + " b.programId=:id order by b.createdAt desc,b.id",
                                 ActivityIssuanceBatch.class)
                         .setParameter("t", t)
                         .setParameter("id", id)
@@ -186,7 +189,11 @@ public class ActivityCertificateService {
         activity(t, id, false);
         return em
                 .createQuery(
-                        "select r,s.fullName from AcademicRecord r join StudentAccount s on s.id=r.studentId where r.tenantId=:t and r.programId=:id and s.active=true and exists(select c.id from StudentConsent c where c.student.id=r.studentId and c.tenant.id=:t and c.usedAt is not null and c.revokedAt is null) order by r.createdAt desc,r.id",
+                        "select r,s.fullName from AcademicRecord r join StudentAccount s on"
+                            + " s.id=r.studentId where r.tenantId=:t and r.programId=:id and"
+                            + " s.active=true and exists(select c.id from StudentConsent c where"
+                            + " c.student.id=r.studentId and c.tenant.id=:t and c.usedAt is not"
+                            + " null and c.revokedAt is null) order by r.createdAt desc,r.id",
                         Object[].class)
                 .setParameter("t", t)
                 .setParameter("id", id)
@@ -210,6 +217,71 @@ public class ActivityCertificateService {
         if (id == null) return null;
         access.require(p, "TEMPLATE_VIEW");
         return templates.require(tenant, id, type, true);
+    }
+
+    public List<ActivityDtos.Participant> registerParticipants(
+            UserPrincipal p, UUID id, ActivityDtos.RegisterParticipants input) {
+        UUID t = access.require(p, "CREDENTIAL_CREATE");
+        access.require(p, "STUDENT_VIEW");
+        access.active(t);
+        var a = activity(t, id, true);
+        if (!a.active) throw new IllegalArgumentException("La actividad está archivada.");
+        if (new HashSet<>(input.studentIds()).size() != input.studentIds().size())
+            throw new IllegalArgumentException("Selecciona cada estudiante una sola vez.");
+        var result = new ArrayList<ActivityDtos.Participant>();
+        for (var studentId : input.studentIds().stream().sorted().toList()) {
+            access.linked(studentId, t, true);
+            var student = consents.authorizedStudent(t, studentId);
+            var record = register(t, a.id, studentId, true);
+            result.add(
+                    new ActivityDtos.Participant(
+                            record.id,
+                            record.studentId,
+                            student.getFullName(),
+                            record.status.name(),
+                            record.enrolledOn,
+                            CertificateFields.decode(record.additionalFields)));
+        }
+        em.flush();
+        return List.copyOf(result);
+    }
+
+    private AcademicRecord register(
+            UUID tenant, UUID program, UUID student, boolean auditCreation) {
+        var existing =
+                em.createQuery(
+                                "select r from AcademicRecord r where r.tenantId=:t and"
+                                    + " r.studentId=:s and r.programId=:a",
+                                AcademicRecord.class)
+                        .setParameter("t", tenant)
+                        .setParameter("s", student)
+                        .setParameter("a", program)
+                        .getResultList();
+        if (!existing.isEmpty()) {
+            var record = existing.getFirst();
+            em.lock(record, LockModeType.PESSIMISTIC_WRITE);
+            if (record.status == AcademicRecord.Status.WITHDRAWN)
+                throw new IllegalArgumentException(
+                        "Un estudiante está retirado de la actividad. Revisa su participación.");
+            return record;
+        }
+        var record = new AcademicRecord();
+        record.id = UUID.randomUUID();
+        record.tenantId = tenant;
+        record.studentId = student;
+        record.programId = program;
+        record.registrationCode = "ACT-" + record.id.toString().replace("-", "");
+        record.enrolledOn = LocalDate.now(clock.withZone(ZoneId.of("America/La_Paz")));
+        record.status = AcademicRecord.Status.ENROLLED;
+        record.createdAt = clock.instant();
+        em.persist(record);
+        if (auditCreation)
+            audit.record(
+                    AuditAction.ACADEMIC_RECORD_UPDATED,
+                    tenant,
+                    AuditTrail.Resource.ACADEMIC,
+                    record.id);
+        return record;
     }
 
     @Transactional(readOnly = true)
@@ -254,7 +326,8 @@ public class ActivityCertificateService {
                         || !common.isEmpty()
                         || recipients.stream().anyMatch(r -> !r.fields().isEmpty())))
             throw new IllegalArgumentException(
-                    "Los PDF terminados no utilizan plantillas ni datos adicionales de generación.");
+                    "Los PDF terminados no utilizan plantillas ni datos adicionales de"
+                        + " generación.");
         String hash =
                 hash(
                         new ActivityDtos.Prepare(
@@ -267,7 +340,8 @@ public class ActivityCertificateService {
                                 input.deliveryMode()));
         var previous =
                 em.createQuery(
-                                "select b from ActivityIssuanceBatch b where b.tenantId=:t and b.operationKey=:key",
+                                "select b from ActivityIssuanceBatch b where b.tenantId=:t and"
+                                    + " b.operationKey=:key",
                                 ActivityIssuanceBatch.class)
                         .setParameter("t", t)
                         .setParameter("key", input.operationKey())
@@ -281,7 +355,8 @@ public class ActivityCertificateService {
             for (var r : recipients) access.linked(r.studentId(), t, true);
             return em
                     .createQuery(
-                            "select c from Credential c where c.activityBatchId=:batch and c.tenant.id=:t order by c.id",
+                            "select c from Credential c where c.activityBatchId=:batch and"
+                                + " c.tenant.id=:t order by c.id",
                             Credential.class)
                     .setParameter("batch", b.id)
                     .setParameter("t", t)
@@ -311,33 +386,7 @@ public class ActivityCertificateService {
             access.linked(r.studentId(), t, true);
             var student = consents.authorizedStudent(t, r.studentId());
             var fields = CertificateFields.merge(common, r.fields());
-            var existing =
-                    em.createQuery(
-                                    "select r from AcademicRecord r where r.tenantId=:t and r.studentId=:s and r.programId=:a",
-                                    AcademicRecord.class)
-                            .setParameter("t", t)
-                            .setParameter("s", r.studentId())
-                            .setParameter("a", a.id)
-                            .getResultList();
-            AcademicRecord record;
-            if (existing.isEmpty()) {
-                record = new AcademicRecord();
-                record.id = UUID.randomUUID();
-                record.tenantId = t;
-                record.studentId = r.studentId();
-                record.programId = a.id;
-                record.registrationCode = "ACT-" + record.id.toString().replace("-", "");
-                record.enrolledOn = LocalDate.now(clock.withZone(ZoneId.of("America/La_Paz")));
-                record.status = AcademicRecord.Status.ENROLLED;
-                record.createdAt = clock.instant();
-                em.persist(record);
-            } else {
-                record = existing.getFirst();
-                em.lock(record, LockModeType.PESSIMISTIC_WRITE);
-                if (record.status == AcademicRecord.Status.WITHDRAWN)
-                    throw new IllegalArgumentException(
-                            "Un destinatario está retirado de la actividad. Revisa su participación.");
-            }
+            var record = register(t, a.id, r.studentId(), false);
             if (input.deliveryMode() == CredentialDeliveryMode.GENERATED)
                 record.additionalFields = CertificateFields.encode(r.fields());
             var c =
