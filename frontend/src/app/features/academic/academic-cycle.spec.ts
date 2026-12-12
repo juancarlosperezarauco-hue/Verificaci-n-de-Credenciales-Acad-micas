@@ -352,6 +352,31 @@ describe('Academic cycle and evidence privacy', () => {
     http.expectOne('/api/public/credentials/OTHER').flush(publicCredential);
     expect(p.check()).toBeNull();
   });
+  it('removes the previous credential and cancels file checks as soon as the code is edited', () => {
+    const f = TestBed.createComponent(VerifyPage), p = f.componentInstance;
+    p.lookup('CRED-TEST');
+    http.expectOne('/api/public/credentials/CRED-TEST').flush(publicCredential);
+    p.fileChanged(input(new File(['pdf'], 'received.pdf')));
+    const pendingFile = http.expectOne('/api/public/credentials/CRED-TEST/check-document');
+    p.code.setValue('not-a-credential');
+    f.detectChanges();
+    expect(pendingFile.cancelled).toBeTrue();
+    expect(p.result()).toBeNull();
+    expect(p.check()).toBeNull();
+    expect(p.checking()).toBeFalse();
+    expect(f.nativeElement.querySelector('article')).toBeNull();
+    http.expectNone((r) => r.method === 'GET');
+  });
+  it('does not let an unfinished lookup restore a result after editing the code', () => {
+    const p = TestBed.createComponent(VerifyPage).componentInstance;
+    p.lookup('OLD');
+    const pending = http.expectOne('/api/public/credentials/OLD');
+    p.code.setValue('NEW');
+    expect(pending.cancelled).toBeTrue();
+    expect(p.loading()).toBeFalse();
+    expect(p.result()).toBeNull();
+    expect(p.error()).toBe('');
+  });
   it('rejects oversized public PDFs before upload', () => {
     const p = TestBed.createComponent(VerifyPage).componentInstance;
     p.result.set(publicCredential);

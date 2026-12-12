@@ -79,6 +79,16 @@ La API no carga pickle/joblib. Monta el modelo JSON como solo lectura en el serv
 
 Activa `ACADEMIC_ANOMALY_ENABLED=true` en backend cuando su URL/token IA y el modelo estén configurados. El fallo estadístico se muestra como no disponible y no suprime las reglas explicables. Esto no sustituye OCR de actas ni validación de correlatividades oficiales, todavía dependientes del contrato institucional.
 
+### Evaluación offline con casos etiquetados
+
+`evaluate_academic.py` compara el modelo ya entrenado con un CSV separado de validación: las cuatro columnas numéricas anteriores, seguidas de `reviewRequired` (`0` o `1`). Requiere entre 20 y 100000 filas con ambas clases. No acepta nombres, CI, otras columnas ni valores no finitos. La etiqueta indica necesidad de revisión por una inconsistencia; no prueba fraude.
+
+```bash
+python evaluate_academic.py /ruta/privada/model.json /ruta/privada/holdout.csv /ruta/privada/evaluation.json --model-sha256 HASH_DEL_MODELO --dataset-kind institutional
+```
+
+El informe conserva las huellas del modelo y dataset, matriz de confusión, precisión, exhaustividad, especificidad, tasa de falsos positivos y F1. Una métrica sin denominador se informa como `null`. No contiene filas originales, no cambia el umbral, no sobrescribe un informe previo ni activa el modelo. Datos o modelo sintéticos quedan marcados `SYNTHETIC_ONLY` y no justifican precisión real. La independencia del conjunto, su representatividad, los errores y la aprobación institucional deben comprobarlos responsables humanos antes de configurar la activación existente.
+
 ## Exportación VC 2.0
 
 Genera y respalda un par RSA de al menos 3072 bits dedicado a VC, en PKCS8 privado y X509 público PEM. Configura en backend:

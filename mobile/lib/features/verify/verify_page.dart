@@ -39,12 +39,39 @@ class _VerifyState extends State<VerifyPage> {
         data: FormData.fromMap({'file': file.part()}),
       )).data!;
       if (!mounted) return;
+      final signature = data['signature'] as Map<String, dynamic>? ?? {};
+      final matches = data['hashMatches'] == true;
+      final validSignature =
+          signature['status'] == 'VALID' &&
+          signature['cryptographicValid'] == true &&
+          signature['coversWholeDocument'] == true &&
+          signature['signerMatches'] == true;
+      final signatureText = !matches
+          ? 'El archivo no corresponde a esta credencial.'
+          : signature['status'] == 'UNSIGNED'
+          ? 'PDF sin firma criptográfica.'
+          : validSignature
+          ? 'Firma íntegra y firmante coincidente.'
+          : 'Firma inválida, incompleta o firmante diferente.';
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Comprobación del archivo'),
           content: Text(
-            '${data['hashMatches'] == true ? 'El archivo coincide con el registrado.' : 'El archivo NO coincide con el registrado.'}\nFirma criptográfica: ${data['signature']['cryptographicValid'] == true ? 'válida' : 'no verificada'}\nEstado: ${data['registryStatus']}\n${data['testSignature'] == true ? 'Certificado de firma de prueba.' : ''}',
+            [
+              matches
+                  ? 'El archivo coincide con el registrado.'
+                  : 'El archivo NO coincide con el registrado.',
+              signatureText,
+              if (matches && validSignature)
+                signature['certificateCurrentlyValid'] == true
+                    ? 'El certificado de firma está dentro de su vigencia actual.'
+                    : 'El certificado de firma está fuera de su vigencia actual.',
+              'Estado del registro: ${data['registryStatus']}',
+              'Estado de la institución: ${data['issuerStatus']}',
+              if (data['testSignature'] == true)
+                'Certificado de firma de prueba.',
+            ].join('\n'),
           ),
           actions: [
             TextButton(
@@ -78,6 +105,10 @@ class _VerifyState extends State<VerifyPage> {
 
   Future<void> lookup() async {
     if (busy) return;
+    setState(() {
+      result = null;
+      error = null;
+    });
     final shared = credentialShareToken(code.text);
     if (shared != null) {
       context.go('/shared-credentials', extra: shared);
@@ -116,6 +147,10 @@ class _VerifyState extends State<VerifyPage> {
           controller: code,
           enabled: !busy,
           autocorrect: false,
+          onChanged: (_) => setState(() {
+            result = null;
+            error = null;
+          }),
           decoration: const InputDecoration(
             labelText: 'Código de verificación',
             hintText: 'CRED-…',

@@ -24,7 +24,15 @@ import { cycleError } from '../academic/academic.api';
 export class VerifyPage {
  private readonly api=inject(ApiService);private readonly route=inject(ActivatedRoute);private readonly router=inject(Router);private readonly destroy=inject(DestroyRef);private lookupRequest?:Subscription;private fileRequest?:Subscription;
  readonly code=new FormControl('',{nonNullable:true,validators:[Validators.required,Validators.maxLength(40)]});readonly result=signal<PublicCredential|null>(null);readonly check=signal<DocumentCheck|null>(null);readonly loading=signal(false);readonly checking=signal(false);readonly error=signal('');readonly checkError=signal('');
- constructor(){this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(params=>{const code=params.get('code');if(code){this.code.setValue(code);this.lookup(code);}});this.destroy.onDestroy(()=>{this.lookupRequest?.unsubscribe();this.fileRequest?.unsubscribe();});}
+ constructor(){
+  this.code.valueChanges.pipe(takeUntilDestroyed()).subscribe(()=>this.clearResult());
+  this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(params=>{const code=params.get('code');if(code){this.code.setValue(code);this.lookup(code);}});
+  this.destroy.onDestroy(()=>{this.lookupRequest?.unsubscribe();this.fileRequest?.unsubscribe();});
+ }
+ private clearResult(){
+  this.lookupRequest?.unsubscribe();this.fileRequest?.unsubscribe();
+  this.loading.set(false);this.checking.set(false);this.result.set(null);this.check.set(null);this.error.set('');this.checkError.set('');
+ }
  verify(){const value=this.code.value.trim();if(!value||this.code.invalid)return;if(this.route.snapshot.paramMap.get('code')===value)this.lookup(value);else void this.router.navigate(['/verify',value]);}
  lookup(value:string){this.lookupRequest?.unsubscribe();this.fileRequest?.unsubscribe();this.checking.set(false);this.loading.set(true);this.error.set('');this.checkError.set('');this.result.set(null);this.check.set(null);this.lookupRequest=this.api.verifyCredential(value).pipe(finalize(()=>this.loading.set(false))).subscribe({next:c=>this.result.set(c),error:e=>this.error.set(e.status===404||e.status===400?'No se encontró una credencial con ese código.':cycleError(e))});}
  fileChanged(event:Event){const input=event.target as HTMLInputElement,file=input.files?.[0],c=this.result();if(!file||!c)return;this.check.set(null);this.checkError.set('');if(file.size>10*1024*1024){this.checkError.set('El PDF debe tener hasta 10 MiB.');input.value='';return;}this.checking.set(true);this.fileRequest=this.api.checkCredentialFile(c.verificationCode,file).pipe(finalize(()=>{this.checking.set(false);input.value='';})).subscribe({next:r=>this.check.set(r),error:e=>this.checkError.set(cycleError(e))});}
