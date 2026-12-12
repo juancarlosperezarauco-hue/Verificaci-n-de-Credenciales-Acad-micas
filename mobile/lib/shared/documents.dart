@@ -6,6 +6,23 @@ import '../core/api.dart';
 
 class NativeDocuments {
   static const channel = MethodChannel('bo.edu.uagrm.credentials/documents');
+  static void requirePdf(Uint8List bytes) {
+    if (bytes.length < 5 ||
+        bytes.length > 11 * 1024 * 1024 ||
+        String.fromCharCodes(bytes.take(4)) != '%PDF') {
+      throw const InputError('El archivo recibido no es un PDF válido.');
+    }
+  }
+
+  static Future<bool> saveBytes(Uint8List bytes, String name) async {
+    requirePdf(bytes);
+    return await channel.invokeMethod<bool>('savePdf', {
+          'bytes': bytes,
+          'name': name.endsWith('.pdf') ? name : '$name.pdf',
+        }) ??
+        false;
+  }
+
   static Future<NativeFile?> pick({bool images = false}) async {
     final value = await channel.invokeMapMethod<String, dynamic>('pickFile', {
       'images': images,

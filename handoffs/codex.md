@@ -1,4 +1,8 @@
-# Entrega más reciente — 07/12/2026
+# Entrega más reciente — 12/12/2026
+
+[Ver y descargar diplomas en Android con acceso autorizado](codex-mobile-diploma-2026-12-12.md).
+
+# Entrega anterior — 07/12/2026
 
 [Integraciones avanzadas opcionales: EVM, IPFS, VC, Informix, Redis y análisis académico](codex-pending-integrations-2026-12-07.md).
 

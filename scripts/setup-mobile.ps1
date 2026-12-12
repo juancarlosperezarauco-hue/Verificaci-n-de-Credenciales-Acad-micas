@@ -19,6 +19,7 @@ try {
  $activity=Join-Path $mobile 'android/app/src/main/kotlin/bo/edu/uagrm/credential_wallet/MainActivity.kt'
  $null=New-Item -ItemType Directory -Force -Path (Split-Path $activity)
  Copy-Item -LiteralPath (Join-Path $mobile 'platform/android/MainActivity.kt') -Destination $activity -Force
+ Copy-Item -LiteralPath (Join-Path $mobile 'platform/android/PdfPreview.kt') -Destination (Join-Path (Split-Path $activity) 'PdfPreview.kt') -Force
  Copy-Item -LiteralPath (Join-Path $mobile 'platform/android/AndroidManifest.xml') -Destination 'android/app/src/main/AndroidManifest.xml' -Force
  $null=New-Item -ItemType Directory -Force -Path 'android/app/src/debug/res/xml'
  Copy-Item -LiteralPath (Join-Path $mobile 'platform/android/DebugManifest.xml') -Destination 'android/app/src/debug/AndroidManifest.xml' -Force

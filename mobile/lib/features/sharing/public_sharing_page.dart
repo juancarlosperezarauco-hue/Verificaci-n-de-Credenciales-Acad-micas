@@ -6,6 +6,7 @@ import '../../core/api.dart';
 import '../../core/credential_sharing.dart';
 import '../../shared/workspace.dart';
 import '../../shared/documents.dart';
+import '../../shared/pdf_preview.dart';
 
 class PublicSharingPage extends StatefulWidget {
   final AcademicApi api;
@@ -114,6 +115,37 @@ class _PublicSharingState extends State<PublicSharingPage> {
           ),
         );
       }
+    } catch (e) {
+      if (mounted && mine == generation) setState(() => error = apiError(e));
+    } finally {
+      if (mounted && mine == generation) setState(() => busy = false);
+    }
+  }
+
+  Future<void> view(Map<String, dynamic> row) async {
+    if (busy || token == null) return;
+    final mine = generation, proof = token!;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await PdfPreviewPage.show(
+        context,
+        widget.api,
+        row['documentName'] ?? 'credencial.pdf',
+        () {
+          if (!mounted || mine != generation) {
+            throw const InputError(
+              'La selección compartida cambió. Vuelve a consultarla.',
+            );
+          }
+          return widget.api.sharedDocument(
+            proof,
+            row['credentialId'] as String,
+          );
+        },
+      );
     } catch (e) {
       if (mounted && mine == generation) setState(() => error = apiError(e));
     } finally {
@@ -266,6 +298,12 @@ class _PublicSharingState extends State<PublicSharingPage> {
                 style: TextStyle(color: Colors.deepOrange),
               ),
             const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: busy ? null : () => view(row),
+              icon: const Icon(Icons.visibility_outlined),
+              label: const Text('Ver diploma'),
+            ),
+            const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: busy ? null : () => download(row),
               icon: const Icon(Icons.download),

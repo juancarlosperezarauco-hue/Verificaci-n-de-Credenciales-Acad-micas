@@ -9,6 +9,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var pdfPreview: PdfPreview? = null
     private var pending: MethodChannel.Result? = null
     private var pendingBytes: ByteArray? = null
     private val saveRequest = 4107
@@ -16,8 +17,10 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        pdfPreview = PdfPreview(applicationContext)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bo.edu.uagrm.credentials/documents")
             .setMethodCallHandler { call, result ->
+                if (pdfPreview?.handle(call, result) == true) return@setMethodCallHandler
                 if (call.method == "diagnostics") {
                     try {
                         @Suppress("DEPRECATION")
@@ -113,6 +116,12 @@ class MainActivity : FlutterActivity() {
                     }
                 }
             }
+    }
+
+    override fun onDestroy() {
+        pdfPreview?.dispose()
+        pdfPreview = null
+        super.onDestroy()
     }
 
     @Deprecated("Used by the Android document picker")
