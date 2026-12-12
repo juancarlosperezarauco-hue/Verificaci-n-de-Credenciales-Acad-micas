@@ -6,6 +6,8 @@ ni migraciones. La aplicación no sustituye la administración avanzada web.
 
 ## Contratos y separación de acceso
 
+Vista de diplomas con zoom, páginas y descarga separada: [contrato Android PDF](MOBILE_PDF_CONTRACT.md). El QR individual mantiene el PDF privado; la selección compartida habilita únicamente los documentos autorizados por el estudiante.
+
 - Estudiantes: `/api/auth/student/*`, `/api/me/*`.
 - Instituciones: `/api/auth/login` con identificador de organización;
   `/api/access/me` confirma rol y permisos antes de guardar la sesión.

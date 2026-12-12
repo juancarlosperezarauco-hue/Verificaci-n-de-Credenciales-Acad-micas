@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -5,6 +7,7 @@ import '../../core/api.dart';
 import '../../core/credential_sharing.dart';
 import '../../shared/workspace.dart';
 import '../../shared/documents.dart';
+import '../../shared/pdf_preview.dart';
 
 import 'package:dio/dio.dart';
 
@@ -21,6 +24,70 @@ class _VerifyState extends State<VerifyPage> {
   Map<String, dynamic>? result;
   String? error;
   bool busy = false;
+  bool get documentAccess =>
+      widget.api.session.signedIn &&
+      (widget.api.session.isStudent ||
+          (widget.api.session.isTenant &&
+              !widget.api.session.onboarding &&
+              widget.api.session.can('CREDENTIAL_VIEW')));
+
+  Future<Uint8List> documentBytes(Map<String, dynamic> credential) async {
+    if (!documentAccess) {
+      throw const InputError(
+        'Inicia sesión como titular o utiliza el QR compartido por el estudiante.',
+      );
+    }
+    try {
+      return await widget.api.document(
+        credential['credentialId'] as String,
+        institution: widget.api.session.isTenant,
+      );
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 403 || e.response?.statusCode == 404) {
+        throw const InputError(
+          'Este PDF no está disponible para tu cuenta. Solicita al estudiante su QR de certificados compartidos.',
+        );
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> openDocument({bool download = false}) async {
+    if (busy || result == null || !documentAccess) return;
+    final credential = Map<String, dynamic>.from(result!);
+    final token = widget.api.session.token;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    final name = 'credencial-${credential['verificationCode']}.pdf';
+    try {
+      if (download) {
+        final bytes = await documentBytes(credential);
+        if (!mounted || widget.api.session.token != token) return;
+        final saved = await NativeDocuments.saveBytes(bytes, name);
+        if (mounted && saved) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('PDF guardado en la ubicación que elegiste.'),
+            ),
+          );
+        }
+      } else {
+        await PdfPreviewPage.show(
+          context,
+          widget.api,
+          name,
+          () => documentBytes(credential),
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = apiError(e));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> checkFile() async {
     if (busy || result == null) return;
     setState(() {
@@ -91,14 +158,20 @@ class _VerifyState extends State<VerifyPage> {
   @override
   void initState() {
     super.initState();
+    widget.api.session.addListener(accessChanged);
     if (widget.initialCode != null) {
       code.text = widget.initialCode!;
       lookup();
     }
   }
 
+  void accessChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    widget.api.session.removeListener(accessChanged);
     code.dispose();
     super.dispose();
   }
@@ -229,6 +302,37 @@ class _VerifyState extends State<VerifyPage> {
                         style: TextStyle(color: Colors.deepOrange),
                       ),
                     ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: busy || !documentAccess
+                            ? null
+                            : openDocument,
+                        icon: const Icon(Icons.visibility_outlined),
+                        label: const Text('Ver diploma'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: busy || !documentAccess
+                            ? null
+                            : () => openDocument(download: true),
+                        icon: const Icon(Icons.download_outlined),
+                        label: const Text('Descargar PDF'),
+                      ),
+                    ],
+                  ),
+                  if (!documentAccess) ...[
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Para ver o descargar el archivo, inicia sesión como titular o utiliza el QR de certificados compartidos por el estudiante.',
+                    ),
+                    TextButton(
+                      onPressed: () => context.go('/shared-credentials'),
+                      child: const Text('Abrir selección compartida'),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   OutlinedButton.icon(
                     onPressed: busy ? null : checkFile,

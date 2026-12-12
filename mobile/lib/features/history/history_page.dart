@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api.dart';
 import '../../shared/workspace.dart';
+import '../../shared/pdf_preview.dart';
 
 class HistoryPage extends StatefulWidget {
   final AcademicApi api;
@@ -110,6 +111,27 @@ class _HistoryState extends State<HistoryPage> {
               : apiError(e),
         );
       }
+    } finally {
+      if (mounted) setState(() => downloading = null);
+    }
+  }
+
+  Future<void> view(Map<String, dynamic> credential) async {
+    if (downloading != null) return;
+    final id = credential['credentialId'] as String;
+    setState(() {
+      downloading = id;
+      error = null;
+    });
+    try {
+      await PdfPreviewPage.show(
+        context,
+        widget.api,
+        'credencial-${credential['verificationCode']}.pdf',
+        () => widget.api.document(id),
+      );
+    } catch (e) {
+      if (mounted) setState(() => error = apiError(e));
     } finally {
       if (mounted) setState(() => downloading = null);
     }
@@ -291,6 +313,12 @@ class _HistoryState extends State<HistoryPage> {
                     context.push('/verify', extra: c['verificationCode']),
                 child: const Text('Verificar'),
               ),
+              if (c['documentName'] != null)
+                OutlinedButton.icon(
+                  onPressed: downloading != null ? null : () => view(c),
+                  icon: const Icon(Icons.visibility_outlined),
+                  label: const Text('Ver diploma'),
+                ),
               if (c['documentName'] != null)
                 FilledButton.icon(
                   onPressed: downloading != null ? null : () => download(c),

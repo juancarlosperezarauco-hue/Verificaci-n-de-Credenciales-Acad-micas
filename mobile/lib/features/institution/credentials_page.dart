@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/api.dart';
 import '../../shared/documents.dart';
+import '../../shared/pdf_preview.dart';
 import '../../shared/forms.dart';
 import '../../shared/resource_panel.dart';
 import '../../shared/workspace.dart';
@@ -124,6 +125,22 @@ class _CredentialsState extends State<InstitutionCredentialsPage> {
                             extra: c['verificationCode'],
                           ),
                           child: const Text('Verificar'),
+                        ),
+                      if (c['documentName'] != null)
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.picture_as_pdf_outlined),
+                          label: const Text('Ver diploma'),
+                          onPressed: () => run(
+                            () => PdfPreviewPage.show(
+                              context,
+                              api,
+                              c['documentName'] as String,
+                              () => api.document(
+                                c['id'] as String,
+                                institution: true,
+                              ),
+                            ),
+                          ),
                         ),
                       if (c['documentName'] != null)
                         OutlinedButton.icon(
