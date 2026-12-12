@@ -12,7 +12,9 @@ test('presentation: imported PFX signs an activity diploma, student downloads it
   test.setTimeout(150_000);
   const suffix = randomUUID(), password = 'Presentation!' + randomUUID();
   const email = 'pfx-admin-' + suffix + '@example.test', slug = 'pfx-' + suffix;
-  const platform = await call('/api/auth/platform/login', { email: fixture.superEmail, password: fixture.superPassword });
+  // Reuse the isolated bootstrap session rather than spending the global login budget per viewport.
+  const platform = { token: fixture.platformToken };
+  expect(platform.token).toBeTruthy();
   const org = await call('/api/auth/organizations/register', {
     organizationSlug: slug, password,
     profile: organizationProfile('Institución FICTICIA de presentación', email, suffix),
@@ -104,6 +106,6 @@ test('presentation: imported PFX signs an activity diploma, student downloads it
       if (session?.token) await fetch('/api/security/sessions/current', { method: 'DELETE', headers: { Authorization: 'Bearer ' + session.token } });
       sessionStorage.removeItem('credential_session');
     });
-    for (const account of [platform, admin, student]) await call('/api/security/sessions/current', null, account.token, 'DELETE', 204);
+    for (const account of [admin, student]) await call('/api/security/sessions/current', null, account.token, 'DELETE', 204);
   }
 });

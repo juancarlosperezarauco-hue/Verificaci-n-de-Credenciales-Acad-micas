@@ -20,6 +20,10 @@ Las regresiones locales de Android y el evaluador offline pasaron durante la imp
 
 ## Pendientes externos
 
-AWS requiere renovar la sesión del propietario para publicar; el acceso remoto evita el retorno por localhost cuando la ventana normal no carga. Informix necesita acceso/vista/TLS/permisos acordados con la universidad. La IA necesita datos autorizados, holdout independiente y aprobación humana. El teléfono no estaba conectado por ADB durante la revisión inicial: cámara y selector reales requieren participación del usuario.
+La sesión AWS se renovó con el propietario mediante el acceso remoto. En la institución DEMO se comprobó la firma y emisión por ambas modalidades, descarga del estudiante, PDF original/alterado y selección/revocación de acceso compartido, conservando los documentos anteriores. Los recibos están fuera de Git.
+
+La primera ejecución de navegador pasó el nuevo escenario PFX en escritorio y encontró el límite de inicios de sesión globales al repetirlo en móvil. Se reutiliza la sesión de bootstrap audit existente sin modificar ni elevar ese límite; la nueva prueba no cierra esa sesión compartida. La landing apunta a la APK 0.4.2, que se debe firmar/verificar y publicar antes de desplegar la web.
+
+Informix necesita acceso/vista/TLS/permisos acordados con la universidad. La IA necesita datos autorizados, holdout independiente y aprobación humana. El teléfono no estaba conectado por ADB durante la revisión inicial: cámara y selector reales requieren participación del usuario.
 
 Los hashes de código, resultados finales y despliegue se documentan en la PR de esta rama para evitar incluir secretos y recibos operativos en Git.
